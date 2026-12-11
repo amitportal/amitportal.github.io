@@ -216,7 +216,7 @@ export const CATALOG_ITEMS = [
       { label: "core-stack-backend ↗", url: "https://github.com/core-stack-org/core-stack-backend" },
       { label: "landscape-explorer ↗", url: "https://github.com/core-stack-org/landscape-explorer" },
       { label: "GeoLibre Explorer ↗", url: "https://www.explorer.core-stack.org/explore_data" },
-      { label: "Water Report PDF ↗", url: "https://github.com/core-stack-org/core-stack-backend/blob/main/docs/antyodaya_reports/antyodaya_cluster_analysis_report.pdf" },
+      { label: "Antyodaya Report PDF ↗", url: "https://github.com/core-stack-org/core-stack-backend/blob/main/docs/antyodaya_reports/antyodaya_cluster_analysis_report.pdf" },
     ],
     theatreId: "corestack",
   },
@@ -378,7 +378,7 @@ export const TIMELINE_ENTRIES = [
     summary:
       "Brought Pan-India village-level facilities proximity, Mission Antyodaya cluster analysis, livestock mapping, and district climate extremes into live Know Your Landscape and GeoLibre workflows.",
     points: [
-      "Engineered three interconnected Pan-India village layers: 4,209,378 public facilities rolled into 11 categorical needs, 631,249 Mission Antyodaya villages (~250 categories squashed into 21 indicators + 64-page water report), and 513,599 Livestock Census villages.",
+      "Engineered three interconnected Pan-India village layers: 4,209,378 public facilities rolled into 11 categorical needs, 631,249 Mission Antyodaya villages (~250 categories squashed into 21 indicators + 64-page Antyodaya cluster analysis report), and 513,599 Livestock Census villages.",
       "Built cs_admin_standard.gpkg (630,898 repaired village polygons) and a shared local GeoPackage compute engine validated on 440/440 tehsils in 7.5–43.9 seconds.",
       "Integrated 734 CEEW CRAVIS climate profiles while strictly separating physical IMD SPI-6 drought from composite vulnerability scores.",
       "Launched docs.core-stack.org, integrated GeoLibre (/explore_data, 85 catalog layers) with 3 merged upstream PRs, authored 5 Colab notebooks, and championed revocable community data consent.",

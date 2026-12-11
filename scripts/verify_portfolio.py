@@ -156,6 +156,9 @@ def check_assets_json_and_dom(errors: list[str]) -> None:
 
     for req_asset in [
         "assets/profile.jpg",
+        "assets/favicon.png",
+        "assets/apple-touch-icon.png",
+        "favicon.ico",
         "assets/hall-of-shame/eci-hall-of-shame-scans.webp",
         "assets/hall-of-shame/eci-zoomed-form20-pathologies.webp",
         "assets/hall-of-shame/eci-before-after-recovery.webp",
