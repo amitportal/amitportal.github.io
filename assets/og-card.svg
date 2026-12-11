@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" role="img" aria-label="Amit Kumar — Social Architecture, Frugal AI, and Democratic Infrastructure">
+  <defs>
+    <linearGradient id="ogBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#060a13"/>
+      <stop offset="55%" stop-color="#0c1426"/>
+      <stop offset="100%" stop-color="#09111f"/>
+    </linearGradient>
+    <linearGradient id="ogAccent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#58C4DD"/>
+      <stop offset="55%" stop-color="#F4C430"/>
+      <stop offset="100%" stop-color="#5CD68D"/>
+    </linearGradient>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M 48 0 L 0 0 0 48" fill="none" stroke="#94a3b8" stroke-opacity="0.08" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="630" fill="url(#ogBg)"/>
+  <rect width="1200" height="630" fill="url(#grid)"/>
+  <rect x="64" y="64" width="1072" height="502" rx="22" fill="#0d1527" fill-opacity="0.82" stroke="#58C4DD" stroke-opacity="0.22" stroke-width="1.5"/>
+  <g transform="translate(830, 145)" opacity="0.92">
+    <polygon points="110,12 238,62 212,214 78,248 16,138" fill="#58C4DD" fill-opacity="0.09" stroke="#58C4DD" stroke-width="2.2"/>
+    <polygon points="110,12 150,132 16,138" fill="#F4C430" fill-opacity="0.11" stroke="#F4C430" stroke-width="1.8"/>
+    <polygon points="150,132 238,62 212,214" fill="#5CD68D" fill-opacity="0.10" stroke="#5CD68D" stroke-width="1.8"/>
+    <path d="M 10 250 C 74 115, 165 55, 265 40" fill="none" stroke="url(#ogAccent)" stroke-width="3.2" stroke-dasharray="6 5"/>
+    <circle cx="110" cy="12" r="6" fill="#58C4DD"/>
+    <circle cx="238" cy="62" r="6" fill="#F4C430"/>
+    <circle cx="150" cy="132" r="7" fill="#F4C430"/>
+    <circle cx="212" cy="214" r="6" fill="#5CD68D"/>
+    <circle cx="78" cy="248" r="6" fill="#58C4DD"/>
+    <circle cx="16" cy="138" r="5" fill="#A78BFA"/>
+  </g>
+  <text x="116" y="148" fill="#58C4DD" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" letter-spacing="3">AMITPORTAL.GITHUB.IO · ORCID 0009-0002-7329-5412</text>
+  <text x="116" y="232" fill="#f8fafc" font-family="Georgia, 'Times New Roman', serif" font-size="66" font-weight="700">Amit Kumar</text>
+  <text x="116" y="290" fill="#F4C430" font-family="system-ui, -apple-system, sans-serif" font-size="28" font-weight="600">Socialist · Scientist · Social Architect · Geospatial &amp; AI Engineer</text>
+  <text x="116" y="346" fill="#cbd5e1" font-family="system-ui, -apple-system, sans-serif" font-size="22">First-principles science, frugal zero-hallucination AI, and open</text>
+  <text x="116" y="378" fill="#cbd5e1" font-family="system-ui, -apple-system, sans-serif" font-size="22">democratic infrastructure for 21st-century self-governance.</text>
+  <rect x="116" y="424" width="660" height="2" fill="url(#ogAccent)"/>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" fill="#94a3b8">
+    <text x="116" y="466"><tspan fill="#58C4DD">36/36</tspan> States &amp; UTs Solved</text>
+    <text x="412" y="466"><tspan fill="#F4C430">631,249</tspan> Villages Mapped</text>
+    <text x="116" y="502"><tspan fill="#5CD68D">3.28M</tspan> Records Audited</text>
+    <text x="412" y="502"><tspan fill="#A78BFA">0.000%</tspan> Silent False Accepts</text>
+  </g>
+</svg>

@@ -1,0 +1,218 @@
+#!/usr/bin/env python3
+"""Automated verification suite for amitportal.github.io.
+
+Checks:
+1. Git hygiene: legacy Jekyll files removed and no local PDFs, DOCX files,
+   or environment files tracked or left visible to Git.
+2. Public hygiene: no local OS home paths, banned buzzwords, or optional
+   local private blocklist hits across all staged public files.
+3. Asset, JSON, ES6 module import/export, and HTML DOM ID integrity.
+4. Concise sentence lengths in README.md.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+PUBLIC_FILES_GLOBS = [
+    "index.html",
+    "README.md",
+    "css/*.css",
+    "js/*.js",
+    "js/theatres/*.js",
+    "data/*.json",
+    "assets/*.svg",
+    "scripts/*.py",
+]
+
+GENERIC_PROHIBITED_PATTERNS = [
+    (r"/(?:home|Users)/[A-Za-z0-9_.-]+/", "Local workstation home directory path leak"),
+    (r"[A-Za-z]:\\\\Users\\\\", "Local Windows user directory path leak"),
+]
+
+BANNED_BUZZWORDS = [
+    "leverage",
+    "leveraging",
+    "utilize",
+    "utilizing",
+    "revolutionize",
+    "revolutionizing",
+    "cutting-edge",
+    "paradigm-shifting",
+    "game-changing",
+    "seamless",
+    "seamlessly",
+    "synergy",
+]
+
+
+def load_local_policy() -> tuple[list[tuple[str, str]], list[str]]:
+    policy_path = ROOT / ".agents" / "local_privacy_patterns.json"
+    if not policy_path.exists():
+        return [], []
+    raw = json.loads(policy_path.read_text(encoding="utf-8"))
+    patterns = [(p[0], p[1]) for p in raw.get("prohibited_patterns", [])]
+    preserved = list(raw.get("preserved_local_files", []))
+    return patterns, preserved
+
+
+def gather_public_files() -> list[Path]:
+    files: list[Path] = []
+    for pattern in PUBLIC_FILES_GLOBS:
+        files.extend(sorted(ROOT.glob(pattern)))
+    return files
+
+
+def check_git_isolation(preserved_local_files: list[str], errors: list[str]) -> None:
+    tracked = subprocess.check_output(["git", "-C", str(ROOT), "ls-files"], text=True).splitlines()
+    status = subprocess.check_output(["git", "-C", str(ROOT), "status", "--porcelain"], text=True).splitlines()
+
+    for forbidden in ["index.md", "config.yml", ".env", *preserved_local_files]:
+        if forbidden in tracked:
+            errors.append(f"Git still tracks forbidden legacy/local file: {forbidden}")
+
+    for line in status:
+        if not line:
+            continue
+        code = line[:2]
+        path = line[3:].strip().strip('"')
+        if code.startswith("D"):
+            continue
+        if (
+            any(path.endswith(ext) for ext in (".pdf", ".docx"))
+            or path in preserved_local_files
+            or path.startswith((".env", ".applications", ".backup", ".references", "important-", "draft_"))
+        ):
+            errors.append(f"Untracked or staged private file visible to Git: {line}")
+
+    for preserved in preserved_local_files:
+        if not (ROOT / preserved).exists():
+            errors.append(f"Local user file missing on disk: {preserved}")
+
+
+def check_content_hygiene(
+    files: list[Path],
+    extra_patterns: list[tuple[str, str]],
+    errors: list[str],
+    warnings: list[str],
+) -> None:
+    patterns = [*GENERIC_PROHIBITED_PATTERNS, *extra_patterns]
+    for path in files:
+        text = path.read_text(encoding="utf-8")
+        rel = path.relative_to(ROOT)
+        for pat, desc in patterns:
+            if re.search(pat, text, flags=re.IGNORECASE):
+                errors.append(f"Hygiene check failed ({desc}) in {rel}: matched /{pat}/")
+
+        if path.suffix in {".md", ".html", ".js"} and path.name != "portfolio_benchmarks.json":
+            lower = text.lower()
+            for bw in BANNED_BUZZWORDS:
+                if re.search(rf"\b{re.escape(bw)}\b", lower):
+                    errors.append(f"Banned buzzword '{bw}' found in {rel}")
+
+    readme_text = (ROOT / "README.md").read_text(encoding="utf-8")
+    in_code = False
+    for line in readme_text.splitlines():
+        if line.strip().startswith("```"):
+            in_code = not in_code
+            continue
+        if in_code or not line.strip() or line.lstrip().startswith(("#", "|", "-")):
+            continue
+        for sent in re.split(r"(?<=[.!?])\s+", line.strip()):
+            words = [w for w in re.findall(r"[A-Za-z0-9'-]+", sent) if w]
+            if len(words) > 28:
+                warnings.append(f"Long sentence ({len(words)} words) in README.md: {sent[:70]}...")
+
+
+def check_assets_json_and_dom(errors: list[str]) -> None:
+    bench_path = ROOT / "data" / "portfolio_benchmarks.json"
+    if not bench_path.exists():
+        errors.append("Missing data/portfolio_benchmarks.json")
+        return
+
+    data = json.loads(bench_path.read_text(encoding="utf-8"))
+    size_kb = bench_path.stat().st_size / 1024
+    if size_kb > 120:
+        errors.append(f"portfolio_benchmarks.json too large: {size_kb:.1f} KB (>120 KB)")
+
+    for key in ("delimitation", "discourse", "unroll", "form20", "corestack"):
+        if key not in data:
+            errors.append(f"Missing section '{key}' in portfolio_benchmarks.json")
+
+    if len(data.get("delimitation", {}).get("states", [])) != 36:
+        errors.append("Expected exactly 36 states/UTs in delimitation.states")
+
+    index_html = (ROOT / "index.html").read_text(encoding="utf-8")
+    for ref in re.findall(r'(?:href|src|data-lightbox-src)="(\./[^"]+)"', index_html):
+        target = (ROOT / ref[2:]).resolve()
+        if not target.exists():
+            errors.append(f"Broken local asset reference in index.html: {ref}")
+
+    for req_asset in [
+        "assets/profile.jpg",
+        "assets/hall-of-shame/eci-hall-of-shame-scans.webp",
+        "assets/hall-of-shame/eci-zoomed-form20-pathologies.webp",
+        "assets/hall-of-shame/eci-before-after-recovery.webp",
+    ]:
+        asset_path = ROOT / req_asset
+        if not asset_path.exists() or asset_path.stat().st_size == 0:
+            errors.append(f"Missing or empty optimized web asset: {req_asset}")
+
+    html_ids = set(re.findall(r'id="([^"]+)"', index_html))
+    for js_top in sorted((ROOT / "js").glob("*.js")):
+        js_txt = js_top.read_text(encoding="utf-8")
+        for ref_id in re.findall(r'getElementById\("([^"]+)"\)', js_txt):
+            if ref_id not in html_ids:
+                errors.append(f"{js_top.relative_to(ROOT)} references missing HTML id: #{ref_id}")
+
+    js_files = sorted((ROOT / "js").rglob("*.js"))
+    exports_map: dict[Path, set[str]] = {}
+    for jf in js_files:
+        txt = jf.read_text(encoding="utf-8")
+        exports_map[jf.resolve()] = set(
+            re.findall(r"export\s+(?:const|let|var|function|class)\s+([A-Za-z0-9_$]+)", txt)
+        )
+
+    for js_file in js_files:
+        txt = js_file.read_text(encoding="utf-8")
+        for imp in re.findall(r'from\s+"(\.[^"]+)"', txt):
+            resolved = (js_file.parent / imp).resolve()
+            if not resolved.exists():
+                errors.append(f"Broken JS import in {js_file.relative_to(ROOT)}: {imp}")
+        for m in re.finditer(r'import\s*\{([^}]+)\}\s*from\s*"(\.[^"]+)"', txt):
+            names = [n.strip().split(" as ")[0].strip() for n in m.group(1).split(",") if n.strip()]
+            resolved = (js_file.parent / m.group(2)).resolve()
+            missing = [n for n in names if n not in exports_map.get(resolved, set())]
+            if missing:
+                errors.append(f"Missing JS exports {missing} imported by {js_file.relative_to(ROOT)} from {m.group(2)}")
+
+
+def main() -> int:
+    errors: list[str] = []
+    warnings: list[str] = []
+    extra_patterns, preserved_local_files = load_local_policy()
+    files = gather_public_files()
+
+    check_git_isolation(preserved_local_files, errors)
+    check_content_hygiene(files, extra_patterns, errors, warnings)
+    check_assets_json_and_dom(errors)
+
+    print(f"Verified {len(files)} public files across amitportal.github.io.")
+    for w in warnings:
+        print(f"WARN: {w}")
+    if errors:
+        for e in errors:
+            print(f"FAIL: {e}")
+        return 1
+    print("PASS: Git isolation, content hygiene, assets, DOM IDs, and module checks all passed.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

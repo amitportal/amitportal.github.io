@@ -1,0 +1,29 @@
+# Personal, draft, and local workspace files (never publish)
+.env
+.env.*
+.agents/
+.applications/
+.backup/
+.quarantine/
+.legacy/
+.references.md
+nppBackup/
+*.pdf
+*.docx
+Amit*
+amit-kumar-*
+amit_kumar_profile.jpg
+important-*
+draft_*
+pyproject.toml
+uv.lock
+src/
+
+# Python / OS / Editor caches
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+
