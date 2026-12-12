@@ -652,41 +652,7 @@ h3 {
 .anchor-dot.violet { background: var(--violet); }
 .anchor-dot.coral { background: var(--coral); }
 
-.metrics-ribbon {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
-  margin-top: 28px;
-}
-
-.metric-card {
-  padding: 18px 18px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
-}
-
-.metric-value {
-  font-family: var(--font-mono);
-  font-size: clamp(1.35rem, 2.2vw, 1.85rem);
-  font-weight: 700;
-  color: var(--cyan);
-  line-height: 1.15;
-  margin-bottom: 6px;
-}
-
-.metric-card:nth-child(2) .metric-value { color: var(--emerald); }
-.metric-card:nth-child(3) .metric-value { color: var(--gold); }
-.metric-card:nth-child(4) .metric-value { color: var(--violet); }
-
-.metric-label {
-  font-size: 0.85rem;
-  color: var(--text-secondary);
-  line-height: 1.45;
-}
-
-/* Epistemology 4-Layer Stack & Principles */
+/* Epistemology 4-Layer Stack */
 .epist-grid {
   display: grid;
   grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
@@ -2176,10 +2142,6 @@ h3 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .metrics-ribbon {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .catalog-grid,
   .cards-3,
   .shame-gallery {
@@ -2227,7 +2189,6 @@ h3 {
     height: 72px;
   }
 
-  .metrics-ribbon,
   .catalog-grid,
   .cards-3,
   .cards-2,
