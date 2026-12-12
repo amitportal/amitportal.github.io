@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 PUBLIC_FILES_GLOBS = [
     "index.html",
+    "musings.html",
     "README.md",
     "css/*.css",
     "js/*.js",
@@ -148,11 +149,16 @@ def check_assets_json_and_dom(errors: list[str]) -> None:
     if len(data.get("delimitation", {}).get("states", [])) != 36:
         errors.append("Expected exactly 36 states/UTs in delimitation.states")
 
-    index_html = (ROOT / "index.html").read_text(encoding="utf-8")
-    for ref in re.findall(r'(?:href|src|data-lightbox-src)="(\./[^"]+)"', index_html):
-        target = (ROOT / ref[2:]).resolve()
-        if not target.exists():
-            errors.append(f"Broken local asset reference in index.html: {ref}")
+    for html_name in ("index.html", "musings.html"):
+        html_path = ROOT / html_name
+        if not html_path.exists():
+            errors.append(f"Missing HTML page: {html_name}")
+            continue
+        html_text = html_path.read_text(encoding="utf-8")
+        for ref in re.findall(r'(?:href|src|data-lightbox-src)="(\./[^"#]+)', html_text):
+            target = (ROOT / ref[2:]).resolve()
+            if not target.exists():
+                errors.append(f"Broken local asset reference in {html_name}: {ref}")
 
     for req_asset in [
         "assets/profile.jpg",
@@ -167,12 +173,18 @@ def check_assets_json_and_dom(errors: list[str]) -> None:
         if not asset_path.exists() or asset_path.stat().st_size == 0:
             errors.append(f"Missing or empty optimized web asset: {req_asset}")
 
-    html_ids = set(re.findall(r'id="([^"]+)"', index_html))
-    for js_top in sorted((ROOT / "js").glob("*.js")):
-        js_txt = js_top.read_text(encoding="utf-8")
-        for ref_id in re.findall(r'getElementById\("([^"]+)"\)', js_txt):
-            if ref_id not in html_ids:
-                errors.append(f"{js_top.relative_to(ROOT)} references missing HTML id: #{ref_id}")
+    page_js_pairs = [
+        ("index.html", ["app.js", "living-rights-animations.js"]),
+        ("musings.html", ["musings.js"]),
+    ]
+    for html_name, scripts in page_js_pairs:
+        html_ids = set(re.findall(r'id="([^"]+)"', (ROOT / html_name).read_text(encoding="utf-8")))
+        for js_name in scripts:
+            js_top = ROOT / "js" / js_name
+            js_txt = js_top.read_text(encoding="utf-8")
+            for ref_id in re.findall(r'getElementById\("([^"]+)"\)', js_txt):
+                if ref_id not in html_ids:
+                    errors.append(f"{js_top.relative_to(ROOT)} references missing HTML id in {html_name}: #{ref_id}")
 
     js_files = sorted((ROOT / "js").rglob("*.js"))
     exports_map: dict[Path, set[str]] = {}

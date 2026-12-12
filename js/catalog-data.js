@@ -413,26 +413,3 @@ export const TIMELINE_ENTRIES = [
     ],
   },
 ];
-
-export const FRONTIERS = [
-  {
-    num: "01",
-    title: "Climate Physics, Earth Observation, and Rural Water Security",
-    body: "Combine thermodynamics, atmospheric physics, satellite embeddings (TESSERA, GEM-15, STAC), and village-scale human-centered design for heat stress and drought resilience.",
-  },
-  {
-    num: "02",
-    title: "Frugal, Sovereign, Zero-Hallucination Public AI",
-    body: "Distill frontier intelligence into offline, sub-10 MB CPU-first multilingual models guarded by split-conformal abstention gates and local institutional mentorship.",
-  },
-  {
-    num: "03",
-    title: "Empirical Development Strategy and Mechanism Design",
-    body: "Unite MOSPI microdata econometrics, randomized field auditing, incentive-compatible welfare and land mechanisms, and anti-capture democratic platforms.",
-  },
-  {
-    num: "04",
-    title: "Human-Centric, Evolving Rights-Based Open Governance and Public Infrastructure",
-    body: "Design transparent, participatory civic systems and physical-digital public infrastructure grounded in human cognitive realities, open-source accountability, and living rights that grow with collective human capability.",
-  },
-];

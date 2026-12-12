@@ -61,14 +61,14 @@
         <img src="./assets/favicon.png" alt="Amit Kumar" width="32" height="32">
         <span>Amit Kumar</span>
       </a>
-      <nav class="nav-links" aria-label="Primary sections">
+      <nav class="nav-links" aria-label="Primary menu">
         <a class="nav-link" href="#epistemology">How I Think</a>
         <a class="nav-link" href="#labs">Interactive Labs</a>
-        <a class="nav-link" href="#pdf-tax">Public Info Tax</a>
         <a class="nav-link" href="#social-architecture">Living Rights</a>
         <a class="nav-link" href="#catalog">Public Works</a>
         <a class="nav-link" href="#journey">Journey</a>
-        <a class="nav-link" href="#frontiers">Frontiers</a>
+        <span class="nav-divider" aria-hidden="true"></span>
+        <a class="nav-link nav-page-link" href="./musings.html">Musings ↗</a>
       </nav>
       <div class="nav-actions">
         <button type="button" class="icon-btn" id="cmd-open-btn" aria-label="Search portfolio">
@@ -76,8 +76,23 @@
           <span class="kbd">⌘K</span>
         </button>
         <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle color theme">Light Mode</button>
+        <button type="button" class="icon-btn mobile-menu-btn" id="mobile-menu-btn" aria-expanded="false" aria-controls="mobile-nav-drawer" aria-label="Open navigation menu">
+          <span aria-hidden="true">☰</span>
+          <span>Menu</span>
+        </button>
       </div>
     </div>
+
+    <nav class="mobile-nav-drawer" id="mobile-nav-drawer" aria-label="Mobile menu" hidden>
+      <div class="container mobile-nav-list">
+        <a class="mobile-nav-link" href="#epistemology">How I Think</a>
+        <a class="mobile-nav-link" href="#labs">Interactive Labs</a>
+        <a class="mobile-nav-link" href="#social-architecture">Living Rights</a>
+        <a class="mobile-nav-link" href="#catalog">Public Works</a>
+        <a class="mobile-nav-link" href="#journey">Journey</a>
+        <a class="mobile-nav-link accent" href="./musings.html">Musings &amp; Side Notes ↗</a>
+      </div>
+    </nav>
   </header>
 
   <main id="main">
@@ -172,6 +187,8 @@
           </p>
         </div>
 
+        <p class="interactive-hint">Click any layer button below to inspect its thinkers and engineering impact:</p>
+
         <div class="epist-grid">
           <div class="layer-stack" id="epist-stack" role="tablist" aria-label="Epistemological layers"></div>
           <div class="layer-detail-card" id="epist-detail" aria-live="polite"></div>
@@ -214,25 +231,42 @@
           </article>
         </div>
 
+        <p class="interactive-hint">Select a lab button below to switch demonstration and controls (Lab 03 includes real ECI Form 20 scans):</p>
+
         <div class="theatre-tabs" role="tablist" aria-label="Flagship interactive project labs">
           <button type="button" class="theatre-tab active" data-theatre="delimitation" role="tab" aria-selected="true">
-            <span class="theatre-tab-code">Lab 01 · 8 Acts</span>
+            <span class="theatre-tab-top">
+              <span class="theatre-tab-code">Lab 01 · 8 Acts</span>
+              <span class="theatre-tab-action">● Active</span>
+            </span>
             <span class="theatre-tab-name">India Open Delimitation</span>
           </button>
           <button type="button" class="theatre-tab" data-theatre="discourse" role="tab" aria-selected="false">
-            <span class="theatre-tab-code">Lab 02 · 4 Acts</span>
+            <span class="theatre-tab-top">
+              <span class="theatre-tab-code">Lab 02 · 4 Acts</span>
+              <span class="theatre-tab-action">Open ▶</span>
+            </span>
             <span class="theatre-tab-name">3.28M Discourse Audit</span>
           </button>
           <button type="button" class="theatre-tab" data-theatre="form20" role="tab" aria-selected="false">
-            <span class="theatre-tab-code">Lab 03 · 4 Acts</span>
+            <span class="theatre-tab-top">
+              <span class="theatre-tab-code">Lab 03 · 4 Acts</span>
+              <span class="theatre-tab-action">Open ▶</span>
+            </span>
             <span class="theatre-tab-name">Form20Former v2</span>
           </button>
           <button type="button" class="theatre-tab" data-theatre="unroll" role="tab" aria-selected="false">
-            <span class="theatre-tab-code">Lab 04 · 4 Acts</span>
+            <span class="theatre-tab-top">
+              <span class="theatre-tab-code">Lab 04 · 4 Acts</span>
+              <span class="theatre-tab-action">Open ▶</span>
+            </span>
             <span class="theatre-tab-name">india-erolls-unroll</span>
           </button>
           <button type="button" class="theatre-tab" data-theatre="corestack" role="tab" aria-selected="false">
-            <span class="theatre-tab-code">Lab 05 · 5 Acts</span>
+            <span class="theatre-tab-top">
+              <span class="theatre-tab-code">Lab 05 · 5 Acts</span>
+              <span class="theatre-tab-action">Open ▶</span>
+            </span>
             <span class="theatre-tab-name">CoRE Stack Village Atlas</span>
           </button>
         </div>
@@ -266,7 +300,7 @@
                   <button type="button" class="ctrl-btn" id="theatre-prev" aria-label="Previous Act">◀ Prev</button>
                   <button type="button" class="ctrl-btn" id="theatre-next" aria-label="Next Act">Next ▶</button>
                   <input type="range" class="scrubber" id="theatre-scrubber" min="0" max="100" value="0" aria-label="Act progress scrubber">
-                  <button type="button" class="ctrl-btn" id="theatre-speed" aria-label="Playback speed">1x</button>
+                  <button type="button" class="ctrl-btn" id="theatre-speed" aria-label="Playback speed">Speed: 1x</button>
                 </div>
                 <div class="act-pills" id="theatre-act-pills"></div>
               </div>
@@ -274,113 +308,14 @@
 
             <aside class="theatre-sandbox" id="theatre-sandbox" aria-label="Interactive sandbox controls"></aside>
           </div>
+
+          <div class="theatre-evidence" id="theatre-evidence" hidden></div>
         </div>
       </div>
     </section>
 
-    <!-- SECTION 4: RIGHT TO INFORMATION & THE PUBLIC INFORMATION TAX -->
-    <section class="section section-alt" id="pdf-tax">
-      <div class="container">
-        <span id="public-information-tax" class="sr-only"></span>
-        <div class="section-header">
-          <div class="eyebrow">Right to Information · Public Data Forensics · Energy &amp; Climate Math</div>
-          <h2>Right to Information &amp; The Public Information Tax</h2>
-          <p class="lead">
-            A genuine Right to Information requires public-by-default machine-readable records—not reactive RTI petitions or scanned image dumps. The Election Commission already holds clean relational tables inside ERONET, ENCORE, and the BLO App; flattening them into sideways, blotched PDFs levies a massive Public Information Tax on citizens, researchers, journalists, and parties.
-          </p>
-        </div>
-
-        <div class="pdf-tax-grid">
-          <div class="card">
-            <h3>Interactive National Waste Estimator</h3>
-            <p style="font-size:0.9rem;color:var(--text-secondary);margin-bottom:18px">
-              Adjust national electoral roll revisions (~200M pages per pass across ~1.05M polling stations) and independent teams forced to re-parse image PDFs in parallel.
-            </p>
-            <div class="slider-row">
-              <div class="slider-meta"><span>Electoral Roll Revisions</span><strong class="num" id="tax-revisions-val">5 national revisions</strong></div>
-              <input type="range" id="tax-revisions" min="1" max="10" value="5" aria-label="Electoral Roll Revisions">
-            </div>
-            <div class="slider-row" style="margin-top:14px">
-              <div class="slider-meta"><span>Independent Teams Parsing PDFs</span><strong class="num" id="tax-teams-val">10 siloed teams</strong></div>
-              <input type="range" id="tax-teams" min="1" max="20" value="10" aria-label="Independent Teams Parsing PDFs">
-            </div>
-            <div class="status-banner warn" style="margin-top:18px">
-              <strong>Verified Forensic Audit (182 Gujarat ACs):</strong> ECI's JSON endpoint returned byte-identical SHA-256 hashes for 2024 and 2026 in all 182 assemblies, serving 2026 booth labels against 2024 part numbers. Recovering 673 KB of covers wasted 98.6% bandwidth (48.56 MB downloaded).
-            </div>
-          </div>
-
-          <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:16px">
-            <div class="tax-output-grid" id="tax-outputs"></div>
-            <div class="status-banner pass">
-              <strong>Public-by-Default RTI Remedy:</strong> Publish native Parquet/CSV tables alongside open cryptographic hashes. Until then, <code>Form20Former v2</code>, <code>india-erolls-unroll</code>, and permanent Harvard Dataverse archives eliminate repeat compute costs.
-            </div>
-          </div>
-        </div>
-
-        <!-- ECI Hall of Shame Forensic Gallery -->
-        <div class="hall-of-shame-block">
-          <div class="shame-head">
-            <div>
-              <span class="badge coral">Forensic Evidence · ECI Hall of Shame</span>
-              <h3>What Public Election Data Actually Looks Like Instead of a Plain CSV</h3>
-              <p>
-                Every image below comes from official public Election Commission PDFs. Select any plate to inspect full-resolution forensic crops, rubber stamps, black marker blobs, and official spreadsheet math errors.
-              </p>
-            </div>
-          </div>
-
-          <div class="shame-gallery">
-            <figure class="shame-card">
-              <button type="button" class="shame-trigger"
-                data-lightbox-src="./assets/hall-of-shame/eci-hall-of-shame-scans.webp"
-                data-lightbox-title="Plate 01 · ECI Hall of Shame: Official Scans Served Instead of CSVs"
-                data-lightbox-caption="Four real official Form 20 scans across India: (1) Haryana 2024 Sonipat sideways 28-column blurry photocopy, (2) Rajasthan curved CamScanner phone photo of a bound book spine, (3) Gujarat 2007 Naroda sideways tilted 2.6° scan with rubber stamp over candidate totals, and (4) Gujarat 2002 Sayajiganj black marker blobs across column headers.">
-                <img src="./assets/hall-of-shame/eci-hall-of-shame-scans.webp" alt="ECI Hall of Shame showing sideways blurry Haryana 2024 Sonipat scan, curved Rajasthan book-spine phone photo, tilted Gujarat 2007 Naroda stamped scan, and Gujarat 2002 Sayajiganj marker-blotched table" loading="lazy" decoding="async">
-                <span class="shame-zoom-pill">Inspect Full Plate ⤢</span>
-              </button>
-              <figcaption class="shame-body">
-                <span class="shame-tag">Plate 01 · Nationwide Scan Pathologies</span>
-                <h4>Sideways Photocopies, Book Spines &amp; Stamps</h4>
-                <p>Haryana 2024 Sonipat 28-column sideways scan, Rajasthan CamScanner curved spine photo, Gujarat 2007 Naroda tilted stamp, and 2002 Sayajiganj marker blobs.</p>
-              </figcaption>
-            </figure>
-
-            <figure class="shame-card">
-              <button type="button" class="shame-trigger"
-                data-lightbox-src="./assets/hall-of-shame/eci-zoomed-form20-pathologies.webp"
-                data-lightbox-title="Plate 02 · Zoomed-In Real Form 20 Pathologies &amp; Official Excel =SUM() Bug"
-                data-lightbox-caption="Close-up evidence of real Form 20 failures: (1) 2024 Fatepura Booth 45 extreme photocopy blur, (2) 2002 Sayajiganj dark ink blotches fusing into header text, (3) 2004 Rajkot Rural washed-out crooked rows, and (4) 2007 AC 1 Abdasa official Returning Officer Excel =SUM() bug reporting 131 instead of 503.">
-                <img src="./assets/hall-of-shame/eci-zoomed-form20-pathologies.webp" alt="Zoomed crops of 2024 Fatepura blurry booth votes, 2002 Sayajiganj ink blotches, 2004 Rajkot Rural crooked scan, and 2007 AC 1 Abdasa Returning Officer Excel SUM bug reporting 131 instead of 503" loading="lazy" decoding="async">
-                <span class="shame-zoom-pill">Inspect Full Plate ⤢</span>
-              </button>
-              <figcaption class="shame-body">
-                <span class="shame-tag">Plate 02 · Close-Up Forensics &amp; RO Math Error</span>
-                <h4>Blur, Ink Blotches &amp; Official <code>=SUM()</code> Bug</h4>
-                <p>Extreme blur in 2024 Fatepura, ink blobs in 2002 Sayajiganj, crooked 2004 Rajkot Rural scans, and the 2007 AC 1 Abdasa official Excel error (<code>131 != 503</code>).</p>
-              </figcaption>
-            </figure>
-
-            <figure class="shame-card">
-              <button type="button" class="shame-trigger"
-                data-lightbox-src="./assets/hall-of-shame/eci-before-after-recovery.webp"
-                data-lightbox-title="Plate 03 · Before &amp; After: 100% Offline Recovery Into Verified Booth Tables"
-                data-lightbox-caption="Direct before-and-after proof of Form20Former v2 recovering clean double-entry verified spreadsheets offline on CPU from messy official PDFs, including 2024 AC 57 Daskroi and the 54-page crooked 2007 AC 78 Naroda scan.">
-                <img src="./assets/hall-of-shame/eci-before-after-recovery.webp" alt="Before and after comparison showing messy 2024 AC 57 Daskroi and 54-page 2007 AC 78 Naroda Form 20 scans recovered offline into verified booth vote spreadsheets" loading="lazy" decoding="async">
-                <span class="shame-zoom-pill">Inspect Full Plate ⤢</span>
-              </button>
-              <figcaption class="shame-body">
-                <span class="shame-tag">Plate 03 · 100% Offline Verification</span>
-                <h4>Messy Scans Recovered Into Audited Spreadsheets</h4>
-                <p>Turning crooked scans and 54-page 2007 AC 78 Naroda tables into double-entry verified booth datasets offline on CPU with <code>Form20Former v2</code>.</p>
-              </figcaption>
-            </figure>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- SECTION 5: SOCIAL ARCHITECTURE & EXPANDED HUMAN RIGHTS -->
-    <section class="section" id="social-architecture">
+    <!-- SECTION 4: SOCIAL ARCHITECTURE & EXPANDED HUMAN RIGHTS -->
+    <section class="section section-alt" id="social-architecture">
       <div class="container">
         <div class="section-header">
           <div class="eyebrow">Political Philosophy &amp; Material Infrastructure</div>
@@ -486,8 +421,8 @@
       </div>
     </section>
 
-    <!-- SECTION 6: COMPLETE PUBLIC WORKS CATALOG -->
-    <section class="section section-alt" id="catalog">
+    <!-- SECTION 5: COMPLETE PUBLIC WORKS CATALOG -->
+    <section class="section" id="catalog">
       <div class="container">
         <div class="section-header">
           <div class="eyebrow">Complete Verified Public Ecosystem</div>
@@ -514,8 +449,8 @@
       </div>
     </section>
 
-    <!-- SECTION 7: BIOGRAPHY & PRAXIS TIMELINE -->
-    <section class="section" id="journey">
+    <!-- SECTION 6: BIOGRAPHY & PRAXIS TIMELINE -->
+    <section class="section section-alt" id="journey">
       <div class="container">
         <div class="section-header">
           <div class="eyebrow">Praxis &amp; Trajectory · 2009–2026</div>
@@ -526,21 +461,6 @@
         </div>
 
         <div class="timeline" id="timeline-list"></div>
-      </div>
-    </section>
-
-    <!-- SECTION 8: INTERDISCIPLINARY FRONTIERS -->
-    <section class="section section-alt" id="frontiers">
-      <div class="container">
-        <div class="section-header">
-          <div class="eyebrow">Open Scientific &amp; Civic Horizons</div>
-          <h2>Four Converging Research Frontiers</h2>
-          <p class="lead">
-            The most urgent problems of this century refuse narrow academic boxes. I collaborate with researchers, engineers, and public institutions across these four frontiers.
-          </p>
-        </div>
-
-        <div class="frontiers-grid" id="frontiers-grid"></div>
       </div>
     </section>
   </main>
@@ -555,6 +475,7 @@
           </p>
         </div>
         <div class="anchor-bar" style="margin-top:0">
+          <a class="anchor-pill" href="./musings.html">Musings &amp; Notes ↗</a>
           <a class="anchor-pill" href="mailto:k.a.m.i.t@protonmail.com">k.a.m.i.t@protonmail.com</a>
           <a class="anchor-pill" href="https://orcid.org/0009-0002-7329-5412" target="_blank" rel="noopener noreferrer">ORCID</a>
           <a class="anchor-pill" href="https://github.com/amitportal" target="_blank" rel="noopener noreferrer">@amitportal</a>

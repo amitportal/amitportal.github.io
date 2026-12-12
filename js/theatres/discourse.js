@@ -109,7 +109,7 @@ export function createDiscourseTheatre(benchmarks) {
     {
       shortLabel: "Act I",
       title: "Scanning 3,277,499 Primary Records",
-      durationSec: 6.5,
+      durationSec: 12.5,
       latex: "N_{\\text{scanned}} = 3,277,499 \\longrightarrow 2,583\\; \\text{unique verbatim primary documents}",
       formulaFallback: "3,277,499 records scanned -> 2,583 unique verbatim primary documents",
       narration:
@@ -118,7 +118,7 @@ export function createDiscourseTheatre(benchmarks) {
     {
       shortLabel: "Act II",
       title: "The 65x Cross-Silo Collapse",
-      durationSec: 7.0,
+      durationSec: 14.0,
       latex: "\\frac{P(\\text{Bridge} \\mid \\text{CAD 1946--50})}{P(\\text{Bridge} \\mid \\text{Modern Parliament})} = \\frac{12.45\\%}{0.191\\%} \\approx 65.2\\times",
       formulaFallback: "CAD Bridge 12.45% / Modern Parliament 0.191% = 65x Cross-Silo Collapse",
       narration:
@@ -127,7 +127,7 @@ export function createDiscourseTheatre(benchmarks) {
     {
       shortLabel: "Act III",
       title: "80-Year Malapportionment Ledger (1971–2051)",
-      durationSec: 7.0,
+      durationSec: 14.5,
       latex: "\\text{Bihar vs Kerala Vote Weight}: 1.01\\times \\;(1971) \\to 0.55\\times \\;(2026) \\to 0.42\\times \\;(2051)",
       formulaFallback: "Bihar vs Kerala ballot weight: 1.01x (1971) -> 0.55x (2026) -> 0.42x (2051)",
       narration:
@@ -136,7 +136,7 @@ export function createDiscourseTheatre(benchmarks) {
     {
       shortLabel: "Act IV",
       title: "Blind IRR Validation & Pickle-Free Linear Distillation",
-      durationSec: 6.5,
+      durationSec: 13.5,
       latex: "\\kappa_{\\text{scope}} = 0.8184,\\quad \\text{QWK}_{\\text{CIIS}} = 0.8926,\\quad \\rho = 0.8687",
       formulaFallback: "Cohen kappa = 0.8184, QWK = 0.8926, Spearman rho = 0.8687 (100% within +/-1)",
       narration:

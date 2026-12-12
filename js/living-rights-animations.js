@@ -330,7 +330,7 @@ function drawErti(ctx, w, h, t) {
   const bx = splitX + 8;
   const bw = w - bx - 10;
   const bh = 22;
-  const activeTier = Math.floor((t * 1.4) % 4);
+  const activeTier = Math.floor((t * 0.9) % 4);
   tiers.forEach((tier, idx) => {
     const by = 24 + idx * 29;
     const lit = 3 - idx === activeTier;
@@ -450,7 +450,7 @@ function drawErtv(ctx, w, h, t) {
   ctx.textAlign = "left";
   ctx.fillText("QUADRATIC VOTE · Cost = v²", 10, 16);
 
-  const cycle = Math.floor((t * 0.45) % 3);
+  const cycle = Math.floor((t * 0.28) % 3);
   const presets = [
     [5, 3, 2, 1],
     [2, 5, 3, 1],
@@ -794,7 +794,7 @@ export function initLivingRightsAnimations() {
     lastTs = now;
     for (const item of items) {
       if (item.visible) {
-        item.t += dt;
+        item.t += dt * 0.58;
         item.fn(item.ctx, item.w, item.h, item.t);
       }
     }

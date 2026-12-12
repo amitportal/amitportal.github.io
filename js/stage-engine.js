@@ -200,6 +200,7 @@ export class StageController {
     this.titleEl = dom.title;
     this.subtitleEl = dom.subtitle;
     this.linksEl = dom.links;
+    this.evidenceEl = dom.evidence || null;
 
     this.width = 640;
     this.height = 440;
@@ -231,11 +232,12 @@ export class StageController {
       this.renderFrame();
     });
 
+    this.speedBtnEl.textContent = `Speed: ${this.speed}x`;
     this.speedBtnEl.addEventListener("click", () => {
-      const speeds = [0.75, 1, 1.5];
+      const speeds = [0.5, 0.75, 1, 1.5];
       const next = speeds[(speeds.indexOf(this.speed) + 1) % speeds.length];
       this.speed = next;
-      this.speedBtnEl.textContent = `${next}x`;
+      this.speedBtnEl.textContent = `Speed: ${next}x`;
     });
   }
 
@@ -300,6 +302,7 @@ export class StageController {
       btn.type = "button";
       btn.className = "act-pill" + (idx === 0 ? " active" : "");
       btn.textContent = `${act.shortLabel}`;
+      btn.title = `${act.shortLabel}: ${act.title}`;
       btn.addEventListener("click", () => this.goToAct(idx));
       this.actPillsEl.appendChild(btn);
     });
@@ -310,6 +313,16 @@ export class StageController {
         goToAct: (idx) => this.goToAct(idx),
         redraw: () => this.renderFrame(),
       });
+    }
+
+    if (this.evidenceEl) {
+      this.evidenceEl.innerHTML = "";
+      if (typeof theatre.buildEvidence === "function") {
+        theatre.buildEvidence(this.evidenceEl);
+        this.evidenceEl.hidden = false;
+      } else {
+        this.evidenceEl.hidden = true;
+      }
     }
 
     this._syncActMeta();
@@ -363,7 +376,7 @@ export class StageController {
       this.elapsed += dt;
       if (this.isPlaying) {
         const act = this.theatre.acts[this.actIndex];
-        const duration = (act && act.durationSec) || 6.5;
+        const duration = (act && act.durationSec) || 13.5;
         this.actProgress += (dt * this.speed) / duration;
         if (this.actProgress >= 1) {
           this.actIndex = (this.actIndex + 1) % this.theatre.acts.length;

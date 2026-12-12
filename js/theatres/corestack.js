@@ -76,7 +76,7 @@ export function createCoreStackTheatre(benchmarks) {
     {
       shortLabel: "Act I",
       title: "Pan-India Village Anchor: Bridging Micro-Watersheds to Villages",
-      durationSec: 6.5,
+      durationSec: 12.5,
       latex: "983,551\\; \\text{raw inputs} \\to 630,898\\; \\text{standard villages } (\\text{cs\\_admin\\_standard.gpkg})",
       formulaFallback: "cs_admin_standard.gpkg: 630,898 repaired villages joining MWS hydrology to rural planning",
       narration:
@@ -85,7 +85,7 @@ export function createCoreStackTheatre(benchmarks) {
     {
       shortLabel: "Act II",
       title: "4.21M Public Facilities -> 11 Categorical Village Needs",
-      durationSec: 6.8,
+      durationSec: 14.0,
       latex: "d_{\\text{bundle}} = \\max_{k} d_k\\;(\\text{Edu, Health, Fin}),\\quad d_{\\text{gateway}} = \\min_{j} d_j\\;(\\text{Mandi, Adv. Health})",
       formulaFallback: "4,209,378 points -> 25 L3 classes -> 11 L2 categorical needs (max bundles vs min gateways)",
       narration:
@@ -94,7 +94,7 @@ export function createCoreStackTheatre(benchmarks) {
     {
       shortLabel: "Act III",
       title: "Mission Antyodaya: ~250 Survey Fields -> 21 Actionable Indicators",
-      durationSec: 6.8,
+      durationSec: 14.5,
       latex: "\\sim 250\\; \\text{raw cols} \\to 121\\; \\text{params} \\to 64\\; \\text{features} \\xrightarrow{\\text{K-Means}} 21\\; \\text{Low/Med/High indicators}",
       formulaFallback: "631,249 villages: ~250 raw survey columns squashed cleanly into 21 clustered Low/Med/High indicators",
       narration:
@@ -103,7 +103,7 @@ export function createCoreStackTheatre(benchmarks) {
     {
       shortLabel: "Act IV",
       title: "Village Livestock Mapping: Large Dairy Capital vs Small-Animal Buffer",
-      durationSec: 6.5,
+      durationSec: 13.0,
       latex: "513,599\\; \\text{villages } (86.81\\%\\text{ matched}):\\; \\text{Large (Cattle+Buffalo)} \\;\\&\\; \\text{Small (Goat+Sheep+Pig)}",
       formulaFallback: "513,599 villages (536.76M national headcount): Large dairy/water demand vs Small landless resilience",
       narration:
@@ -112,7 +112,7 @@ export function createCoreStackTheatre(benchmarks) {
     {
       shortLabel: "Act V",
       title: "Interconnected Synthesis in Know Your Landscape & GeoLibre",
-      durationSec: 7.0,
+      durationSec: 14.5,
       latex: "\\text{Facilities}_{11} \\;\\oplus\\; \\text{Antyodaya}_{21} \\;\\oplus\\; \\text{Livestock}_{5} \\;\\oplus\\; \\text{MWS} \\xrightarrow{/\\text{explore\\_data}} 85\\; \\text{live layers}",
       formulaFallback: "Facilities + Antyodaya + Livestock + Watersheds -> 85 lazy-hydrated GeoLibre layers (7.5–43.9s compute)",
       narration:

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Musings &amp; Notes — Amit Kumar</title>
+  <meta name="description" content="Musings, public-data forensics, and essays by Amit Kumar — including Right to Information & The Public Information Tax.">
+  <meta name="author" content="Amit Kumar">
+  <link rel="icon" type="image/png" sizes="64x64" href="./assets/favicon.png">
+  <link rel="icon" href="./favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-nav">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <img src="./assets/favicon.png" alt="Amit Kumar" width="32" height="32">
+        <span>Amit Kumar</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary menu">
+        <a class="nav-link nav-page-link" href="./index.html">← Portfolio</a>
+        <a class="nav-link active" href="#public-information-tax">Public Info Tax</a>
+        <a class="nav-link" href="#writings">Essays &amp; Reading Logs</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle color theme">Light Mode</button>
+        <button type="button" class="icon-btn mobile-menu-btn" id="mobile-menu-btn" aria-expanded="false" aria-controls="mobile-nav-drawer" aria-label="Open navigation menu">
+          <span aria-hidden="true">☰</span>
+          <span>Menu</span>
+        </button>
+      </div>
+    </div>
+
+    <nav class="mobile-nav-drawer" id="mobile-nav-drawer" aria-label="Mobile menu" hidden>
+      <div class="container mobile-nav-list">
+        <a class="mobile-nav-link accent" href="./index.html">← Back to Main Portfolio</a>
+        <a class="mobile-nav-link" href="#public-information-tax">Public Information Tax</a>
+        <a class="mobile-nav-link" href="#writings">Essays &amp; Reading Logs</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="musings-hero">
+      <div class="container">
+        <div class="eyebrow">Musings · Notes · Public-Data Forensics</div>
+        <h1 class="musings-title">Musings &amp; Side Notes</h1>
+        <p class="lead" style="max-width:68ch">
+          Notes, forensic breakdowns, and essays on topics that concern me, kept separate from the main portfolio.
+        </p>
+      </div>
+    </section>
+
+    <!-- NOTE 1: RIGHT TO INFORMATION & THE PUBLIC INFORMATION TAX -->
+    <section class="section section-alt" id="public-information-tax">
+      <div class="container">
+        <span id="pdf-tax" class="sr-only"></span>
+        <div class="section-header">
+          <div class="eyebrow">Right to Information · Public Data Forensics · Energy &amp; Climate Math</div>
+          <h2>Right to Information &amp; The Public Information Tax</h2>
+          <p class="lead">
+            A genuine Right to Information requires public-by-default machine-readable records—not reactive RTI petitions or scanned image dumps. The Election Commission already holds clean relational tables inside ERONET, ENCORE, and the BLO App; flattening them into sideways, blotched PDFs levies an avoidable Public Information Tax on citizens, researchers, journalists, and parties.
+          </p>
+        </div>
+
+        <div class="pdf-tax-grid">
+          <div class="card">
+            <h3>Interactive National Waste Estimator</h3>
+            <p style="font-size:0.9rem;color:var(--text-secondary);margin-bottom:18px">
+              Adjust national electoral roll revisions (~200M pages per pass across ~1.05M polling stations) and independent teams forced to re-parse image PDFs in parallel.
+            </p>
+            <div class="slider-row">
+              <div class="slider-meta"><span>Electoral Roll Revisions</span><strong class="num" id="tax-revisions-val">5 national revisions</strong></div>
+              <input type="range" id="tax-revisions" min="1" max="10" value="5" aria-label="Electoral Roll Revisions">
+            </div>
+            <div class="slider-row" style="margin-top:14px">
+              <div class="slider-meta"><span>Independent Teams Parsing PDFs</span><strong class="num" id="tax-teams-val">10 siloed teams</strong></div>
+              <input type="range" id="tax-teams" min="1" max="20" value="10" aria-label="Independent Teams Parsing PDFs">
+            </div>
+            <div class="status-banner warn" style="margin-top:18px">
+              <strong>Verified Forensic Audit (182 Gujarat ACs):</strong> ECI's JSON endpoint returned byte-identical SHA-256 hashes for 2024 and 2026 in all 182 assemblies, serving 2026 booth labels against 2024 part numbers. Recovering 673 KB of covers wasted 98.6% bandwidth (48.56 MB downloaded).
+            </div>
+          </div>
+
+          <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:16px">
+            <div class="tax-output-grid" id="tax-outputs"></div>
+            <div class="status-banner pass">
+              <strong>Public-by-Default RTI Remedy:</strong> Publish native Parquet/CSV tables alongside open cryptographic hashes. Until then, <code>Form20Former v2</code>, <code>india-erolls-unroll</code>, and permanent Harvard Dataverse archives eliminate repeat compute costs.
+            </div>
+            <div>
+              <a class="btn btn-secondary" href="./index.html#lab-form20">Inspect Real Form 20 Scans in Form20Former v2 Lab ▶</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PUBLISHED ESSAYS & ARCHIVES -->
+    <section class="section" id="writings">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">External Essays &amp; Public Reading Logs</div>
+          <h2>Published Writings &amp; Study Archives</h2>
+          <p class="lead">
+            Long-form essays on scientific temper, political economy, and full public logs of books read and open courses taken.
+          </p>
+        </div>
+
+        <div class="cards-2">
+          <article class="catalog-card">
+            <div class="catalog-meta"><span class="badge gold">WordPress Essay</span></div>
+            <h3>On the Occult Known as Indian Science</h3>
+            <p>Critique of institutional hierarchy and unscientific practices in Indian academia, arguing for open, falsifiable scientific temper.</p>
+            <div class="catalog-links">
+              <a class="mini-link" href="https://amittheportal.wordpress.com/2021/02/02/on-the-occult-known-as-indian-science/" target="_blank" rel="noopener noreferrer">Read Essay ↗</a>
+            </div>
+          </article>
+
+          <article class="catalog-card">
+            <div class="catalog-meta"><span class="badge cyan">Substack</span></div>
+            <h3>Substack Notes &amp; Essays (@amitportal)</h3>
+            <p>Ongoing public essays on democratic infrastructure, electoral data forensics, and institutional design.</p>
+            <div class="catalog-links">
+              <a class="mini-link" href="https://substack.com/@amitportal" target="_blank" rel="noopener noreferrer">Open Substack ↗</a>
+            </div>
+          </article>
+
+          <article class="catalog-card">
+            <div class="catalog-meta"><span class="badge emerald">Public Reading Log</span></div>
+            <h3>600+ Foundational Books Read</h3>
+            <p>Complete documented reading log spanning physics, cognitive neuroscience, political economy, sociology, history, and philosophy.</p>
+            <div class="catalog-links">
+              <a class="mini-link" href="https://amittheportal.wordpress.com/2024/01/03/books-read/" target="_blank" rel="noopener noreferrer">Browse Books List ↗</a>
+            </div>
+          </article>
+
+          <article class="catalog-card">
+            <div class="catalog-meta"><span class="badge violet">Open Coursework Archive</span></div>
+            <h3>~10,000 Hours of Open University Courses</h3>
+            <p>Full course index across MIT OCW, Open Yale, HarvardX, Stanford, Oxford, Johns Hopkins, ETH Zurich, TU Delft, and IIHS.</p>
+            <div class="catalog-links">
+              <a class="mini-link" href="https://amittheportal.wordpress.com/2024/01/05/open-courses-taken/" target="_blank" rel="noopener noreferrer">View Course List ↗</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <h3 style="margin-bottom:6px">Amit Kumar — Musings</h3>
+          <p style="margin:0;color:var(--text-secondary);max-width:52ch;font-size:0.9rem">
+            Side notes and public-data forensics accompanying the main portfolio.
+          </p>
+        </div>
+        <div class="anchor-bar" style="margin-top:0">
+          <a class="anchor-pill" href="./index.html">← Main Portfolio</a>
+          <a class="anchor-pill" href="https://substack.com/@amitportal" target="_blank" rel="noopener noreferrer">Substack</a>
+          <a class="anchor-pill" href="https://amittheportal.wordpress.com/" target="_blank" rel="noopener noreferrer">WordPress</a>
+          <a class="anchor-pill" href="https://github.com/amitportal" target="_blank" rel="noopener noreferrer">@amitportal</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="./js/musings.js"></script>
+</body>
+</html>

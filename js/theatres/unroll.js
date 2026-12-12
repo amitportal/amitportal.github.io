@@ -66,7 +66,7 @@ export function createUnrollTheatre(benchmarks) {
     {
       shortLabel: "Act I",
       title: "Elastic Ruled-Grid Topology in 1.2 ms on 1 CPU Core",
-      durationSec: 6.5,
+      durationSec: 12.5,
       latex: "\\text{Recall}_{\\text{Gujarat 2024}} = \\frac{48,211}{48,211} = 100.00\\%,\\quad t_{\\text{grid}} = 1.2\\text{ ms}",
       formulaFallback: "48,211 / 48,211 (100.00%) Gujarat covers located; grid time = 1.2 ms",
       narration:
@@ -75,7 +75,7 @@ export function createUnrollTheatre(benchmarks) {
     {
       shortLabel: "Act II",
       title: "Zero-OCR Scale-Normalized Visual Prototype Anchors",
-      durationSec: 6.5,
+      durationSec: 12.5,
       latex: "\\text{NCC}(I,\\; P_s),\\quad s \\in \\{0.94,\\; 1.00,\\; 1.06\\},\\quad t_{\\text{layout}} = 20.08\\text{ ms}",
       formulaFallback: "Zero-OCR grayscale NCC anchors across scales {0.94, 1.00, 1.06} in 20.08 ms",
       narration:
@@ -84,7 +84,7 @@ export function createUnrollTheatre(benchmarks) {
     {
       shortLabel: "Act III",
       title: "Geometric Rescues & 17-Role Adversarial PageCritic",
-      durationSec: 6.5,
+      durationSec: 13.5,
       latex: "\\text{Shifted Panels } (>0.435):\\; 98/98\\; (100\\%),\\quad \\text{Harmful Edits} = 0",
       formulaFallback: "98/98 shifted geography panels recovered; 1,331 colon/dash rescues; 0 harmful edits",
       narration:
@@ -93,7 +93,7 @@ export function createUnrollTheatre(benchmarks) {
     {
       shortLabel: "Act IV",
       title: "Role-Conditioned 9-Script ONNX CTC & Elector Conservation",
-      durationSec: 6.8,
+      durationSec: 14.0,
       latex: "Z_j = H_j W_r + b_r \\;(-42.1\\%\\text{ edits}),\\quad M + F + T = \\text{Total } (99.88\\%)",
       formulaFallback: "Role-conditioned CTC (-42.1% edits on 16,705 crops) + M+F+T==Total (99.88%) in 0.41s",
       narration:

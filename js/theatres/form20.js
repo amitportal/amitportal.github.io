@@ -104,7 +104,7 @@ export function createForm20Theatre(benchmarks) {
     {
       shortLabel: "Act I",
       title: "Forensic Audit: Real Returning Officer =SUM() Bugs",
-      durationSec: 6.5,
+      durationSec: 13.5,
       latex: "35 + 17 + 79 + 247 + 93 + 32 = 503 \\neq 131_{\\text{printed}}\\quad (\\text{2007 AC 1 Abdasa})",
       formulaFallback: "35+17+79+247+93+32 = 503 != 131 printed (RO Excel =SUM() bug)",
       narration:
@@ -113,7 +113,7 @@ export function createForm20Theatre(benchmarks) {
     {
       shortLabel: "Act II",
       title: "4-Way Hough Deskew & Visual Blankness Guard",
-      durationSec: 6.5,
+      durationSec: 13.0,
       latex: "\\text{Blank P/R} = 100.0\\% / 100.0\\%,\\quad \\theta_{\\text{4-way}} = 98.45\\%\\; (8.39\\text{ MB})",
       formulaFallback: "Form20VisualCellNetV2 (8.39 MB): 100% Blank P/R, 98.45% 4-way orientation",
       narration:
@@ -122,7 +122,7 @@ export function createForm20Theatre(benchmarks) {
     {
       shortLabel: "Act III",
       title: "7.03 MB Pure-NumPy 2D Row+Column Axial Attention",
-      durationSec: 6.8,
+      durationSec: 14.0,
       latex: "H^{(l)} = \\text{Attn}_{\\text{col}}\\big(\\text{Attn}_{\\text{row}}(H^{(l-1)})\\big),\\quad 60.25\\text{ ms CPU}",
       formulaFallback: "Form20AxialFormer-Nano (7.03 MB pure-NumPy): 99.87% col, 99.93% row, 60.25 ms",
       narration:
@@ -131,7 +131,7 @@ export function createForm20Theatre(benchmarks) {
     {
       shortLabel: "Act IV",
       title: "Split-Conformal Zero-Hallucination Gate",
-      durationSec: 6.8,
+      durationSec: 14.5,
       latex: "\\sum_{c} V_{b,c} + V_{b,\\text{NOTA}} = T_b,\\quad s_{\\text{clean}}=0.0399 \\ll \\tau \\ll 0.9953=s_{\\text{corrupt}}",
       formulaFallback: "Sum(V_bc) + NOTA = T_b; clean 0.0399 << threshold << 0.9953 corrupt (0/97 false accepts)",
       narration:
@@ -493,7 +493,7 @@ export function createForm20Theatre(benchmarks) {
         html += `<tr>
           <td>${row.booth}</td>
           <td>${row.votes[0]}</td>
-          <td><button type="button" class="cell-btn" data-row="${idx}">${row.votes[1]}</button></td>
+          <td><button type="button" class="cell-btn" data-row="${idx}" title="Click to toggle +10 vote perturbation">${row.votes[1]} ✎</button></td>
           <td style="color:${diff ? "var(--coral)" : "var(--emerald)"}">${row.trueSum}</td>
           <td>${row.printedTotal}</td>
         </tr>`;
@@ -536,6 +536,66 @@ export function createForm20Theatre(benchmarks) {
     refresh(false);
   }
 
+  function buildEvidence(container) {
+    container.innerHTML = `
+      <div class="evidence-head">
+        <div>
+          <span class="badge coral">Real Input Scans · Form20Former v2 Demonstration</span>
+          <h4>What Official Election Form 20 Scans Actually Look Like — And How Form20Former Recovers Them</h4>
+          <p>
+            Real official Election Commission PDFs processed by Form20Former v2. Click any plate to inspect full-resolution scans, ink blotches, official Excel <code>=SUM()</code> bugs, and offline CPU recovery.
+          </p>
+        </div>
+      </div>
+      <div class="shame-gallery">
+        <figure class="shame-card">
+          <button type="button" class="shame-trigger"
+            data-lightbox-src="./assets/hall-of-shame/eci-hall-of-shame-scans.webp"
+            data-lightbox-title="Plate 01 · Official Form 20 Scans Fed Into Form20Former v2"
+            data-lightbox-caption="Four real official Form 20 scans across India: (1) Haryana 2024 Sonipat sideways 28-column blurry photocopy, (2) Rajasthan curved CamScanner phone photo of a bound book spine, (3) Gujarat 2007 Naroda sideways tilted 2.6° scan with rubber stamp over candidate totals, and (4) Gujarat 2002 Sayajiganj black marker blobs across column headers.">
+            <img src="./assets/hall-of-shame/eci-hall-of-shame-scans.webp" alt="Real official Form 20 scans showing sideways blurry Haryana 2024 Sonipat photocopy, curved Rajasthan book-spine photo, tilted Gujarat 2007 Naroda stamped scan, and Gujarat 2002 Sayajiganj marker-blotched table" loading="lazy" decoding="async">
+            <span class="shame-zoom-pill">Inspect Full Plate ⤢</span>
+          </button>
+          <figcaption class="shame-body">
+            <span class="shame-tag">Plate 01 · Raw Input Scans</span>
+            <h5>Sideways Photocopies, Book Spines &amp; Stamps</h5>
+            <p>Haryana 2024 Sonipat 28-column sideways scan, Rajasthan CamScanner curved spine photo, Gujarat 2007 Naroda tilted stamp, and 2002 Sayajiganj marker blobs.</p>
+          </figcaption>
+        </figure>
+
+        <figure class="shame-card">
+          <button type="button" class="shame-trigger"
+            data-lightbox-src="./assets/hall-of-shame/eci-zoomed-form20-pathologies.webp"
+            data-lightbox-title="Plate 02 · Zoomed-In Real Form 20 Pathologies &amp; Official Excel =SUM() Bug"
+            data-lightbox-caption="Close-up evidence of real Form 20 failures: (1) 2024 Fatepura Booth 45 extreme photocopy blur, (2) 2002 Sayajiganj dark ink blotches fusing into header text, (3) 2004 Rajkot Rural washed-out crooked rows, and (4) 2007 AC 1 Abdasa official Returning Officer Excel =SUM() bug reporting 131 instead of 503.">
+            <img src="./assets/hall-of-shame/eci-zoomed-form20-pathologies.webp" alt="Zoomed crops of 2024 Fatepura blurry booth votes, 2002 Sayajiganj ink blotches, 2004 Rajkot Rural crooked scan, and 2007 AC 1 Abdasa Returning Officer Excel SUM bug reporting 131 instead of 503" loading="lazy" decoding="async">
+            <span class="shame-zoom-pill">Inspect Full Plate ⤢</span>
+          </button>
+          <figcaption class="shame-body">
+            <span class="shame-tag">Plate 02 · Close-Up Pathologies &amp; RO Math Error</span>
+            <h5>Blur, Ink Blotches &amp; Official <code>=SUM()</code> Bug</h5>
+            <p>Extreme blur in 2024 Fatepura, ink blobs in 2002 Sayajiganj, crooked 2004 Rajkot Rural scans, and the 2007 AC 1 Abdasa official Excel error (<code>131 != 503</code>).</p>
+          </figcaption>
+        </figure>
+
+        <figure class="shame-card">
+          <button type="button" class="shame-trigger"
+            data-lightbox-src="./assets/hall-of-shame/eci-before-after-recovery.webp"
+            data-lightbox-title="Plate 03 · Before &amp; After: 100% Offline Recovery Into Verified Booth Tables"
+            data-lightbox-caption="Direct before-and-after proof of Form20Former v2 recovering clean double-entry verified spreadsheets offline on CPU from messy official PDFs, including 2024 AC 57 Daskroi and the 54-page crooked 2007 AC 78 Naroda scan.">
+            <img src="./assets/hall-of-shame/eci-before-after-recovery.webp" alt="Before and after comparison showing messy 2024 AC 57 Daskroi and 54-page 2007 AC 78 Naroda Form 20 scans recovered offline into verified booth vote spreadsheets" loading="lazy" decoding="async">
+            <span class="shame-zoom-pill">Inspect Full Plate ⤢</span>
+          </button>
+          <figcaption class="shame-body">
+            <span class="shame-tag">Plate 03 · Verified Offline Output</span>
+            <h5>Messy Scans Recovered Into Audited Spreadsheets</h5>
+            <p>Turning crooked scans and 54-page 2007 AC 78 Naroda tables into double-entry verified booth datasets offline on CPU with <code>Form20Former v2</code>.</p>
+          </figcaption>
+        </figure>
+      </div>
+    `;
+  }
+
   return {
     id: "form20",
     title: "india-boothresults (Form20Former v2)",
@@ -548,5 +608,6 @@ export function createForm20Theatre(benchmarks) {
     acts,
     render,
     buildSandbox,
+    buildEvidence,
   };
 }

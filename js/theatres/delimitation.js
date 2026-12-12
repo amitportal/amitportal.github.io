@@ -133,7 +133,7 @@ export function createDelimitationTheatre(benchmarks) {
     {
       shortLabel: "Act I",
       title: "Open Cryptographic Trust vs. Closed Commission Rooms",
-      durationSec: 6.8,
+      durationSec: 13.0,
       latex: "\\text{SHA256}(\\text{Open Rules} + \\text{Public Data} + \\text{Open Code}) \\implies \\text{Same Map Everywhere}",
       formulaFallback: "Open Rules + Hashed Public Geography + Open Code -> Identical Verifiable Map",
       narration:
@@ -142,7 +142,7 @@ export function createDelimitationTheatre(benchmarks) {
     {
       shortLabel: "Act II",
       title: "What Is a Constituency? Minimizing Civic Link Cost",
-      durationSec: 7.0,
+      durationSec: 14.5,
       latex: "\\min_{\\text{borders}} \\text{CivicLinkCost}(\\text{villages},\\;\\text{watersheds},\\;\\text{mandis},\\;\\text{clinics},\\;\\text{schools})",
       formulaFallback: "Coase (1937) + Hidalgo (2015): Minimize civic link cost across shared daily infrastructure",
       narration:
@@ -151,7 +151,7 @@ export function createDelimitationTheatre(benchmarks) {
     {
       shortLabel: "Act III",
       title: "Human Carrying Capacity: 2.5M/MP Overload vs Nested Scale",
-      durationSec: 6.8,
+      durationSec: 14.0,
       latex: "\\text{2L Assembly (local)} \\xrightarrow{5\\text{ whole ACs}} \\text{10L Parliament (1,430 seats at 2026 scale)}",
       formulaFallback: "Fix 2.5-3M/MP (~8x global median) overload via 2L Assembly nested 5-into-1 inside 10L Parliament",
       narration:
@@ -160,7 +160,7 @@ export function createDelimitationTheatre(benchmarks) {
     {
       shortLabel: "Act IV",
       title: "13-Language Public Hearings & Constitutional Data Firewall",
-      durationSec: 6.8,
+      durationSec: 14.5,
       latex: "\\mathcal{F}(\\text{votes},\\;\\text{party},\\;\\text{religion},\\;\\text{caste}) = \\bot,\\quad \\text{Dedupe}(k \\times f) = 1 \\times f",
       formulaFallback: "Firewall blocks votes, party shares, religion, caste (100% recall); Bot floods merge to 1 fact",
       narration:
@@ -169,7 +169,7 @@ export function createDelimitationTheatre(benchmarks) {
     {
       shortLabel: "Act V",
       title: "4-Gate Physical Isolation Proof (8 Auto-Identified Frontier Seats)",
-      durationSec: 7.0,
+      durationSec: 15.0,
       latex: "\\text{ESRE}(r) \\iff (\\rho \\le 25) \\land (T_{\\text{worst}} \\ge 180\\text{m}) \\land (B \\ge 0.70) \\land (D_{\\text{ext}} \\ge 0.65)",
       formulaFallback: "4 objective physical gates auto-identify 8 remote frontier seats and block paper pocket districts",
       narration:
@@ -178,7 +178,7 @@ export function createDelimitationTheatre(benchmarks) {
     {
       shortLabel: "Act VI",
       title: "468K Gram Panchayats, CWC Rivers, 15m Terrain & 224K Hubs",
-      durationSec: 6.8,
+      durationSec: 14.0,
       latex: "\\left|\\frac{P_i - \\bar{P}}{\\bar{P}}\\right| \\le 10\\%,\\quad \\text{Real Himachal Pradesh: } 36\\; \\text{ACs } (\\pm 9.73\\%)",
       formulaFallback: "Real Himachal 36 Assembly seats (+/-9.73% <= 10%) keeping Panchayats & market towns united",
       narration:
@@ -187,7 +187,7 @@ export function createDelimitationTheatre(benchmarks) {
     {
       shortLabel: "Act VII",
       title: "5-into-1 Parliamentary Nesting & Post-Freeze Reservations",
-      durationSec: 6.8,
+      durationSec: 14.5,
       latex: "H = \\text{SHA256}(\\text{map}) \\implies \\text{Unlock}(\\text{SC}, \\text{ST}, \\text{Women } 1/3),\\quad \\text{AdjSC}_{\\text{PC}} = 0",
       formulaFallback: "5 whole ACs snap into each PC -> SHA-256 seal locks map BEFORE SC/ST/Women reservations unlock",
       narration:
@@ -196,7 +196,7 @@ export function createDelimitationTheatre(benchmarks) {
     {
       shortLabel: "Act VIII",
       title: "All 36 States & UTs: Neutral Audit & Open Citizen Workbench",
-      durationSec: 6.8,
+      durationSec: 13.5,
       latex: "673,820\\; \\text{units},\\; 1.21\\text{B} \\to 1.43\\text{B}\\; \\text{pop},\\quad z_{\\text{cohesion}} \\in [+1.45\\sigma,\\; +3.71\\sigma]",
       formulaFallback: "All 36 States & UTs solved · Neutral ReCom cohesion +1.45 to +3.71 sigma · Live shapefiles",
       narration:

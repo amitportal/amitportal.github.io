@@ -1,16 +1,15 @@
 /**
  * Main portfolio application bootstrapper:
  * - Hero 4-Layer Epistemological Coupling Canvas
- * - Dual Theme Toggle (Dark Obsidian default + Archival Light)
- * - 6 Flagship 3Blue1Brown Interactive Theatres with hash deep-linking
- * - Interactive PDF Tax Calculator
+ * - Dual Theme Toggle (Dark Obsidian default + Archival Light) + Mobile Menu Drawer
+ * - 5 Flagship 3Blue1Brown Interactive Labs (with real ECI scans embedded in Form20Former)
+ * - 7 Living-Rights Animations & Full Preamble
  * - Filterable & Searchable Public Works Catalog + Cmd+K Command Palette
  */
 
 import {
   CATALOG_ITEMS,
   EPISTEMOLOGY_LAYERS,
-  FRONTIERS,
   SOCIAL_ARCHITECTURE_CARDS,
   TIMELINE_ENTRIES,
 } from "./catalog-data.js";
@@ -43,6 +42,28 @@ function initTheme() {
     sync();
   });
   sync();
+}
+
+function initMobileMenu() {
+  const btn = document.getElementById("mobile-menu-btn");
+  const drawer = document.getElementById("mobile-nav-drawer");
+  if (!btn || !drawer) return;
+
+  const close = () => {
+    drawer.hidden = true;
+    btn.setAttribute("aria-expanded", "false");
+  };
+  const toggle = () => {
+    const willOpen = drawer.hidden;
+    drawer.hidden = !willOpen;
+    btn.setAttribute("aria-expanded", String(willOpen));
+  };
+
+  btn.addEventListener("click", toggle);
+  drawer.querySelectorAll("a").forEach((a) => a.addEventListener("click", close));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !drawer.hidden) close();
+  });
 }
 
 function initHeroCanvas() {
@@ -164,63 +185,31 @@ function initEpistemology() {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = `layer-btn${idx === 0 ? " active" : ""}`;
-    btn.innerHTML = `<span class="layer-tag">${layer.tag}</span><span class="layer-title">${layer.title}</span>`;
+    btn.setAttribute("role", "tab");
+    btn.setAttribute("aria-selected", String(idx === 0));
+    btn.innerHTML = `
+      <span class="layer-btn-main">
+        <span class="layer-tag">${layer.tag}</span>
+        <span class="layer-title">${layer.title}</span>
+      </span>
+      <span class="layer-action">${idx === 0 ? "Viewing ✓" : "Inspect →"}</span>
+    `;
     btn.addEventListener("click", () => {
-      stackEl.querySelectorAll(".layer-btn").forEach((b) => b.classList.remove("active"));
+      stackEl.querySelectorAll(".layer-btn").forEach((b) => {
+        b.classList.remove("active");
+        b.setAttribute("aria-selected", "false");
+        const act = b.querySelector(".layer-action");
+        if (act) act.textContent = "Inspect →";
+      });
       btn.classList.add("active");
+      btn.setAttribute("aria-selected", "true");
+      const act = btn.querySelector(".layer-action");
+      if (act) act.textContent = "Viewing ✓";
       renderDetail(layer);
     });
     stackEl.appendChild(btn);
   });
   renderDetail(EPISTEMOLOGY_LAYERS[0]);
-}
-
-function initPdfTaxCalculator() {
-  const revEl = document.getElementById("tax-revisions");
-  const teamsEl = document.getElementById("tax-teams");
-  const revVal = document.getElementById("tax-revisions-val");
-  const teamsVal = document.getElementById("tax-teams-val");
-  const outEl = document.getElementById("tax-outputs");
-
-  const update = () => {
-    const revs = Number(revEl.value);
-    const teams = Number(teamsEl.value);
-    revVal.textContent = `${revs} national revisions`;
-    teamsVal.textContent = `${teams} siloed teams`;
-
-    // Calibrated to Amit's verified Dec 2026 baseline:
-    // ~200M pages per national pass; 5 revs x 10 teams => ~1-2B redundant page parses
-    const pagesBillions = (revs * teams * 0.2).toFixed(1);
-    const flashCroreLow = Math.round(revs * teams * 0.4);
-    const flashCroreHigh = Math.round(revs * teams * 1.6);
-    const gwhLow = (revs * teams * 0.04).toFixed(1);
-    const gwhHigh = (revs * teams * 0.12).toFixed(1);
-    const co2Tonnes = Math.round(revs * teams * 56);
-    const pdfTb = Math.round(revs * teams * 8);
-
-    outEl.innerHTML = `
-      <div class="tax-stat">
-        <div class="val">₹${flashCroreLow}–${flashCroreHigh} Cr</div>
-        <div class="lbl">Redundant Flash-class VLM fees (${pagesBillions}B page parses)</div>
-      </div>
-      <div class="tax-stat">
-        <div class="val">${gwhLow}–${gwhHigh} GWh</div>
-        <div class="lbl">Avoidable electricity (~${co2Tonnes.toLocaleString()} tonnes CO₂)</div>
-      </div>
-      <div class="tax-stat">
-        <div class="val">${pdfTb} TB</div>
-        <div class="lbl">Duplicated scanned image-PDF bloat across silos</div>
-      </div>
-      <div class="tax-stat good">
-        <div class="val">&lt;50 GB</div>
-        <div class="lbl">Clean native Parquet/CSV export (99.9% savings)</div>
-      </div>
-    `;
-  };
-
-  revEl.addEventListener("input", update);
-  teamsEl.addEventListener("input", update);
-  update();
 }
 
 function initSocialArchitectureAndTimeline() {
@@ -249,17 +238,6 @@ function initSocialArchitectureAndTimeline() {
         ${item.dropoutNote ? `<div class="dropout-badge">${item.dropoutNote}</div>` : ""}
         <p class="timeline-summary">${item.summary}</p>
         <ul class="timeline-points">${item.points.map((pt) => `<li>${pt}</li>`).join("")}</ul>
-      </article>
-    `
-  ).join("");
-
-  const frEl = document.getElementById("frontiers-grid");
-  frEl.innerHTML = FRONTIERS.map(
-    (f) => `
-      <article class="principle-card">
-        <div class="principle-num">FRONTIER ${f.num}</div>
-        <h3>${f.title}</h3>
-        <p>${f.body}</p>
       </article>
     `
   ).join("");
@@ -342,10 +320,10 @@ function initCommandPalette(switchTheatre) {
   const entries = [
     { title: "Lab 1: India Open Delimitation (8 Acts)", sub: "What is a constituency? Coase-Hidalgo link cost, 36 states, 13-language Civic SLM firewall, ESRE", action: () => { switchTheatre("delimitation"); location.hash = "#labs"; } },
     { title: "Lab 2: Discourse Audit (3.28M Records)", sub: "65x Cross-Silo Collapse, 1971–2051 ledger, live CIIS classifier", action: () => { switchTheatre("discourse"); location.hash = "#labs"; } },
-    { title: "Lab 3: Form20Former v2 (india-boothresults)", sub: "7.03 MB pure-NumPy 2D Axial Attention, Split-Conformal fault injection", action: () => { switchTheatre("form20"); location.hash = "#labs"; } },
+    { title: "Lab 3: Form20Former v2 (india-boothresults)", sub: "7.03 MB pure-NumPy 2D Axial Attention, real ECI Form 20 scans, Split-Conformal fault table", action: () => { switchTheatre("form20"); location.hash = "#labs"; } },
     { title: "Lab 4: india-erolls-unroll", sub: "1.2 ms elastic lattice, zero-OCR anchors, 9-script ONNX CPU parser", action: () => { switchTheatre("unroll"); location.hash = "#labs"; } },
     { title: "Lab 5: CoRE Stack Village Atlas (5 Acts)", sub: "4.21M facilities (11 needs), 631K Antyodaya (21 indicators), 514K livestock villages, KYL & GeoLibre", action: () => { switchTheatre("corestack"); location.hash = "#labs"; } },
-    { title: "Right to Information & Public Information Tax (ECI Hall of Shame)", sub: "Interactive waste estimator, 182-AC SHA-256 audit, and 3 forensic Form 20 plates", action: () => { location.hash = "#pdf-tax"; } },
+    { title: "Musings & Side Notes: Right to Information & Public Information Tax", sub: "Opens separate Musings page with National Waste Estimator, 182-AC SHA-256 audit, and essays", action: () => { window.location.href = "./musings.html"; } },
     { title: "Expanded Human Rights: Full Preamble & 7 Living-Rights Animations", sub: "Book in development — full verbatim Preamble, 5 principles, eRTM/eRTI/eRTF/eRTV, NYAY & DPI", action: () => { location.hash = "#social-architecture"; } },
     ...CATALOG_ITEMS.map((item) => ({
       title: item.title,
@@ -424,8 +402,9 @@ function initLightbox() {
   };
   const close = () => backdrop.classList.remove("open");
 
-  document.querySelectorAll("[data-lightbox-src]").forEach((btn) => {
-    btn.addEventListener("click", () => open(btn));
+  document.addEventListener("click", (e) => {
+    const trigger = e.target && e.target.closest ? e.target.closest("[data-lightbox-src]") : null;
+    if (trigger) open(trigger);
   });
   closeBtn.addEventListener("click", close);
   backdrop.addEventListener("click", (e) => {
@@ -437,8 +416,8 @@ function initLightbox() {
 }
 
 function initActiveNavObserver() {
-  const links = document.querySelectorAll(".nav-link");
-  const sections = [...links]
+  const links = [...document.querySelectorAll('.nav-link[href^="#"]')];
+  const sections = links
     .map((l) => document.querySelector(l.getAttribute("href")))
     .filter(Boolean);
   if (!("IntersectionObserver" in window)) return;
@@ -457,9 +436,9 @@ function initActiveNavObserver() {
 
 async function boot() {
   initTheme();
+  initMobileMenu();
   initHeroCanvas();
   initEpistemology();
-  initPdfTaxCalculator();
   initLightbox();
   initSocialArchitectureAndTimeline();
   initActiveNavObserver();
@@ -486,6 +465,7 @@ async function boot() {
     speedBtn: document.getElementById("theatre-speed"),
     actPills: document.getElementById("theatre-act-pills"),
     sandbox: document.getElementById("theatre-sandbox"),
+    evidence: document.getElementById("theatre-evidence"),
     title: document.getElementById("theatre-title"),
     subtitle: document.getElementById("theatre-subtitle"),
     links: document.getElementById("theatre-links"),
@@ -501,6 +481,8 @@ async function boot() {
       const isAct = btn.dataset.theatre === target;
       btn.classList.toggle("active", isAct);
       btn.setAttribute("aria-selected", String(isAct));
+      const actionEl = btn.querySelector(".theatre-tab-action");
+      if (actionEl) actionEl.textContent = isAct ? "● Active" : "Open ▶";
     });
     controller.mount(theatres[target]);
   };
@@ -511,6 +493,10 @@ async function boot() {
 
   const hashMatch = location.hash.match(/^#lab-(delimitation|discourse|form20|unroll|corestack)$/);
   switchTheatre(hashMatch ? hashMatch[1] : "delimitation");
+  if (hashMatch) {
+    const labsEl = document.getElementById("labs");
+    if (labsEl) setTimeout(() => labsEl.scrollIntoView({ behavior: "smooth" }), 80);
+  }
   initCatalog(switchTheatre);
   initCommandPalette(switchTheatre);
 }
