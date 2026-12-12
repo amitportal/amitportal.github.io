@@ -74,29 +74,6 @@ export const EPISTEMOLOGY_LAYERS = [
   },
 ];
 
-export const ENGINEERING_PRINCIPLES = [
-  {
-    num: "01",
-    title: "Asymmetric Intelligence",
-    body: "Use frontier AI during exploration and architecture synthesis. Ship tiny, offline, CPU-first public models (600 KB to 7 MB) so districts never pay cloud API rents.",
-  },
-  {
-    num: "02",
-    title: "Native Structure First",
-    body: "Exploit ruled grids, vector coordinates, spatial R-trees, and double-entry arithmetic before running neural inference. Geometry cuts compute cost and noise.",
-  },
-  {
-    num: "03",
-    title: "Zero-Hallucination Firewalls",
-    body: "Wrap every model in split-conformal abstention gates (0.000% silent false accepts), SHA-256 tamper-evident receipts, and reproducible verification suites.",
-  },
-  {
-    num: "04",
-    title: "Turing Machine Literacy & Commons",
-    body: "Release civic infrastructure under AGPL-3.0, CC-BY-4.0, and Apache-2.0 so communities can inspect, audit, and evolve their own digital tools.",
-  },
-];
-
 export const SOCIAL_ARCHITECTURE_CARDS = [
   {
     animId: "ertm",

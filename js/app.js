@@ -9,7 +9,6 @@
 
 import {
   CATALOG_ITEMS,
-  ENGINEERING_PRINCIPLES,
   EPISTEMOLOGY_LAYERS,
   FRONTIERS,
   SOCIAL_ARCHITECTURE_CARDS,
@@ -150,7 +149,6 @@ function initHeroCanvas() {
 function initEpistemology() {
   const stackEl = document.getElementById("epist-stack");
   const detailEl = document.getElementById("epist-detail");
-  const principlesEl = document.getElementById("principles-grid");
 
   const renderDetail = (layer) => {
     detailEl.innerHTML = `
@@ -175,16 +173,6 @@ function initEpistemology() {
     stackEl.appendChild(btn);
   });
   renderDetail(EPISTEMOLOGY_LAYERS[0]);
-
-  principlesEl.innerHTML = ENGINEERING_PRINCIPLES.map(
-    (p) => `
-      <article class="principle-card">
-        <div class="principle-num">PRINCIPLE ${p.num}</div>
-        <h3>${p.title}</h3>
-        <p>${p.body}</p>
-      </article>
-    `
-  ).join("");
 }
 
 function initPdfTaxCalculator() {
