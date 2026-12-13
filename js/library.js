@@ -1,10 +1,5 @@
 /**
- * Self-hosted primary Library & Concepts Archive for amitportal.github.io:
- * - 12 Full-Text Concept & Policy Treatises (~19,000 words + local WebP figures)
- * - 644 Foundational Books Read (filterable by 4-layer epistemology, domain, author, search)
- * - 67 Open University Courses (filterable by layer, institution, search)
- * - 2014–2026 Intellectual Arc narrative
- * - Accessible full-text treatise reader modal with deep-link permalinks (#concept-<slug>)
+ * Essays, 644-book reading list, 67 open university courses, and treatise reader.
  */
 
 const PILLARS = [
@@ -115,7 +110,7 @@ async function initLibraryAsync() {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     archive = await res.json();
   } catch (err) {
-    panelEl.innerHTML = `<p class="lib-empty">Could not load the self-hosted library archive (${esc(err.message)}).</p>`;
+    panelEl.innerHTML = `<p class="lib-empty">Could not load the essays and reading lists (${esc(err.message)}).</p>`;
     return { archive: null, openTab: () => {}, openConcept: () => {}, getCommandEntries: () => [] };
   }
 
@@ -187,7 +182,7 @@ async function initLibraryAsync() {
     if (modalRelated) {
       modalRelated.innerHTML = c.related_anchor
         ? `<div class="concept-related-bar">
-             <span>Connected live demonstration on this page:</span>
+             <span>Related interactive example:</span>
              <a class="mini-link" href="${esc(c.related_anchor)}" data-close-reader-jump="${esc(c.related_anchor)}">${esc(c.related_label)}</a>
            </div>`
         : "";
@@ -218,8 +213,8 @@ async function initLibraryAsync() {
       modalBody.innerHTML =
         c.html +
         `<div class="concept-provenance-foot">
-          <span>Primary self-hosted edition on <strong>amitportal.github.io</strong>.</span>
-          <a href="${esc(c.wp_archive_url)}" target="_blank" rel="noopener noreferrer">Original WordPress archive entry ↗</a>
+          <span>Written by Amit Kumar · Published ${esc(formatDate(c.date))}</span>
+          <span>${c.words.toLocaleString("en-IN")} words · ${c.read_minutes} min read</span>
         </div>`;
       modalBody.scrollTop = 0;
 
@@ -713,9 +708,9 @@ async function initLibraryAsync() {
   function getCommandEntries() {
     const out = [
       {
-        title: `Primary Library: ${archive.concepts.length} Treatises, ${archive.books.length} Books & ${archive.courses.length} Courses`,
-        sub: "Self-hosted primary commons (formerly on WordPress) — browse books, courses, and essays",
-        keywords: "wordpress library books courses essays treatises reading list",
+        title: `Essays, ${archive.books.length} Books & ${archive.courses.length} Open Courses`,
+        sub: "Twelve policy proposals and essays (2019–2023), reading log and university coursework",
+        keywords: "library books courses essays treatises reading list proposals",
         action: () => {
           setTab("concepts", true);
           section.scrollIntoView();

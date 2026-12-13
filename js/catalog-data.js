@@ -356,17 +356,17 @@ export const CATALOG_ITEMS = [
   },
   {
     id: "essays-and-reading",
-    title: "12 Concept Treatises, 644 Books & 67 Open University Courses",
+    title: "Policy proposals, essays, 644 books & 67 courses",
     category: "essays",
-    badge: "Primary Self-Hosted Archive",
+    badge: "Writing & Study",
     badgeTone: "gold",
-    summary: "Complete self-hosted archive of policy blueprints (NYAY, land valuation, time-delimited currency, cooperative 3D logistics, feminist platforms), scientific temper essays, 644 books read, and 67 open courses.",
-    proof: "12 full-text treatises (~19,000 words) · 644 books (438 authors) · 67 open university courses (~10,000 hrs)",
+    summary: "Twelve essays and policy proposals on NYAY, land valuation, time-delimited currency, cooperative logistics, feminist platforms and scientific temper, alongside my reading and course logs.",
+    proof: "12 full-text essays (~19,000 words) · 644 books (438 authors) · 67 open university courses (~10,000 hrs)",
     links: [
-      { label: "Read 12 Treatises ↓", url: "#concepts" },
-      { label: "Browse 644 Books ↓", url: "#books" },
-      { label: "Browse 67 Courses ↓", url: "#courses" },
-      { label: "Indian Science Essay ↓", url: "#concept-on-the-occult-known-as-indian-science" },
+      { label: "Read 12 essays ↓", url: "#concepts" },
+      { label: "Browse 644 books ↓", url: "#books" },
+      { label: "Browse 67 courses ↓", url: "#courses" },
+      { label: "Indian Science essay ↓", url: "#concept-on-the-occult-known-as-indian-science" },
       { label: "Substack ↗", url: "https://substack.com/@amitportal" },
     ],
   },
@@ -432,9 +432,9 @@ export const TIMELINE_ENTRIES = [
     summary:
       "Completed an intensive five-year curriculum spanning physics, cognitive neuroscience, political economy, econometrics, urban systems, and political philosophy.",
     points: [
-      "Read 644 foundational scientific, philosophical, and political-economy books (searchable directly in the Primary Library above).",
+      "Read 644 books across physics, cognitive neuroscience, philosophy, history, and political economy.",
       "Completed 67 open university courses (~10,000 hours) from MIT OCW, Open Yale, HarvardX, Stanford, University of Chicago, Oxford, Johns Hopkins, ETH Zurich, TU Delft, and IIHS.",
-      "Synthesized these domains into the Four-Layer Epistemological Stack and twelve concept blueprints hosted directly on this page.",
+      "Brought these domains together into the Four-Layer Epistemological Stack and twelve policy proposals.",
     ],
   },
   {

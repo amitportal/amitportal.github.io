@@ -571,8 +571,8 @@ def build_origin_story() -> dict:
     return {
         "motto": "justice, liberté, égalité, fraternité, sororité",
         "lead": (
-            "Before moving into full-time public data engineering, the five years after leaving IIT Kanpur in 2014 "
-            "built the cross-disciplinary reading, open coursework, and policy blueprints now housed directly on this site."
+            "In the five years after leaving IIT Kanpur in 2014, independent reading, open university courses, "
+            "and field conversations shaped the policy proposals and public tools collected here."
         ),
         "stages": [
             {

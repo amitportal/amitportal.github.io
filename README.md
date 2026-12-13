@@ -4,7 +4,7 @@ Public web portfolio for **Amit Kumar**, hosted at [https://amitportal.github.io
 
 ## Overview
 
-This site brings together Amit Kumar's open-source engineering systems, scientific research, public datasets, open models, essays, and institutional work. It publishes the full Preamble of *Expanded Human Rights* (book in development) with seven live animations. It also hosts the complete primary library of twelve concept treatises, 644 books read, and 67 open university courses directly on the main page. Side notes and Right to Information forensics sit on a separate [Musings](musings.html) page.
+This site brings together Amit Kumar's open-source engineering systems, scientific research, public datasets, open models, essays, and institutional work. It publishes the full Preamble of *Expanded Human Rights* (book in development) with seven live animations. It also includes twelve policy essays, a 644-book reading list, and 67 open university courses. Side notes and Right to Information forensics sit on a separate [Musings](musings.html) page.
 
 It features five interactive visual labs built on verified public data:
 
@@ -40,12 +40,12 @@ Leaflet loads on demand. Visitors can turn off the [OpenStreetMap](https://www.o
 ├── assets/                           # Portrait, favicons, and Form20Former scan plates
 ├── css/styles.css                    # Dual-theme dark and light styles
 ├── data/
-│   ├── commons_archive.json          # Primary archive: 12 treatises, 644 books, 67 courses
+│   ├── commons_archive.json          # Twelve policy essays, 644 books, and 67 courses
 │   └── portfolio_benchmarks.json     # Compact verified public benchmark dataset
 ├── js/
 │   ├── atlas.js                      # Bhavnagar water and Himachal constituency maps
 │   ├── app.js                        # Main portfolio navigation, lightbox, catalog, and search
-│   ├── library.js                    # Self-hosted treatises reader, 644 books, and 67 courses
+│   ├── library.js                    # Essays reader, 644-book list, and 67 open courses
 │   ├── musings.js                    # Musings page controls and Public Info Tax estimator
 │   ├── catalog-data.js               # Public works, epistemology, and career timeline
 │   ├── living-rights-animations.js   # Seven Canvas animations for Expanded Human Rights
