@@ -197,13 +197,28 @@ def check_assets_json_and_dom(errors: list[str]) -> None:
         "assets/hall-of-shame/eci-hall-of-shame-scans.webp",
         "assets/hall-of-shame/eci-zoomed-form20-pathologies.webp",
         "assets/hall-of-shame/eci-before-after-recovery.webp",
+        "assets/concepts/instant-delivery-architecture.webp",
+        "assets/concepts/lifetime-of-banknotes.webp",
+        "assets/concepts/year-of-depreciation.webp",
     ]:
         asset_path = ROOT / req_asset
         if not asset_path.exists() or asset_path.stat().st_size == 0:
             errors.append(f"Missing or empty optimized web asset: {req_asset}")
 
+    commons_path = ROOT / "data" / "commons_archive.json"
+    if not commons_path.exists():
+        errors.append("Missing data/commons_archive.json")
+    else:
+        commons = json.loads(commons_path.read_text(encoding="utf-8"))
+        if len(commons.get("books", [])) != 644:
+            errors.append(f"Expected 644 books in commons_archive.json, got {len(commons.get('books', []))}")
+        if len(commons.get("courses", [])) != 67:
+            errors.append(f"Expected 67 courses in commons_archive.json, got {len(commons.get('courses', []))}")
+        if len(commons.get("concepts", [])) != 12:
+            errors.append(f"Expected 12 concept treatises in commons_archive.json, got {len(commons.get('concepts', []))}")
+
     page_js_pairs = [
-        ("index.html", ["app.js", "living-rights-animations.js"]),
+        ("index.html", ["app.js", "living-rights-animations.js", "library.js"]),
         ("musings.html", ["musings.js"]),
     ]
     for html_name, scripts in page_js_pairs:

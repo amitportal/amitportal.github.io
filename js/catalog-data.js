@@ -356,16 +356,17 @@ export const CATALOG_ITEMS = [
   },
   {
     id: "essays-and-reading",
-    title: "Essays, 600+ Books Archive & 10,000+ Open-Course Hours",
+    title: "12 Concept Treatises, 644 Books & 67 Open University Courses",
     category: "essays",
-    badge: "Public Intellectual Archive",
+    badge: "Primary Self-Hosted Archive",
     badgeTone: "gold",
-    summary: "Long-form essays on scientific temper ('On the Occult Known as Indian Science'), mechanism design ('Reconceptualised NYAY'), Substack writing, and complete reading/course logs.",
-    proof: "600+ foundational books · ~10,000 hours MIT/Yale/Harvard/Stanford/ETH courses",
+    summary: "Complete self-hosted archive of policy blueprints (NYAY, land valuation, time-delimited currency, cooperative 3D logistics, feminist platforms), scientific temper essays, 644 books read, and 67 open courses.",
+    proof: "12 full-text treatises (~19,000 words) · 644 books (438 authors) · 67 open university courses (~10,000 hrs)",
     links: [
-      { label: "Books Read (600+) ↗", url: "https://amittheportal.wordpress.com/2024/01/03/books-read/" },
-      { label: "Open Courses ↗", url: "https://amittheportal.wordpress.com/2024/01/05/open-courses-taken/" },
-      { label: "Indian Science Essay ↗", url: "https://amittheportal.wordpress.com/2021/02/02/on-the-occult-known-as-indian-science/" },
+      { label: "Read 12 Treatises ↓", url: "#concepts" },
+      { label: "Browse 644 Books ↓", url: "#books" },
+      { label: "Browse 67 Courses ↓", url: "#courses" },
+      { label: "Indian Science Essay ↓", url: "#concept-on-the-occult-known-as-indian-science" },
       { label: "Substack ↗", url: "https://substack.com/@amitportal" },
     ],
   },
@@ -431,9 +432,9 @@ export const TIMELINE_ENTRIES = [
     summary:
       "Completed an intensive five-year curriculum spanning physics, cognitive neuroscience, political economy, econometrics, urban systems, and political philosophy.",
     points: [
-      "Read over 600 foundational scientific, philosophical, and political-economy books (documented on WordPress).",
-      "Completed ~10,000 hours of open university courses from MIT OCW, Open Yale, HarvardX, Stanford, Oxford, Johns Hopkins, ETH Zurich, TU Delft, and IIHS.",
-      "Synthesized these domains into the Four-Layer Epistemological Stack guiding all subsequent public systems.",
+      "Read 644 foundational scientific, philosophical, and political-economy books (searchable directly in the Primary Library above).",
+      "Completed 67 open university courses (~10,000 hours) from MIT OCW, Open Yale, HarvardX, Stanford, University of Chicago, Oxford, Johns Hopkins, ETH Zurich, TU Delft, and IIHS.",
+      "Synthesized these domains into the Four-Layer Epistemological Stack and twelve concept blueprints hosted directly on this page.",
     ],
   },
   {

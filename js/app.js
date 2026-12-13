@@ -1,4 +1,5 @@
 import { initAtlas } from "./atlas.js";
+import { initLibrary } from "./library.js";
 /**
  * Main portfolio application bootstrapper:
  * - Hero 4-Layer Epistemological Coupling Canvas
@@ -67,7 +68,7 @@ function initMobileMenu() {
   });
 }
 
-function initEpistemology() {
+function initEpistemology(getLibraryApi) {
   const stackEl = document.getElementById("epist-stack");
   const detailEl = document.getElementById("epist-detail");
 
@@ -79,8 +80,20 @@ function initEpistemology() {
       <p class="layer-example">${layer.example}</p>
       <a class="mini-link" href="${layer.href}">${layer.action} →</a>
       <details class="layer-reading"><summary>Thinkers and courses</summary>
-      <div class="chip-list">${layer.anchors.map((a) => `<span class="chip">${a}</span>`).join("")}</div></details>
+      <div class="chip-list">${layer.anchors.map((a) => `<span class="chip">${a}</span>`).join("")}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;">
+        <button type="button" class="lib-reset-btn" data-layer-books="${layer.id}">Browse ${layer.tag.split("·")[0].trim()} books →</button>
+        <button type="button" class="lib-reset-btn" data-layer-courses="${layer.id}">Browse ${layer.tag.split("·")[0].trim()} courses →</button>
+      </div></details>
     `;
+    detailEl.querySelector("[data-layer-books]")?.addEventListener("click", () => {
+      const api = getLibraryApi && getLibraryApi();
+      if (api) api.openTab("books", { layer: layer.id });
+    });
+    detailEl.querySelector("[data-layer-courses]")?.addEventListener("click", () => {
+      const api = getLibraryApi && getLibraryApi();
+      if (api) api.openTab("courses", { layer: layer.id });
+    });
   };
 
   EPISTEMOLOGY_LAYERS.forEach((layer, idx) => {
@@ -134,8 +147,8 @@ function initSocialArchitectureAndTimeline() {
     ["#lab-discourse", "Read the debate records"],
     ["#atlas", "Explore the water map"],
     ["#work-DIU-Mapping", "See the mapping tools"],
-    ["#social-architecture", "Read Living Rights"],
-    ["./musings.html#writings", "Browse the reading lists"],
+    ["#concepts", "Read the 2019–2023 concept blueprints"],
+    ["#books", "Browse all 644 books & 67 courses"],
   ];
   const tlEl = document.getElementById("timeline-list");
   tlEl.innerHTML = TIMELINE_ENTRIES.map(
@@ -211,9 +224,10 @@ function initCatalog(switchTheatre) {
               ${item.theatreId === "corestack" ? '<a class="mini-link" href="#atlas">Water map →</a>' : ""}
               ${item.id === "gender-inequality-research" ? '<a class="mini-link" href="#right-feminist-dpi">Try the example →</a>' : ""}
               ${item.links
-                .map(
-                  (l) =>
-                    `<a class="mini-link" href="${l.url}" target="_blank" rel="noopener noreferrer">${l.label}</a>`,
+                .map((l) =>
+                  l.url.startsWith("#")
+                    ? `<a class="mini-link" href="${l.url}">${l.label}</a>`
+                    : `<a class="mini-link" href="${l.url}" target="_blank" rel="noopener noreferrer">${l.label}</a>`,
                 )
                 .join("")}
             </div>
@@ -259,7 +273,7 @@ function initCatalog(switchTheatre) {
   return clear;
 }
 
-function initCommandPalette(switchTheatre, clearFilters) {
+function initCommandPalette(switchTheatre, clearFilters, libraryApi) {
   const backdrop = document.getElementById("cmd-backdrop");
   const input = document.getElementById("cmd-input");
   const results = document.getElementById("cmd-results");
@@ -356,6 +370,7 @@ function initCommandPalette(switchTheatre, clearFilters) {
         jump("#journey-" + i);
       },
     })),
+    ...(libraryApi ? libraryApi.getCommandEntries() : []),
   ];
 
   const renderList = (query) => {
@@ -488,11 +503,12 @@ function initActiveNavObserver() {
 }
 
 async function boot() {
+  let libraryApi = null;
   initTheme();
   initMobileMenu();
   initHeroCanvas();
   initAtlas();
-  initEpistemology();
+  initEpistemology(() => libraryApi);
   initLightbox();
   initSocialArchitectureAndTimeline();
   initActiveNavObserver();
@@ -569,8 +585,14 @@ async function boot() {
   if (!routeLab()) switchTheatre("delimitation", false);
   window.addEventListener("hashchange", routeLab);
   const clearFilters = initCatalog(switchTheatre);
-  initCommandPalette(switchTheatre, clearFilters);
-  if (!location.hash.startsWith("#lab-") && location.hash) {
+  libraryApi = await initLibrary();
+  initCommandPalette(switchTheatre, clearFilters, libraryApi);
+  if (
+    location.hash &&
+    !location.hash.startsWith("#lab-") &&
+    !location.hash.startsWith("#concept-") &&
+    !["#concepts", "#books", "#courses", "#synthesis-arc"].includes(location.hash)
+  ) {
     document.getElementById(location.hash.slice(1))?.scrollIntoView();
   }
 }
