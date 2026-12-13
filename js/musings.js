@@ -3,7 +3,10 @@
  * - Synced Dark/Light theme toggle
  * - Responsive mobile menu drawer
  * - Interactive Public Information Tax Waste Estimator
+ * - Interactive 12-Essay & 4-Layer Reading Map Workbench
  */
+
+import { mountConceptWorkbench } from "./concept-demos.js";
 
 function initTheme() {
   const saved = localStorage.getItem("amitportal-theme");
@@ -105,6 +108,34 @@ function initPublicInfoTaxCalculator() {
   update();
 }
 
+function initMusingsWorkbench() {
+  const host = document.getElementById("musings-workbench");
+  if (!host) return;
+  fetch("./data/commons_archive.json")
+    .then((res) => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    })
+    .then((archive) => {
+      mountConceptWorkbench(host, {
+        archive,
+        mode: "full",
+        initialId: "reimagining-instant-delivery-economy-and-infrastructure-futuristic-ideas",
+        onOpenConcept: (slug) => {
+          window.location.href = `./index.html#concept-${slug}`;
+        },
+        onFilterLibrary: (tab) => {
+          const hash = tab === "arc" ? "synthesis-arc" : tab;
+          window.location.href = `./index.html#${hash}`;
+        },
+      });
+    })
+    .catch((err) => {
+      host.innerHTML = `<p class="lib-empty">Could not load interactive essay models (${err.message}).</p>`;
+    });
+}
+
 initTheme();
 initMobileMenu();
 initPublicInfoTaxCalculator();
+initMusingsWorkbench();

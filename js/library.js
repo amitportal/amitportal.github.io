@@ -2,6 +2,8 @@
  * Essays, 644-book reading list, 67 open university courses, and treatise reader.
  */
 
+import { CONCEPT_DEMOS, hasConceptDemo, mountConceptWorkbench } from "./concept-demos.js";
+
 const PILLARS = [
   { id: "all", label: "All 12 Treatises" },
   { id: "political-economy", label: "Political Economy & Living Rights" },
@@ -79,6 +81,7 @@ export function initLibrary() {
 async function initLibraryAsync() {
   const section = document.getElementById("library");
   const statsEl = document.getElementById("library-stats");
+  const workbenchEl = document.getElementById("library-workbench");
   const tabsEl = document.getElementById("library-tabs");
   const controlsEl = document.getElementById("library-controls");
   const filtersEl = document.getElementById("library-filters");
@@ -94,6 +97,7 @@ async function initLibraryAsync() {
   const modalMeta = document.getElementById("concept-modal-meta");
   const modalRelated = document.getElementById("concept-modal-related");
   const modalToc = document.getElementById("concept-modal-toc");
+  const modalDemoEl = document.getElementById("concept-modal-demo");
   const modalBody = document.getElementById("concept-modal-body");
   const modalClose = document.getElementById("concept-modal-close");
   const copyLinkBtn = document.getElementById("concept-copy-link");
@@ -159,6 +163,19 @@ async function initLibraryAsync() {
 
   /* ==================== FULL-TEXT TREATISE READER MODAL ==================== */
   let modalOpener = null;
+  let modalWorkbench = null;
+  let lastTreatiseDemoId = archive.concepts[0]?.slug || "reimagining-instant-delivery-economy-and-infrastructure-futuristic-ideas";
+
+  const sectionWorkbench = mountConceptWorkbench(workbenchEl, {
+    archive,
+    mode: "full",
+    initialId: lastTreatiseDemoId,
+    onOpenConcept: (slug) => openConcept(slug, true),
+    onFilterLibrary: (tab, preset) => {
+      setTab(tab, true, preset);
+      if (tabsEl) tabsEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    },
+  });
 
   function openConcept(slug, updateHash = true) {
     const c = conceptBySlug.get(slug);
@@ -209,6 +226,24 @@ async function initLibraryAsync() {
         modalToc.innerHTML = "";
       }
     }
+    if (modalWorkbench) {
+      modalWorkbench.destroy();
+      modalWorkbench = null;
+    }
+    if (modalDemoEl) {
+      if (hasConceptDemo(slug)) {
+        modalDemoEl.hidden = false;
+        modalWorkbench = mountConceptWorkbench(modalDemoEl, {
+          archive,
+          mode: "reader",
+          initialId: slug,
+        });
+      } else {
+        modalDemoEl.hidden = true;
+        modalDemoEl.innerHTML = "";
+      }
+    }
+
     if (modalBody) {
       modalBody.innerHTML =
         c.html +
@@ -253,6 +288,10 @@ async function initLibraryAsync() {
 
   function closeConcept(clearHash = true) {
     if (!modalBackdrop || !modalBackdrop.classList.contains("open")) return;
+    if (modalWorkbench) {
+      modalWorkbench.destroy();
+      modalWorkbench = null;
+    }
     modalBackdrop.classList.remove("open");
     document.body.style.overflow = "";
     state.activeConceptSlug = null;
@@ -387,6 +426,7 @@ async function initLibraryAsync() {
         <p>${esc(c.summary)}</p>
         <div class="lib-card-actions">
           <button type="button" class="btn btn-primary lib-read-btn" data-open-concept="${esc(c.slug)}">Read full treatise →</button>
+          ${hasConceptDemo(c.slug) ? `<button type="button" class="btn btn-secondary lib-demo-btn" data-try-demo="${esc(c.slug)}">Interactive model ▶</button>` : ""}
           ${c.related_anchor ? `<a class="mini-link" href="${esc(c.related_anchor)}">${esc(c.related_label)}</a>` : ""}
         </div>
       </article>`,
@@ -562,6 +602,15 @@ async function initLibraryAsync() {
     }
 
     render();
+    if (sectionWorkbench) {
+      const curDemo = sectionWorkbench.getActiveId();
+      if (state.tab === "books" || state.tab === "courses" || state.tab === "arc") {
+        if (curDemo && curDemo !== "epistemic-constellation") lastTreatiseDemoId = curDemo;
+        sectionWorkbench.setDemo("epistemic-constellation");
+      } else if (state.tab === "concepts" && curDemo === "epistemic-constellation") {
+        sectionWorkbench.setDemo(lastTreatiseDemoId);
+      }
+    }
     if (updateHash) {
       const hashMap = { concepts: "#concepts", books: "#books", courses: "#courses", arc: "#synthesis-arc" };
       history.replaceState(null, "", hashMap[state.tab] || "#library");
@@ -628,6 +677,16 @@ async function initLibraryAsync() {
   });
 
   panelEl.addEventListener("click", (ev) => {
+    const demoBtn = ev.target && ev.target.closest ? ev.target.closest("[data-try-demo]") : null;
+    if (demoBtn) {
+      const slug = demoBtn.dataset.tryDemo;
+      if (hasConceptDemo(slug)) {
+        lastTreatiseDemoId = slug;
+        sectionWorkbench.setDemo(slug);
+        if (workbenchEl) workbenchEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+      return;
+    }
     const conceptBtn = ev.target && ev.target.closest ? ev.target.closest("[data-open-concept]") : null;
     if (conceptBtn) {
       openConcept(conceptBtn.dataset.openConcept, true);
@@ -663,6 +722,20 @@ async function initLibraryAsync() {
 
   function handleHashRoute(shouldScroll = true) {
     const h = location.hash || "";
+    if (h.startsWith("#demo-")) {
+      const demoId = h.slice("#demo-".length);
+      if (hasConceptDemo(demoId)) {
+        closeConcept(false);
+        if (demoId === "epistemic-constellation") setTab("arc", false);
+        else {
+          lastTreatiseDemoId = demoId;
+          setTab("concepts", false);
+        }
+        sectionWorkbench.setDemo(demoId);
+        if (shouldScroll && workbenchEl) workbenchEl.scrollIntoView();
+        return true;
+      }
+    }
     if (h.startsWith("#concept-")) {
       const slug = h.slice("#concept-".length);
       if (conceptBySlug.has(slug)) {
@@ -760,6 +833,16 @@ async function initLibraryAsync() {
         action: () => {
           setTab("books", true, { author: a.name });
           section.scrollIntoView();
+        },
+      })),
+      ...Object.values(CONCEPT_DEMOS).map((m) => ({
+        title: `Interactive Model: ${m.shortLabel} (${m.year})`,
+        sub: m.title,
+        keywords: `demo model simulation ${m.id} ${m.shortLabel} ${m.eyebrow}`,
+        action: () => {
+          if (m.id !== "epistemic-constellation") lastTreatiseDemoId = m.id;
+          sectionWorkbench.setDemo(m.id);
+          if (workbenchEl) workbenchEl.scrollIntoView();
         },
       })),
     ];
