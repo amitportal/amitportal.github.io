@@ -1,3 +1,4 @@
+import { beginStage3D, bindOrbitDrag, createOrbitState, onPortfolio3DReady } from "../portfolio-3d.js";
 import { lerp } from "../stage-engine.js";
 import { viewer, river, sites, roads } from "./valley.js";
 import { story, chapter, text, box, line, dot, fmt, ink, dim, mint, gold, red, blue, purple } from "./story.js";
@@ -84,7 +85,7 @@ function pin(c, pt, name, col, w, lift) {
   box(c, cx - width / 2, y - lift - 14, width, 28, "#091b2eed", 6);
   text(c, name, cx, y - lift, size, col);
 }
-function terrain(c, { w, h, t, visible, small }, view, plan) {
+function terrain(c, { w, h, t, visible, small }, view, plan, orbit) {
   if (visible) viewer.load();
   const gl = viewer.scene;
   viewer.canvas.hidden = !gl;
@@ -92,7 +93,13 @@ function terrain(c, { w, h, t, visible, small }, view, plan) {
   if (!gl && viewer.poster.naturalWidth)
     c.drawImage(viewer.poster, w / 2 - 8 * scale, h / 2 - 5 * scale, 16 * scale, 10 * scale);
   const project = gl
-    ? gl.render({ w, h, pitch: view === 1 ? 1.36 : 0.86, yaw: 0.09 * Math.sin(t * 6.28) + 0.14, closed: false })
+    ? gl.render({
+        w,
+        h,
+        pitch: orbit.overhead ? 1.54 : Math.max(0.42, Math.min(1.42, orbit.pitch + (view === 1 ? 0.35 : 0))),
+        yaw: orbit.overhead ? 0 : orbit.yaw + 0.06 * Math.sin(t * 6.28),
+        closed: false,
+      })
     : (x, z) => [w / 2 + x * scale, h / 2 + z * scale];
   const at = (pt) => project(...pt, 0.42);
   const path = Array.from({ length: 81 }, (_, i) => {
@@ -166,6 +173,10 @@ export function createCoreStackTheatre({ corestack: d }) {
     profile = 0,
     herd = 0,
     plan = 0;
+  const orbit = createOrbitState({ yaw: 0.14, pitch: 0.78, minPitch: 0.3, maxPitch: 1.44 });
+  let unsub3d = null;
+  let unbindDrag = null;
+  let camBtn = null;
   const categories = d.antyodaya_21_categories;
   const animals = d.livestock_species;
   const needs = d.facility_needs_11;
@@ -206,7 +217,7 @@ export function createCoreStackTheatre({ corestack: d }) {
             " vector layers in the project snapshot.",
         );
       },
-      (c, f) => terrain(c, f, view),
+      (c, f) => terrain(c, f, view, 0, orbit),
     ),
     chapter(
       "Access",
@@ -244,39 +255,40 @@ export function createCoreStackTheatre({ corestack: d }) {
         );
       },
       (c, { w, h, small, p }) => {
-        text(c, needs[need].name, w / 2, 32, small ? 15 : 19, ink, w - 26);
-        const rows = journeys[need],
-          max = Math.max(...rows.map((r) => r[1]));
-        rows.forEach(([name, dist], i) => {
-          const y = h * (0.145 + ((i + 0.5) * 0.6) / rows.length),
-            x = w * 0.08,
-            end = x + ((w * 0.81 * dist) / max) * p;
-          const col = dist === target() ? gold : blue;
-          text(c, name, x, y - 16, small ? 12 : 16, ink, w * 0.62, "left");
-          text(c, dist.toFixed(1) + " km", w * 0.92, y - 16, small ? 12 : 16, col, w * 0.22, "right");
-          line(
-            c,
-            [
-              [x, y + 6],
-              [w * 0.89, y + 6],
-            ],
-            "#28485e",
-            5,
-          );
-          line(
-            c,
-            [
-              [x, y + 6],
-              [end, y + 6],
-            ],
-            col,
-            5,
-          );
-          dot(c, end, y + 6, 7, col);
-          dot(c, end, y + 6, 3, "#082233");
+        const rows = journeys[need];
+        const maxDist = Math.max(...rows.map((r) => r[1]));
+        const stage = beginStage3D(c, w, h, {
+          yaw: orbit.overhead ? 0 : orbit.yaw - 0.35,
+          pitch: orbit.overhead ? 1.48 : Math.max(0.32, Math.min(1.25, orbit.pitch * 0.76)),
+          dist: 12.2,
+          target: [0, 0.35, 0],
+          fov: 35,
         });
-        text(c, target().toFixed(1) + " km", w / 2, h * 0.818, small ? 24 : 29, gold);
-        text(c, "Illustrative distances", w / 2, h * 0.92, 13, dim);
+        stage.floorGrid(9.6, 6.2, 0, "#78daff", 8);
+        // Village origin cluster on left
+        stage.box3D(-3.4, 0.32, 0, 0.72, 0.64, 0.72, mint);
+        stage.cylinder3D(-3.4, 0.76, 0, 0.06, 0.56, 0.32, "#e16842");
+
+        const markers = [];
+        rows.forEach(([name, dist], i) => {
+          const z = rows.length === 1 ? 0 : lerp(-1.8, 1.8, i / (rows.length - 1));
+          const xEnd = -3.4 + (dist / maxDist) * 6.8 * Math.max(0.15, p);
+          const col = dist === target() ? gold : blue;
+          stage.tube3D([[-3.0, 0.08, 0], [lerp(-3.0, xEnd, 0.5), 0.12, z * 0.65], [xEnd, 0.08, z]], 0.045, col);
+          const bh = dist === target() ? 1.25 : 0.72;
+          stage.box3D(xEnd, bh * 0.5, z, 0.56, bh, 0.56, col);
+          stage.sphere3D(xEnd, bh + 0.16, z, 0.14, col === gold ? ink : col);
+          markers.push({ name, dist, col, xEnd, bh, z });
+        });
+        const res = stage.flush();
+        text(c, needs[need].name, w / 2, 26, small ? 14 : 18, ink, w - 26);
+        const [vx, vy] = res.project(-3.4, 1.1, 0);
+        text(c, "Village", vx, Math.max(44, vy), 11, mint);
+        markers.forEach((m) => {
+          const [mx, my] = res.project(m.xEnd, m.bh + 0.42, m.z);
+          text(c, `${m.name} (${m.dist.toFixed(1)} km)`, Math.max(76, Math.min(w - 76, mx)), Math.max(46, my), small ? 10 : 11.5, m.col, 152);
+        });
+        text(c, target().toFixed(1) + " km · " + (needs[need].rollup === "max" ? "farthest required" : "nearest option"), w / 2, h - 20, small ? 13 : 16, gold, w - 20);
       },
     ),
     chapter(
@@ -317,46 +329,36 @@ export function createCoreStackTheatre({ corestack: d }) {
         );
       },
       (c, { w, h, p, small }) => {
-        const a = categories[category],
-          values = [a.low_pct, a.med_pct, a.high_pct],
-          cols = [red, gold, mint];
-        text(c, "Mission Antyodaya   /   2020", w / 2, 26, 13, dim);
-        text(c, a.name, w / 2, h * 0.19, small ? 19 : 25, ink, w - 20);
-        let start = -Math.PI * 0.5;
-        const r = Math.min(h * 0.24, w * 0.19),
-          cx = w * 0.295;
-        values.forEach((n, i) => {
-          const angle = (2 * Math.PI * n) / values.reduce((a, b) => a + b, 0);
-          c.beginPath();
-          c.arc(cx, h * 0.55, r, start, start + angle * p);
-          c.strokeStyle = cols[i];
-          c.lineWidth = r * 0.3;
-          c.lineCap = "butt";
-          c.stroke();
-          start += angle;
-          text(
-            c,
-            ["Low", "Medium", "High"][i],
-            w * 0.58,
-            h * (0.41 + i * 0.14),
-            small ? 12 : 16,
-            ink,
-            w * 0.16,
-            "left",
-          );
-          text(
-            c,
-            n.toFixed(1) + "%",
-            w * 0.93,
-            h * (0.41 + i * 0.14),
-            small ? 14 : 19,
-            cols[i],
-            w * 0.17,
-            "right",
-          );
+        const a = categories[category];
+        const values = [a.low_pct, a.med_pct, a.high_pct];
+        const cols = [red, gold, mint];
+        const sumV = values.reduce((s, n) => s + n, 0) || 100;
+        const stage = beginStage3D(c, w, h, {
+          yaw: orbit.overhead ? 0 : orbit.yaw - 0.3,
+          pitch: orbit.overhead ? 1.48 : Math.max(0.4, Math.min(1.25, orbit.pitch * 0.85)),
+          dist: 11.4,
+          target: [0.8, 0.35, 0],
+          fov: 35,
         });
-        text(c, "Villages", cx, h * 0.55, small ? 13 : 17, dim);
-        text(c, "Share of surveyed villages", w / 2, h * 0.91, 14, dim);
+        stage.floorGrid(7.8, 6.2, 0, "#78daff", 6);
+        let theta = 0;
+        values.forEach((n, i) => {
+          const arc = (Math.PI * 2 * n * Math.max(0.08, p)) / sumV;
+          const ht = 0.32 + (n / 100) * 1.65;
+          stage.cylinder3D(-1.05, ht * 0.5, 0, 2.25, 2.25, ht, cols[i], { thetaStart: theta, thetaLength: arc });
+          theta += arc;
+        });
+        // Inner plinth cutout cap
+        stage.cylinder3D(-1.05, 0.55, 0, 0.98, 0.98, 1.12, "#0b1e33");
+        stage.flush();
+
+        text(c, "Mission Antyodaya 2020 · 6,31,249 Villages", w / 2, 24, 12.5, dim);
+        text(c, a.name, w / 2, 48, small ? 16 : 21, ink, w - 24);
+        values.forEach((n, i) => {
+          text(c, ["Low", "Medium", "High"][i], w * 0.62, h * (0.42 + i * 0.13), small ? 12 : 15, ink, w * 0.18, "left");
+          text(c, n.toFixed(1) + "%", w * 0.93, h * (0.42 + i * 0.13), small ? 14 : 18, cols[i], w * 0.18, "right", "mono");
+        });
+        text(c, "Share of surveyed villages (3D relief)", w / 2, h - 20, 12.5, dim);
       },
     ),
     chapter(
@@ -391,29 +393,32 @@ export function createCoreStackTheatre({ corestack: d }) {
         );
       },
       (c, { w, h, small, p }) => {
-        text(c, "National livestock   /   Millions", w / 2, 24, small ? 14 : 17, dim);
-        animals.forEach((a, i) => {
-          const y = h * (0.18 + i * 0.15),
-            x = w * 0.075;
-          const col = i < 2 ? gold : mint;
-          c.globalAlpha = herd === 0 || herd === (i < 2 ? 1 : 2) ? 1 : 0.42;
-          text(c, a.name, x, y, small ? 13 : 16, ink, w * 0.33, "left");
-          text(
-            c,
-            a.millions.toFixed(2) + " m   ·   " + a.share_pct + "%",
-            w - x,
-            y,
-            small ? 12 : 15,
-            col,
-            w * 0.5,
-            "right",
-          );
-          box(c, x, y + 14, w * 0.85, 10, "#284659");
-          box(c, x, y + 14, (w * 0.85 * p * a.millions) / 200, 10, col);
+        const stage = beginStage3D(c, w, h, {
+          yaw: orbit.overhead ? 0 : orbit.yaw - 0.3,
+          pitch: orbit.overhead ? 1.48 : Math.max(0.32, Math.min(1.2, orbit.pitch * 0.72)),
+          dist: 12.6,
+          target: [0, 0.9, 0],
+          fov: 35,
         });
-        c.globalAlpha = 1;
-        text(c, "Large animals", w * 0.28, h * 0.935, 13, gold);
-        text(c, "Small animals", w * 0.72, h * 0.935, 13, mint);
+        stage.floorGrid(9.4, 5.2, 0, "#6ee8bc", 8);
+        const coords = [];
+        animals.forEach((a, i) => {
+          const x = (i - 2) * 1.72;
+          const active = herd === 0 || herd === (i < 2 ? 1 : 2);
+          const col = i < 2 ? gold : mint;
+          const ht = Math.max(0.2, (a.millions / 200) * 3.1 * Math.max(0.15, p));
+          stage.box3D(x, ht * 0.5, 0, 1.05, ht, 1.15, col, { opacity: active ? 0.98 : 0.28 });
+          coords.push({ x, ht, a, col, active });
+        });
+        const res = stage.flush();
+        text(c, "20th Livestock Census · Millions Across 5,13,599 Villages", w / 2, 24, small ? 12 : 15, dim, w - 20);
+        coords.forEach(({ x, ht, a, col, active }) => {
+          const [tx, ty] = res.project(x, ht + 0.28, 0);
+          const [bx, by] = res.project(x, 0, 1.05);
+          text(c, a.millions.toFixed(1) + "M", tx, Math.max(44, ty), small ? 10.5 : 12.5, active ? col : dim, 64, "center", "mono");
+          text(c, a.name, bx, Math.min(h - 38, by), small ? 10 : 12, active ? ink : dim, 70);
+        });
+        text(c, "Gold = Large animals  ·  Mint = Small animals", w / 2, h - 16, 12, dim);
       },
     ),
     chapter(
@@ -442,7 +447,7 @@ export function createCoreStackTheatre({ corestack: d }) {
             .join(" "),
         );
       },
-      (c, f) => terrain(c, f, 3, plan),
+      (c, f) => terrain(c, f, 3, plan, orbit),
     ),
   ];
   return story({
@@ -452,17 +457,44 @@ export function createCoreStackTheatre({ corestack: d }) {
     chapters,
     mount(api) {
       viewer.mount(api);
-      viewer.canvas.style.pointerEvents = "none";
+      viewer.canvas.style.pointerEvents = "";
+      unsub3d = onPortfolio3DReady(() => api.redraw());
+      unbindDrag = bindOrbitDrag(api.wrap, orbit, () => api.redraw());
+      camBtn = document.createElement("button");
+      camBtn.type = "button";
+      camBtn.className = "view-switch";
+      camBtn.textContent = "View from above";
+      camBtn.onclick = (e) => {
+        e.stopPropagation();
+        orbit.overhead = !orbit.overhead;
+        camBtn.textContent = orbit.overhead ? "View in 3D" : "View from above";
+        api.redraw();
+      };
+      api.wrap.prepend(camBtn);
     },
     enter(i) {
       if (i !== 0 && i !== 4) viewer.canvas.hidden = true;
     },
     unmount() {
+      if (unsub3d) {
+        unsub3d();
+        unsub3d = null;
+      }
+      if (unbindDrag) {
+        unbindDrag();
+        unbindDrag = null;
+      }
+      if (camBtn) {
+        camBtn.remove();
+        camBtn = null;
+      }
+      orbit.reset();
       viewer.canvas.style.pointerEvents = "";
       viewer.canvas.remove();
     },
     links: [
-      { label: "Bhavnagar map ↓", url: "#atlas" },
+      { label: "Bhavnagar 3D map ↓", url: "#atlas" },
+      { label: "2022 Climate & Growers 3D ↓", url: "#demo-impact-of-climate-change-on-food-security-and-its-effect-on-food-growers-from-a-marginalized-background" },
       { label: "GeoLibre ↗", url: "https://www.explorer.core-stack.org/explore_data" },
       { label: "Backend ↗", url: "https://github.com/core-stack-org/core-stack-backend" },
       { label: "Explorer code ↗", url: "https://github.com/core-stack-org/landscape-explorer" },

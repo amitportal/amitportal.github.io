@@ -72,13 +72,16 @@ function initEpistemology(getLibraryApi) {
   const stackEl = document.getElementById("epist-stack");
   const detailEl = document.getElementById("epist-detail");
 
-  const renderDetail = (layer) => {
+  const renderDetail = (layer, layerIdx) => {
     detailEl.innerHTML = `
       <span class="layer-tag">${layer.tag}</span>
       <h3>${layer.title}</h3>
       <p style="margin:10px 0 12px;color:var(--text-secondary)">${layer.summary}</p>
       <p class="layer-example">${layer.example}</p>
-      <a class="mini-link" href="${layer.href}">${layer.action} →</a>
+      <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;">
+        <a class="mini-link" href="${layer.href}">${layer.action} →</a>
+        <button type="button" class="lib-reset-btn" data-layer-constellation="${layerIdx + 1}">Explore in 3D Knowledge Map ↓</button>
+      </div>
       <details class="layer-reading"><summary>Thinkers and courses</summary>
       <div class="chip-list">${layer.anchors.map((a) => `<span class="chip">${a}</span>`).join("")}</div>
       <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;">
@@ -86,6 +89,10 @@ function initEpistemology(getLibraryApi) {
         <button type="button" class="lib-reset-btn" data-layer-courses="${layer.id}">Browse ${layer.tag.split("·")[0].trim()} courses →</button>
       </div></details>
     `;
+    detailEl.querySelector("[data-layer-constellation]")?.addEventListener("click", () => {
+      const api = getLibraryApi && getLibraryApi();
+      if (api && api.openConstellationLayer) api.openConstellationLayer(layerIdx + 1);
+    });
     detailEl.querySelector("[data-layer-books]")?.addEventListener("click", () => {
       const api = getLibraryApi && getLibraryApi();
       if (api) api.openTab("books", { layer: layer.id });
@@ -120,11 +127,11 @@ function initEpistemology(getLibraryApi) {
       btn.setAttribute("aria-selected", "true");
       const act = btn.querySelector(".layer-action");
       if (act) act.textContent = "Viewing ✓";
-      renderDetail(layer);
+      renderDetail(layer, idx);
     });
     stackEl.appendChild(btn);
   });
-  renderDetail(EPISTEMOLOGY_LAYERS[0]);
+  renderDetail(EPISTEMOLOGY_LAYERS[0], 0);
 }
 
 function initSocialArchitectureAndTimeline() {
@@ -138,6 +145,14 @@ function initSocialArchitectureAndTimeline() {
         <h3>${c.title}</h3>
         <p>${c.body}</p>
         <div class="arch-metric">${c.metric}</div>
+        ${
+          c.demoSlug
+            ? `<div class="arch-links">
+                 <a class="mini-link" href="#demo-${c.demoSlug}">Full 3D model ↓</a>
+                 <a class="mini-link" href="#concept-${c.treatiseSlug}">${c.treatiseLabel} →</a>
+               </div>`
+            : ""
+        }
       </article>
     `,
   ).join("");
@@ -145,10 +160,11 @@ function initSocialArchitectureAndTimeline() {
 
   const related = [
     ["#lab-discourse", "Read the debate records"],
-    ["#atlas", "Explore the water map"],
+    ["#atlas", "Explore the 3D water map"],
     ["#work-DIU-Mapping", "See the mapping tools"],
-    ["#concepts", "Read the 2019–2023 concept blueprints"],
+    ["#library-workbench", "Try the 2019–2023 3D essay models"],
     ["#books", "Browse all 644 books & 67 courses"],
+    ["#epistemology", "See how physical limits anchor Layer 1"],
   ];
   const tlEl = document.getElementById("timeline-list");
   tlEl.innerHTML = TIMELINE_ENTRIES.map(

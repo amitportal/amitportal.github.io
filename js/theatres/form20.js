@@ -1,3 +1,4 @@
+import { beginStage3D, bindOrbitDrag, createOrbitState, onPortfolio3DReady } from "../portfolio-3d.js";
 import { smooth } from "../stage-engine.js";
 import { story, chapter, text, box, line, fmt, ink, dim, mint, gold, red, blue } from "./story.js";
 
@@ -11,6 +12,9 @@ export function createForm20Theatre({ form20: data }) {
     rowIndex = 0,
     column = 1,
     fault = 0;
+  const orbit = createOrbitState({ yaw: -0.22, pitch: 0.72, minPitch: 0.35, maxPitch: 1.48 });
+  let unsub3d = null;
+  let unbindDrag = null;
   const edits = new Set();
   const candidates = ["A", "B", "C", "D", "E", "NOTA"];
   const sum = (values) => values.reduce((s, v) => s + v, 0);
@@ -216,50 +220,41 @@ export function createForm20Theatre({ form20: data }) {
         );
       },
       (c, { w, h, p, small }) => {
-        const cw = (w - 24) / 7,
-          ch = h * 0.12,
-          x = 12,
-          y = h * 0.18;
-        text(c, "Example result sheet", w / 2, 28, 16, dim);
-        box(c, x, y, cw * 7, ch * 5, "#fcf9ee", 6);
-        box(c, x, y + ch * (rowIndex + 1), cw * 7 * p, ch, "#86dcec", 0);
-        box(c, x + cw * (column + 1), y, cw, ch * 5 * p, "#ffba3999", 0);
-        if (p > 0.85) box(c, x + cw * (column + 1), y + ch * (rowIndex + 1), cw, ch, "#11354d", 4);
-        [["Booth", ...candidates], ...votes.map((vs, i) => [data.sample_table[i].booth, ...vs])].forEach(
-          (r, i) => {
-            if (i)
-              line(
-                c,
-                [
-                  [x, y + ch * i],
-                  [w - 12, y + ch * i],
-                ],
-                "#16345442",
-                1,
-              );
-            r.forEach((v, j) => {
-              if (i === 0 && j)
-                line(
-                  c,
-                  [
-                    [x + cw * j, y],
-                    [x + cw * j, y + ch * 5],
-                  ],
-                  "#16345442",
-                  1,
-                );
-              text(
-                c,
-                v,
-                x + (j + 0.5) * cw,
-                y + ch * (i + 0.5),
-                small ? 12 : 18,
-                p > 0.85 && i === rowIndex + 1 && j === column + 1 ? ink : "#102640",
-                cw - 6,
-              );
-            });
-          },
-        );
+        const stage = beginStage3D(c, w, h, {
+          yaw: orbit.yaw,
+          pitch: orbit.pitch,
+          dist: 12.0,
+          target: [0, 0.22, 0],
+          fov: 35,
+        });
+        stage.floorGrid(9.6, 6.2, -0.06, "#78daff", 7);
+        // 3D paper slab for the 5×7 Form 20 table
+        const tblW = 8.4;
+        const tblD = 4.6;
+        const cw = tblW / 7;
+        const cd = tblD / 5;
+        stage.box3D(0, 0.04, 0, tblW, 0.08, tblD, "#f5f1e2");
+        // 3D Row attention bar (cyan) + Column attention bar (gold) + lifted intersection pillar
+        const rowZ = -tblD * 0.5 + (rowIndex + 1.5) * cd;
+        const colX = -tblW * 0.5 + (column + 1.5) * cw;
+        const ap = Math.max(0.12, p);
+        stage.box3D(-tblW * 0.5 + (tblW * ap) * 0.5, 0.14, rowZ, tblW * ap, 0.12, cd * 0.9, "#5ad0e6", { opacity: 0.72 });
+        stage.box3D(colX, 0.14, -tblD * 0.5 + (tblD * ap) * 0.5, cw * 0.9, 0.12, tblD * ap, gold, { opacity: 0.72 });
+        const cellH = 0.65 * ap;
+        stage.box3D(colX, 0.08 + cellH * 0.5, rowZ, cw * 0.88, cellH, cd * 0.88, "#153d5c");
+
+        const res = stage.flush();
+        text(c, "Form20Former · 3D Row × Column Attention", w / 2, 24, small ? 13 : 16, dim);
+        const gridRows = [["Booth", ...candidates], ...votes.map((vs, i) => [data.sample_table[i].booth, ...vs])];
+        gridRows.forEach((r, i) => {
+          const z = -tblD * 0.5 + (i + 0.5) * cd;
+          r.forEach((v, j) => {
+            const x = -tblW * 0.5 + (j + 0.5) * cw;
+            const isTarget = i === rowIndex + 1 && j === column + 1;
+            const [sx, sy] = res.project(x, isTarget ? 0.12 + cellH : 0.12, z);
+            text(c, v, sx, sy, small ? 10 : 13, isTarget ? mint : "#102640", 54, "center", "mono");
+          });
+        });
         text(
           c,
           "Booth " +
@@ -269,8 +264,8 @@ export function createForm20Theatre({ form20: data }) {
             "   =   " +
             votes[rowIndex][column],
           w / 2,
-          h * 0.89,
-          small ? 14 : 19,
+          h - 18,
+          small ? 13 : 17,
           mint,
           w - 20,
         );
@@ -469,7 +464,22 @@ export function createForm20Theatre({ form20: data }) {
     subtitle: "From a scanned election result sheet to a checkable vote count",
     chapters,
     buildEvidence,
+    mount(api) {
+      unsub3d = onPortfolio3DReady(() => api.redraw());
+      unbindDrag = bindOrbitDrag(api.wrap, orbit, () => api.redraw());
+    },
+    unmount() {
+      if (unsub3d) {
+        unsub3d();
+        unsub3d = null;
+      }
+      if (unbindDrag) {
+        unbindDrag();
+        unbindDrag = null;
+      }
+    },
     links: [
+      { label: "Public Info Tax 3D ↗", url: "./musings.html#public-information-tax" },
       { label: "Code ↗", url: "https://github.com/amitportal/india-boothresults" },
       { label: "Model & data ↗", url: "https://huggingface.co/amitportal/india-boothresults" },
       { label: "Dataverse ↗", url: "https://doi.org/10.7910/DVN/FBG1EJ" },

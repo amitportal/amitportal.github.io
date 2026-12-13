@@ -105,7 +105,7 @@ async function initLibraryAsync() {
   const nextBtn = document.getElementById("concept-next");
 
   if (!section || !panelEl) {
-    return { archive: null, openTab: () => {}, openConcept: () => {}, getCommandEntries: () => [] };
+    return { archive: null, openTab: () => {}, openConcept: () => {}, openConstellationLayer: () => {}, getCommandEntries: () => [] };
   }
 
   let archive = null;
@@ -115,7 +115,7 @@ async function initLibraryAsync() {
     archive = await res.json();
   } catch (err) {
     panelEl.innerHTML = `<p class="lib-empty">Could not load the essays and reading lists (${esc(err.message)}).</p>`;
-    return { archive: null, openTab: () => {}, openConcept: () => {}, getCommandEntries: () => [] };
+    return { archive: null, openTab: () => {}, openConcept: () => {}, openConstellationLayer: () => {}, getCommandEntries: () => [] };
   }
 
   const state = {
@@ -174,6 +174,9 @@ async function initLibraryAsync() {
     onFilterLibrary: (tab, preset) => {
       setTab(tab, true, preset);
       if (tabsEl) tabsEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    },
+    onJumpAnchor: (href) => {
+      if (href) location.hash = href;
     },
   });
 
@@ -237,6 +240,10 @@ async function initLibraryAsync() {
           archive,
           mode: "reader",
           initialId: slug,
+          onJumpAnchor: (href) => {
+            closeConcept(false);
+            if (href) location.hash = href;
+          },
         });
       } else {
         modalDemoEl.hidden = true;
@@ -856,6 +863,14 @@ async function initLibraryAsync() {
       section.scrollIntoView({ behavior: "smooth", block: "start" });
     },
     openConcept,
+    openConstellationLayer: (layerIdx) => {
+      closeConcept(false);
+      setTab("arc", false);
+      if (sectionWorkbench && sectionWorkbench.setConstellationLayer) {
+        sectionWorkbench.setConstellationLayer(layerIdx);
+      }
+      if (workbenchEl) workbenchEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    },
     getCommandEntries,
   };
 }

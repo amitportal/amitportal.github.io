@@ -286,13 +286,20 @@
               <button type="button" data-region="himachal" aria-pressed="false" id="himachal">Himachal · Seats</button>
             </div>
             <div class="map-actions">
+              <button type="button" id="map-3d-toggle" aria-pressed="true">3D Relief</button>
               <label><input type="checkbox" id="map-roads" checked> Basemap</label>
               <button type="button" id="map-reset">Reset view</button>
             </div>
           </div>
           <div class="map-grid">
             <div class="map-frame">
-              <div id="field-map" role="region" aria-label="Interactive field map. You can also use the area list to select a shape."></div>
+              <div class="map-canvas-stack">
+                <div id="field-map" role="region" aria-label="Interactive field map. You can also use the area list to select a shape."></div>
+                <div class="field-map-3d-wrap" id="field-map-3d-wrap">
+                  <canvas id="field-map-3d" class="field-map-3d" aria-label="Interactive 3D GIS relief map of catchments and constituencies"></canvas>
+                  <span class="field-map-3d-hint" id="field-map-3d-hint">Drag to tilt &amp; rotate · Click any area</span>
+                </div>
+              </div>
               <div id="map-legend"></div>
             </div>
             <div class="map-side">

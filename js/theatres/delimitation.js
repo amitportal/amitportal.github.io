@@ -1,5 +1,6 @@
-import { drawRoundRect, smooth, lerp } from "../stage-engine.js";
-import { viewer, sites, river, roads, border } from "./valley.js";
+import { beginStage3D, onPortfolio3DReady, pickCachedGIS } from "../portfolio-3d.js";
+import { drawRoundRect, lerp, smooth } from "../stage-engine.js";
+import { border, river, roads, sites, viewer } from "./valley.js";
 
 const chapters = [
   [
@@ -169,133 +170,172 @@ function flatValley(ctx, w, h, closed, progress, image) {
   return project;
 }
 
-function population(ctx, w, h, west, t, share) {
-  const gap = Math.min(32, w * 0.06),
-    width = (w - gap * 3) / 2;
+function population(ctx, w, h, west, t, share, yaw, pitch, overhead) {
   const moved = Math.round(30000 * share);
   const values = [170000 + moved, 230000 - moved];
-  const y = h * 0.68,
-    unit = (h * 0.35) / 200000;
-  values.forEach((n, i) => {
-    const left = gap + i * (width + gap);
-    const height = (i ? 200000 : 170000) * unit;
-    const color = i ? gold : mint;
-    ctx.fillStyle = color + "40";
-    ctx.fillRect(left, y - height, width, height);
-    for (let j = 0; j < height - 4; j += 9) {
-      ctx.fillStyle = color;
-      ctx.fillRect(left, y - j - 4, width, 2);
-    }
-    label(ctx, fmt(n), left + width / 2, h * 0.2, w < 500 ? 22 : 31, color);
-    label(ctx, i ? "East seat" : "West seat", left + width / 2, y + 22, 15);
+  const stage = beginStage3D(ctx, w, h, {
+    yaw: overhead ? 0 : yaw * 0.8 - 0.16,
+    pitch: overhead ? 1.48 : Math.max(0.32, Math.min(1.1, pitch * 0.72)),
+    dist: 12.2,
+    target: [0, 1.05, 0],
+    fov: 35,
   });
-  const lineY = y - 200000 * unit;
-  stroke(
-    ctx,
-    [
-      [8, lineY],
-      [w - 8, lineY],
-    ],
-    ink,
-    1.8,
-    [6, 5],
-  );
-  const x = gap + (1 - share) * (width + gap);
-  const top = y - (230000 - 30000 * share) * unit - Math.sin(share * Math.PI) * h * 0.07;
-  ctx.fillStyle = ink;
-  ctx.fillRect(x, top, width, 30000 * unit);
-  label(ctx, "+ 30,000", x + width / 2, top + 15000 * unit, 12, "#10243b");
-  const f = smooth(t * 2);
-  stroke(
-    ctx,
-    [
-      [gap, h * 0.82],
-      [gap + (w - gap * 2) * f, h * 0.82],
-    ],
-    west ? mint : red,
-    3,
-  );
+  stage.floorGrid(8.6, 5.2, 0, "#78daff", 8);
+
+  const unit = 2.5 / 200000;
+  const targetH = 200000 * unit;
+  // Translucent 2,00,000 parity reference plane
+  stage.sheet3D(0, targetH, 0, 7.6, 3.8, ink, { opacity: 0.12 });
+  stage.line3D([[-3.8, targetH, 1.9], [3.8, targetH, 1.9]], ink + "cc", 1.8, [6, 5]);
+  stage.line3D([[-3.8, targetH, -1.9], [3.8, targetH, -1.9]], ink + "55", 1.2, [4, 4]);
+
+  // West base (170k) & East base (200k) 3D towers
+  const westBaseH = 170000 * unit;
+  const eastBaseH = 200000 * unit;
+  stage.box3D(-2.0, westBaseH * 0.5, 0, 2.1, westBaseH, 2.0, mint);
+  stage.box3D(2.0, eastBaseH * 0.5, 0, 2.1, eastBaseH, 2.0, gold);
+
+  // Whole 30,000-resident border village 3D block lifting and gliding intact from East (+2) to West (-2)
+  const vx = lerp(2.0, -2.0, share);
+  const blockH = 30000 * unit;
+  const baseAt = lerp(eastBaseH, westBaseH, share);
+  const liftArc = Math.sin(share * Math.PI) * 1.15;
+  const vy = baseAt + blockH * 0.5 + liftArc;
+  stage.box3D(vx, vy, 0, 2.04, blockH, 1.94, ink, { emissive: "#ffffff", emissiveIntensity: 0.18 });
+
+  const res = stage.flush();
+  const [wx, wy] = res.project(-2.0, Math.max(westBaseH, values[0] * unit) + 0.55, 0);
+  const [ex, ey] = res.project(2.0, Math.max(eastBaseH, values[1] * unit) + 0.55, 0);
+  const [wbx, wby] = res.project(-2.0, -0.1, 1.45);
+  const [ebx, eby] = res.project(2.0, -0.1, 1.45);
+  const [vx2, vy2] = res.project(vx, vy + blockH * 0.5 + 0.16, 0);
+  label(ctx, fmt(values[0]), wx, Math.max(44, wy), w < 500 ? 18 : 25, mint);
+  label(ctx, fmt(values[1]), ex, Math.max(44, ey), w < 500 ? 18 : 25, gold);
+  label(ctx, "West seat", wbx, Math.min(h - 46, wby), 13.5, ink);
+  label(ctx, "East seat", ebx, Math.min(h - 46, eby), 13.5, ink);
+  label(ctx, "+ 30,000 village", vx2, Math.max(28, vy2), 11.5, ink);
   label(
     ctx,
     share > 0 && share < 1
       ? "Reassigning one whole village"
       : west
-        ? "Both seats meet the target"
+        ? "Both seats meet the 2,00,000 target"
         : "Both seats are 15% off target",
     w / 2,
-    h * 0.9,
-    14,
+    h - 22,
+    13.5,
     west ? mint : red,
   );
 }
 
-function himachal(ctx, w, h, hp, district, seat, t, hits) {
-  const [left, bottom, right, top] = hp.bbox;
-  const scale = Math.min((w - 36) / ((right - left) * 0.85), (h - 110) / (top - bottom));
-  const project = ([x, y]) => [
-    w / 2 + (x - (left + right) / 2) * scale * 0.85,
-    h / 2 + ((top + bottom) / 2 - y) * scale,
-  ];
+function himachal(ctx, w, h, hp, district, seat, t, hits, yaw, pitch, overhead) {
   const focus = seat || district;
   const regions = seat ? hp.assembly : hp.districts;
   const selected = (region) => (seat ? region.pc_id === seat.id : region.code === district.id);
-  const ordered = [...regions].sort((a, b) => Number(selected(a)) - Number(selected(b)));
-  ordered.forEach((r, i) => {
-    const active = selected(r);
-    const col = seat ? colors[hp.parliament.findIndex((p) => p.id === r.pc_id)] : active ? gold : "#54829a";
-    const reveal = smooth(t * 3.2 - (i / regions.length) * 1.9);
-    const [cx, cy] = project(r.centroid);
-    const spread = (1 - smooth(t * 3.5)) * 0.12;
-    ctx.globalAlpha = (active ? 1 : seat ? 0.7 : 0.56) * (0.55 + reveal * 0.45);
-    for (const ring of r.rings) {
-      const shape = new Path2D();
-      ring.forEach((pt, k) => {
-        const [x, y] = project(pt);
-        if (k) shape.lineTo(x + (cx - w / 2) * spread, y + (cy - h / 2) * spread);
-        else shape.moveTo(x + (cx - w / 2) * spread, y + (cy - h / 2) * spread);
-      });
-      shape.closePath();
-      hits.push({ shape, id: seat ? r.pc_id : r.code });
-      ctx.fillStyle = col;
-      ctx.fill(shape);
-      ctx.strokeStyle = active ? "#f0ffff" : "#092239";
-      ctx.lineWidth = active ? 1.7 : 1;
-      ctx.stroke(shape);
-    }
-    ctx.globalAlpha = 1;
+  const esreById = new Map(hp.esre_audit.map((r) => [r.id, r]));
+  const cacheKey = seat ? "lab:hp:assembly" : "lab:hp:districts";
+
+  const stage = beginStage3D(ctx, w, h, {
+    yaw: overhead ? 0 : yaw * 0.9 - 0.12,
+    pitch: overhead ? 1.52 : Math.max(0.36, Math.min(1.4, pitch)),
+    dist: 14.5,
+    target: [0, 0.35, 0],
+    fov: 35,
   });
-  const center = project(seat ? seat.centroid : regions.find((r) => selected(r)).centroid);
-  tag(ctx, focus.name, center, ink, w, center[1] < 105 ? -46 : 43);
+  stage.floorGrid(11.4, 9.8, -0.03, "#6fc4ea", 10);
+
+  const reveal = 0.25 + 0.75 * smooth(t * 2.4);
+  const centers = stage.extrudeGIS(
+    cacheKey,
+    regions,
+    hp.bbox,
+    (r) => {
+      const active = selected(r);
+      if (seat) {
+        const pcIdx = Math.max(0, hp.parliament.findIndex((p) => p.id === r.pc_id));
+        const popScale = Math.max(0.2, Math.min(1.0, (r.pop || 180000) / 225000));
+        return {
+          height: (r.is_esre ? 1.5 : 0.28 + popScale * 0.78) * reveal + (active ? 0.34 : 0),
+          baseY: active ? 0.14 : 0,
+          color: colors[pcIdx % colors.length],
+          active,
+          opacity: active ? 1 : 0.84,
+        };
+      }
+      const audit = esreById.get(r.code);
+      const barrierH = audit ? 0.22 + (audit.barrier_pct / 100) * 1.45 + (audit.certified ? 0.42 : 0) : 0.45;
+      return {
+        height: barrierH * reveal + (active ? 0.22 : 0),
+        baseY: active ? 0.1 : 0,
+        color: audit?.certified ? mint : active ? gold : "#4b7b95",
+        active,
+        opacity: active ? 1 : 0.85,
+      };
+    },
+    10.0,
+  );
+  const res = stage.flush();
+
+  const focusId = seat ? regions.find((r) => r.pc_id === seat.id)?.id : district.id;
+  const focusCenter = centers.get(focusId);
+  if (focusCenter) {
+    const pt = res.project(focusCenter[0], focusCenter[1] + 0.12, focusCenter[2]);
+    tag(ctx, focus.name, [pt[0], pt[1]], ink, w, pt[1] < 100 ? -42 : 42);
+  }
   label(
     ctx,
-    seat ? "36 Assembly seats  →  7 Lok Sabha seats" : "12 districts  ·  1 smaller seat",
+    seat ? "36 Assembly seats  →  7 Lok Sabha seats (3D GIS)" : "12 districts  ·  Himalayan isolation & ESRE relief",
     w / 2,
-    h - 24,
-    w < 480 ? 12 : 15,
+    h - 22,
+    w < 480 ? 11.5 : 14,
     mint,
   );
 }
-function results(ctx, w, h, row, t) {
+
+function results(ctx, w, h, row, t, yaw, pitch, overhead) {
   const data = [
     ["Baseline", row.current_ac, row.current_pc, "#acc0dc"],
     ["2011 proposal", row.proposed_ac_2011, row.proposed_pc_2011, mint],
     ["2026 estimate", row.approx_ac_2026, row.approx_pc_2026, gold],
   ];
-  label(ctx, row.name, w / 2, h * 0.17, w < 500 ? 18 : 24, ink, "center", w - 20);
-  for (const k of [1, 2]) {
-    const y = h * (k === 1 ? 0.28 : 0.61);
-    const longest = Math.max(1, ...data.map((d) => d[k]));
-    label(ctx, k === 1 ? "State Assembly" : "Lok Sabha", 20, y, 15, ink, "left");
-    data.forEach((d, i) => {
-      const cy = y + (i + 1) * h * 0.073;
-      label(ctx, d[0], 20, cy, 12, d[3], "left");
-      ctx.fillStyle = d[3];
-      const width = (((w - 184) * d[k]) / longest) * smooth(t * 3 - i * 0.16);
-      ctx.fillRect(126, cy - 5, width, 10);
-      label(ctx, fmt(d[k]), 136 + width, cy, 13, d[3], "left");
-    });
+  const stage = beginStage3D(ctx, w, h, {
+    yaw: overhead ? 0 : yaw * 0.7 - 0.22,
+    pitch: overhead ? 1.48 : Math.max(0.32, Math.min(1.15, pitch * 0.72)),
+    dist: 13.0,
+    target: [0, 1.0, 0],
+    fov: 35,
+  });
+  stage.floorGrid(9.4, 5.6, 0, "#78daff", 8);
+
+  const maxAc = Math.max(1, ...data.map((d) => d[1]));
+  const maxPc = Math.max(1, ...data.map((d) => d[2]));
+  const anim = 0.2 + 0.8 * smooth(t * 2.6);
+
+  const acCoords = [];
+  const pcCoords = [];
+  data.forEach((d, i) => {
+    const xAc = -3.3 + i * 1.12;
+    const hAc = Math.max(0.22, (d[1] / maxAc) * 2.85 * anim);
+    stage.box3D(xAc, hAc * 0.5, 0, 0.78, hAc, 1.05, d[3]);
+    acCoords.push([xAc, hAc, d[1], d[3], d[0]]);
+
+    const xPc = 1.05 + i * 1.12;
+    const hPc = Math.max(0.22, (d[2] / maxPc) * 2.85 * anim);
+    stage.box3D(xPc, hPc * 0.5, 0, 0.78, hPc, 1.05, d[3]);
+    pcCoords.push([xPc, hPc, d[2], d[3], d[0]]);
+  });
+
+  const res = stage.flush();
+  label(ctx, row.name, w / 2, 34, w < 500 ? 17 : 22, ink, "center", w - 24);
+  for (const [x, ht, val, col] of [...acCoords, ...pcCoords]) {
+    const [sx, sy] = res.project(x, ht + 0.25, 0);
+    label(ctx, fmt(val), sx, Math.max(52, sy), w < 460 ? 10.5 : 12.5, col);
   }
-  label(ctx, "Number of seats", w / 2, h - 21, 12, "#b6c9db");
+  const [acLx, acLy] = res.project(-2.18, 0, 1.45);
+  const [pcLx, pcLy] = res.project(2.17, 0, 1.45);
+  label(ctx, "State Assembly", acLx, Math.min(h - 42, acLy), 13, ink);
+  label(ctx, "Lok Sabha", pcLx, Math.min(h - 42, pcLy), 13, ink);
+  label(ctx, "Grey = Baseline  ·  Mint = 2011 Proposal  ·  Gold = 2026 Estimate", w / 2, h - 18, w < 480 ? 10 : 12, "#b6c9db");
 }
 
 export function createDelimitationTheatre({ delimitation: data }) {
@@ -312,30 +352,40 @@ export function createDelimitationTheatre({ delimitation: data }) {
   let option = 0,
     report = reportExamples[0][1];
   const { canvas, poster } = viewer;
+  let unsub3d = null;
+  let dragMoved = false;
   function buildSandbox(el, controls) {
     panel = el;
     api = controls;
     viewer.mount(api);
+    unsub3d = onPortfolio3DReady(() => api.redraw());
     api.wrap.onclick = (e) => {
-      if (!hits.length) return;
-      const overlay = api.wrap.querySelector(".theatre-canvas");
-      const ctx = overlay.getContext("2d");
-      const rect = overlay.getBoundingClientRect();
-      const x = ((e.clientX - rect.left) * overlay.width) / rect.width;
-      const y = ((e.clientY - rect.top) * overlay.height) / rect.height;
-      const hit = hits.findLast((h) => ctx.isPointInPath(h.shape, x, y));
-      if (hit) {
+      if (dragMoved || (act !== 4 && act !== 5)) return;
+      const rect = api.wrap.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+      const cacheKey = act === 4 ? "lab:hp:districts" : "lab:hp:assembly";
+      let hitId = pickCachedGIS(cacheKey, px, py);
+      if (hitId && act === 5) {
+        const acObj = hp.assembly.find((a) => a.id === hitId);
+        hitId = acObj ? acObj.pc_id : null;
+      }
+      if (hitId) {
         const sel = panel.querySelector("select");
         const list = act === 4 ? hp.esre_audit : hp.parliament;
-        sel.selectedIndex = list.findIndex((r) => r.id === hit.id);
-        sel.dispatchEvent(new Event("change"));
+        const idx = list.findIndex((r) => r.id === hitId);
+        if (sel && idx >= 0) {
+          sel.selectedIndex = idx;
+          sel.dispatchEvent(new Event("change"));
+        }
       }
     };
     cameraButton = document.createElement("button");
     cameraButton.type = "button";
     cameraButton.className = "view-switch";
     cameraButton.textContent = "View from above";
-    cameraButton.onclick = () => {
+    cameraButton.onclick = (e) => {
+      e.stopPropagation();
       overhead = !overhead;
       yaw = -0.24;
       pitch = 0.68;
@@ -346,20 +396,27 @@ export function createDelimitationTheatre({ delimitation: data }) {
     hint.className = "turn-hint";
     hint.textContent = "Drag to rotate";
     api.wrap.prepend(canvas, cameraButton, hint);
-    canvas.onpointerdown = (e) => {
+    const startDrag = (e) => {
+      if (e.target === cameraButton) return;
+      dragMoved = false;
       if (overhead) return;
-      canvas.setPointerCapture(e.pointerId);
       drag = [e.clientX, e.clientY, yaw, pitch];
     };
-    canvas.onlostpointercapture = () => {
-      drag = null;
-    };
-    canvas.onpointermove = (e) => {
+    const moveDrag = (e) => {
       if (!drag) return;
-      yaw = Math.max(-0.68, Math.min(0.68, drag[2] - (e.clientX - drag[0]) * 0.005));
-      pitch = Math.max(0.42, Math.min(1.28, drag[3] + (e.clientY - drag[1]) * 0.005));
+      if (Math.hypot(e.clientX - drag[0], e.clientY - drag[1]) > 4) dragMoved = true;
+      if (!dragMoved) return;
+      yaw = Math.max(-0.95, Math.min(0.95, drag[2] - (e.clientX - drag[0]) * 0.0055));
+      pitch = Math.max(0.35, Math.min(1.38, drag[3] + (e.clientY - drag[1]) * 0.0055));
       api.redraw();
     };
+    const endDrag = () => {
+      drag = null;
+    };
+    api.wrap.onpointerdown = startDrag;
+    api.wrap.onpointermove = moveDrag;
+    api.wrap.onpointerup = endDrag;
+    api.wrap.onpointercancel = endDrag;
   }
   function onAct(i) {
     act = i;
@@ -560,8 +617,9 @@ export function createDelimitationTheatre({ delimitation: data }) {
     const terrain = act < 3 || act === 6;
     if (terrain && visible) viewer.load();
     const gl = terrain && viewer.scene;
-    canvas.hidden = cameraButton.hidden = !gl;
-    hint.hidden = !gl || overhead;
+    canvas.hidden = !gl;
+    cameraButton.hidden = terrain && !gl;
+    hint.hidden = (terrain && !gl) || overhead;
     ctx.clearRect(0, 0, w, h);
     const sceneName = terrain
       ? "Illustrative valley"
@@ -571,9 +629,9 @@ export function createDelimitationTheatre({ delimitation: data }) {
           ? "India · research model"
           : "Himachal Pradesh · 2011 model";
     label(ctx, sceneName, 16, 24, w < 460 ? 11 : 13, "#bbd6e7", "left");
-    if (act === 3) return population(ctx, w, h, option, t, share);
-    if (act === 4 || act === 5) return himachal(ctx, w, h, hp, district, act === 5 ? seat : null, t, hits);
-    if (act === 7) return results(ctx, w, h, region, t);
+    if (act === 3) return population(ctx, w, h, option, t, share, yaw, pitch, overhead);
+    if (act === 4 || act === 5) return himachal(ctx, w, h, hp, district, act === 5 ? seat : null, t, hits, yaw, pitch, overhead);
+    if (act === 7) return results(ctx, w, h, region, t, yaw, pitch, overhead);
 
     const closed = (act === 0 && option === 1) || (act === 2 && option === 0);
     const trip = t < 0.54 ? t / 0.54 : (1 - t) / 0.46;
@@ -662,7 +720,8 @@ export function createDelimitationTheatre({ delimitation: data }) {
     title: "India Open Delimitation",
     subtitle: "An experiment in drawing constituencies with public rules",
     links: [
-      { label: "Himachal map ↓", url: "#himachal" },
+      { label: "Himachal 3D map ↓", url: "#himachal" },
+      { label: "Related essays ↓", url: "#library-workbench" },
       { label: "How it works ↗", url: "https://india-open-delimitation.vercel.app/how-it-works" },
       { label: "Explore maps ↗", url: "https://india-open-delimitation.vercel.app" },
       { label: "Code ↗", url: "https://github.com/amitportal/india-open-delimitation" },
@@ -674,9 +733,13 @@ export function createDelimitationTheatre({ delimitation: data }) {
     buildSandbox,
     onAct,
     unmount() {
+      if (unsub3d) {
+        unsub3d();
+        unsub3d = null;
+      }
       api.wrap.onclick = null;
+      api.wrap.onpointerdown = api.wrap.onpointermove = api.wrap.onpointerup = api.wrap.onpointercancel = null;
       api.wrap.classList.remove("pick-region");
-      canvas.onpointerdown = canvas.onpointermove = canvas.onlostpointercapture = null;
       canvas.remove();
       cameraButton.remove();
       hint.remove();

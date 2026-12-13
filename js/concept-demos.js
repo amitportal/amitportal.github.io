@@ -1,62 +1,28 @@
 /**
- * Interactive visual & quantitative demonstrations for all 12 published essays (2019–2023)
- * plus the Four-Layer Epistemic Constellation (644 books, 67 open courses, 12 essays, 5 live systems).
+ * Interactive 3D visual & quantitative demonstrations for all 12 published essays (2019–2023)
+ * plus the Four-Layer 3D Epistemic Constellation (644 books, 67 open courses, 12 essays, 5 live systems).
  *
  * Every model parameter, table row, and institutional rule is taken directly from
- * data/commons_archive.json. Zero external dependencies; isolated cdemo-* DOM namespace.
+ * data/commons_archive.json. Rendered through the shared Three.js WebGL + Software3D
+ * compositor (portfolio-3d.js) with drag-to-orbit and overhead toggle.
+ * Zero external dependencies; isolated cdemo-* DOM namespace.
  */
 
-import { clamp01, drawRoundRect, lerp } from "./stage-engine.js";
-import { blue, box, dim, dot, fmt, gold, ink, line, mint, purple, red, text } from "./theatres/story.js";
+import { beginStage3D, bindOrbitDrag, createOrbitState, onPortfolio3DReady } from "./portfolio-3d.js";
+import { clamp01, lerp } from "./stage-engine.js";
+import { blue, dim, gold, ink, mint, purple, red, text } from "./theatres/story.js";
 
 const TAU = Math.PI * 2;
 
-/* ==================== SHARED CANVAS PRIMITIVES ==================== */
+/* ==================== SHARED HELPERS ==================== */
 
 function paintBackdrop(c, w, h) {
-  const g = c.createRadialGradient(w * 0.5, h * 0.36, 0, w * 0.5, h * 0.52, Math.max(w, h) * 0.78);
+  const g = c.createRadialGradient(w * 0.5, h * 0.34, 0, w * 0.5, h * 0.52, Math.max(w, h) * 0.8);
   g.addColorStop(0, "#163549");
   g.addColorStop(0.62, "#0b1e33");
   g.addColorStop(1, "#06101f");
   c.fillStyle = g;
   c.fillRect(0, 0, w, h);
-  for (let x = 14; x < w; x += 22) {
-    for (let y = 14; y < h; y += 22) {
-      dot(c, x, y, 0.8, "#a8dcff1a");
-    }
-  }
-}
-
-function strokeBox(c, x, y, w, h, fill, stroke, r = 8, lw = 1.2) {
-  if (w <= 0 || h <= 0) return;
-  drawRoundRect(c, x, y, w, h, r);
-  if (fill) {
-    c.fillStyle = fill;
-    c.fill();
-  }
-  if (stroke) {
-    c.strokeStyle = stroke;
-    c.lineWidth = lw;
-    c.stroke();
-  }
-}
-
-function arrow(c, x1, y1, x2, y2, color, lw = 1.8, dash = []) {
-  line(c, [[x1, y1], [x2, y2]], color, lw, dash);
-  const ang = Math.atan2(y2 - y1, x2 - x1);
-  const s = 6;
-  c.beginPath();
-  c.moveTo(x2, y2);
-  c.lineTo(x2 - s * Math.cos(ang - 0.45), y2 - s * Math.sin(ang - 0.45));
-  c.lineTo(x2 - s * Math.cos(ang + 0.45), y2 - s * Math.sin(ang + 0.45));
-  c.closePath();
-  c.fillStyle = color;
-  c.fill();
-}
-
-function pulseDot(c, x1, y1, x2, y2, u, r, color) {
-  const t = ((u % 1) + 1) % 1;
-  dot(c, lerp(x1, x2, t), lerp(y1, y2, t), r, color);
 }
 
 function escHtml(s) {
@@ -71,17 +37,33 @@ function fmtInr(n) {
   return "₹" + Math.round(n).toLocaleString("en-IN");
 }
 
+function camOpts(orbit, defaults) {
+  return {
+    yaw: orbit ? orbit.yaw : (defaults.yaw ?? -0.34),
+    pitch: orbit ? orbit.pitch : (defaults.pitch ?? 0.52),
+    overhead: Boolean(orbit && orbit.overhead),
+    dist: defaults.dist ?? 13.4,
+    target: defaults.target || [0, 0.7, 0],
+    fov: defaults.fov ?? 35,
+  };
+}
+
+function pulseOrb3D(stage, p0, p1, u, r, color) {
+  const f = ((u % 1) + 1) % 1;
+  stage.sphere3D(lerp(p0[0], p1[0], f), lerp(p0[1], p1[1], f), lerp(p0[2], p1[2], f), r, color);
+}
+
 /* ==================== MODEL 1: INSTANT DELIVERY & 3D CABLE PODS (2023) ==================== */
 
 const BANGALORE_FLEET = [
-  { name: "Bikes (Personal)", veh: 100, drv: 0, load: 100, count: 3500000, essM: 350, dwM: 350, ratio: 2.0 },
-  { name: "Bikes (Delivery)", veh: 100, drv: 70, load: 15, count: 800000, essM: 12, dwM: 136, ratio: 12.33 },
-  { name: "Bikes (Rider)", veh: 100, drv: 70, load: 75, count: 700000, essM: 52.5, dwM: 119, ratio: 3.27 },
-  { name: "Cars (Personal)", veh: 1300, drv: 0, load: 170, count: 800000, essM: 136, dwM: 1040, ratio: 8.65 },
-  { name: "Cars (Rider)", veh: 1300, drv: 75, load: 150, count: 200000, essM: 30, dwM: 275, ratio: 10.17 },
-  { name: "Autos", veh: 800, drv: 70, load: 140, count: 600000, essM: 84, dwM: 522, ratio: 7.21 },
-  { name: "Trucks", veh: 15000, drv: 150, load: 6000, count: 200000, essM: 1200, dwM: 3030, ratio: 3.53 },
-  { name: "Buses", veh: 16000, drv: 150, load: 1500, count: 10000, essM: 15, dwM: 161.5, ratio: 11.77 },
+  { name: "Bikes (Personal)", short: "Pers. Bike", veh: 100, drv: 0, load: 100, count: 3500000, essM: 350, dwM: 350, ratio: 2.0 },
+  { name: "Bikes (Delivery)", short: "Deliv. Bike", veh: 100, drv: 70, load: 15, count: 800000, essM: 12, dwM: 136, ratio: 12.33 },
+  { name: "Bikes (Rider)", short: "Rider Bike", veh: 100, drv: 70, load: 75, count: 700000, essM: 52.5, dwM: 119, ratio: 3.27 },
+  { name: "Cars (Personal)", short: "Pers. Car", veh: 1300, drv: 0, load: 170, count: 800000, essM: 136, dwM: 1040, ratio: 8.65 },
+  { name: "Cars (Rider)", short: "Cab Car", veh: 1300, drv: 75, load: 150, count: 200000, essM: 30, dwM: 275, ratio: 10.17 },
+  { name: "Autos", short: "Autos", veh: 800, drv: 70, load: 140, count: 600000, essM: 84, dwM: 522, ratio: 7.21 },
+  { name: "Trucks", short: "Trucks", veh: 15000, drv: 150, load: 6000, count: 200000, essM: 1200, dwM: 3030, ratio: 3.53 },
+  { name: "Buses", short: "Buses", veh: 16000, drv: 150, load: 1500, count: 10000, essM: 15, dwM: 161.5, ratio: 11.77 },
 ];
 
 const DELIVERY_MODES = [
@@ -100,7 +82,7 @@ const DEMO_DELIVERY = {
   eyebrow: "2023 Logistics Blueprint · DWPLR & Curved Track Switching",
   intro:
     "Road vehicles haul three times more metal and driver mass than essentials across Bangalore (4.00× total mass, driving 7–11% of global emissions). Shift motors, power, and switching intelligence into fixed overhead cables to keep the moving pod light.",
-  defaults: { modeIdx: 0, junction: 1, dwplrTarget: 90 }, // dwplrTarget in hundredths (0.50 to 2.00)
+  defaults: { modeIdx: 0, junction: 1, dwplrTarget: 90 },
   controls(st) {
     return [
       {
@@ -169,138 +151,135 @@ const DEMO_DELIVERY = {
       ],
     };
   },
-  render(c, w, h, t, st) {
+  render(c, w, h, t, st, _archive, orbit) {
     paintBackdrop(c, w, h);
     const small = w < 460;
     const mode = DELIVERY_MODES[st.modeIdx];
     const dwplr = st.dwplrTarget / 100;
 
     if (mode.id === "bangalore") {
-      text(c, "Bangalore Road Deadweight Audit (8 Vehicle Classes)", w / 2, 22, small ? 13 : 15, ink, w - 24);
-      text(c, "Ratio = (Essential + Deadweight) / Essential  ·  Citywide Total: 4.00×", w / 2, 42, small ? 10 : 12, dim, w - 24);
-      const padL = small ? 104 : 138;
-      const padR = small ? 52 : 68;
-      const span = Math.max(80, w - padL - padR);
-      const topY = 64;
-      const rowH = (h - 94) / BANGALORE_FLEET.length;
-
+      const stage = beginStage3D(c, w, h, camOpts(orbit, { dist: 14.2, target: [0, 1.15, 0.1] }));
+      stage.floorGrid(10.8, 5.4, 0, "#78daff", 8);
+      const maxR = 13.0;
       BANGALORE_FLEET.forEach((row, i) => {
-        const y = topY + i * rowH + rowH * 0.5;
-        const barH = Math.max(10, rowH * 0.56);
-        const maxR = 13.5;
-        const essW = (1 / maxR) * span;
-        const dwW = ((row.ratio - 1) / maxR) * span;
+        const x = -4.2 + i * 1.2;
+        const essH = (1 / maxR) * 3.3;
+        const dwH = Math.max(0.18, ((row.ratio - 1) / maxR) * 3.3);
         const col = row.name.includes("Delivery") ? red : row.ratio >= 8 ? gold : blue;
-        text(c, row.name, padL - 8, y, small ? 10 : 11.5, row.name.includes("Delivery") ? red : ink, padL - 14, "right");
-        box(c, padL, y - barH / 2, span, barH, "#13293f", 4);
-        box(c, padL, y - barH / 2, essW, barH, mint, 3);
-        box(c, padL + essW + 1, y - barH / 2, Math.max(3, dwW), barH, col + "cc", 3);
-        pulseDot(c, padL + essW, y, padL + essW + dwW, y, t * 0.25 + i * 0.13, 2, ink);
-        text(c, row.ratio.toFixed(2) + "×", padL + span + 8, y, small ? 10 : 11.5, col, padR - 10, "left", "mono");
+        // Front emerald essential plinth + taller deadweight monolith behind
+        stage.box3D(x, essH * 0.5, 1.05, 0.72, essH, 0.65, mint);
+        stage.box3D(x, dwH * 0.5, -0.45, 0.78, dwH, 0.95, col);
       });
-
-      text(c, "Mint = essential payload/passengers  ·  Amber/Coral = vehicle + driver deadweight", w / 2, h - 14, small ? 9.5 : 11, dim, w - 20);
+      const res = stage.flush();
+      text(c, "Bangalore 3D Road Deadweight Audit · Citywide 4.00×", w / 2, 20, small ? 11.5 : 14, ink, w - 20);
+      BANGALORE_FLEET.forEach((row, i) => {
+        const x = -4.2 + i * 1.2;
+        const dwH = Math.max(0.18, ((row.ratio - 1) / maxR) * 3.3);
+        const col = row.name.includes("Delivery") ? red : row.ratio >= 8 ? gold : blue;
+        const [tx, ty] = res.project(x, dwH + 0.34, -0.45);
+        const [bx, by] = res.project(x, 0.12, 1.85);
+        text(c, row.ratio.toFixed(1) + "×", tx, Math.max(38, ty), small ? 8.5 : 10, col, 48, "center", "mono");
+        if (!small || i % 2 === 0 || row.name.includes("Delivery")) {
+          text(c, row.short, bx, Math.min(h - 24, by), small ? 8 : 9.2, row.name.includes("Delivery") ? red : dim, 60);
+        }
+      });
+      text(c, "Mint = 1× essential mass  ·  Back towers = vehicle + driver deadweight", w / 2, h - 11, small ? 9 : 10.5, dim, w - 18);
       return;
     }
 
-    // Top section: Animated Overhead Cable Network vs Street Below
-    const splitY = h * 0.5;
-    const cableY = h * 0.18;
-    const branchX = w * 0.56;
-    const streetY = splitY - 18;
+    // 3D Streetscape + Overhead Solar Cable Network + Front Log-Scale Deadweight Towers
+    const stage = beginStage3D(c, w, h, camOpts(orbit, { dist: 14.4, target: [0, 1.05, 0.2] }));
+    stage.floorGrid(11.0, 6.8, 0, "#6ee8bc", 8);
 
+    // Calm pedestrian street + miniature urban buildings along rear
+    stage.box3D(0, 0.04, -0.35, 10.2, 0.08, 1.5, "#173047");
+    const bldgs = [
+      [-4.1, 1.4, "#1b3a54"],
+      [-2.1, 2.0, "#1f4260"],
+      [0.3, 1.65, "#19354d"],
+      [2.5, 2.15, "#1f4260"],
+      [4.2, 1.5, "#1b3a54"],
+    ];
+    bldgs.forEach(([bx, bh, col]) => {
+      stage.box3D(bx, bh * 0.5, -2.15, 1.35, bh, 1.15, col);
+    });
+
+    // Pedestrian walking safely on calm street
+    const pedX = lerp(-2.6, 0.4, 0.5 + 0.5 * Math.sin(t * 0.8));
+    stage.cylinder3D(pedX, 0.34, -0.3, 0.09, 0.11, 0.52, mint);
+    stage.sphere3D(pedX, 0.72, -0.3, 0.13, gold);
+
+    // 3 Overhead Cable Pylons & Main Taut Solar Cable (y = 2.65)
+    const cableY = 2.65;
+    for (const px of [-4.4, 0.6, 4.4]) {
+      stage.cylinder3D(px, cableY * 0.5, -0.95, 0.08, 0.12, cableY, "#698ca8");
+      stage.box3D(px, cableY + 0.05, -0.45, 0.16, 0.1, 1.1, "#698ca8");
+    }
+    stage.tube3D([[-4.8, cableY, -0.15], [4.8, cableY, -0.15]], 0.045, mint);
+
+    if (st.junction === 1) {
+      // Sweeping 3D curved semi-rigid switch rail into rooftop/hub hoist
+      const curvePts = Array.from({ length: 12 }, (_, i) => {
+        const u = i / 11;
+        return [lerp(-0.4, 3.1, u), cableY - Math.pow(u, 1.7) * 0.35, lerp(-0.15, 1.35, Math.pow(u, 1.4))];
+      });
+      stage.tube3D(curvePts, 0.05, gold);
+      const hoist = 0.5 - 0.5 * Math.cos(t * 2.1);
+      const dropY = 2.1 - hoist * 1.15;
+      stage.line3D([[3.1, 2.3, 1.35], [3.1, dropY + 0.18, 1.35]], "#b8e9ff", 1.8, [3, 2]);
+      stage.box3D(3.1, dropY, 1.35, 0.44, 0.32, 0.34, gold);
+      stage.box3D(3.1, 0.25, 1.35, 0.95, 0.5, 0.85, "#244d6e");
+    } else {
+      // Sharp 90-degree perpendicular T-junction
+      stage.tube3D([[0.6, cableY, -0.15], [0.6, cableY, 1.45]], 0.05, red);
+    }
+
+    // 4 Suspended 3D Cable Pods riding the main line
+    for (let k = 0; k < 4; k++) {
+      let u = (t * (st.junction === 1 ? 0.22 : 0.12) + k / 4) % 1;
+      if (st.junction === 0 && u > 0.35 && u < 0.62) u = 0.35 + (u - 0.35) * 0.62;
+      const px = lerp(-4.5, 4.5, u);
+      const nearTurn = st.junction === 0 && Math.abs(px - 0.6) < 1.1;
+      const swingZ = nearTurn ? Math.sin(t * 9 + k) * 0.42 : Math.sin(t * 2 + k) * 0.06;
+      stage.box3D(px, cableY + 0.04, -0.15, 0.34, 0.14, 0.2, blue);
+      stage.line3D([[px, cableY - 0.03, -0.15], [px, cableY - 0.52, -0.15 + swingZ]], ink, 1.5);
+      stage.box3D(px, cableY - 0.66, -0.15 + swingZ, 0.42, 0.3, 0.32, nearTurn ? red : mint);
+    }
+
+    // Front row: 5 Log-Scaled 3D Deadweight Comparison Columns
+    const podSupportKg = mode.id === "medicine" ? Math.max(0.1, 0.2 * (dwplr / 2)) : mode.payloadKg * dwplr;
+    const items = [
+      { short: "Car", ratio: 1400 / mode.payloadKg, col: red },
+      { short: "Auto", ratio: 1000 / mode.payloadKg, col: red },
+      { short: "Bike", ratio: 175 / mode.payloadKg, col: gold },
+      { short: "Robot", ratio: 73 / mode.payloadKg, col: purple },
+      { short: "Cable Pod", ratio: podSupportKg / mode.payloadKg, col: mint },
+    ];
+    const maxLog = Math.log10(Math.max(...items.map((x) => x.ratio)) + 1);
+    items.forEach((it, i) => {
+      const ix = -3.8 + i * 1.55;
+      const ih = Math.max(0.16, (Math.log10(it.ratio + 1) / maxLog) * 1.55);
+      stage.box3D(ix, ih * 0.5, 2.35, 0.72, ih, 0.62, it.col);
+    });
+
+    const res = stage.flush();
     text(
       c,
-      st.junction === 1 ? "Overhead Solar Cable · Curved Switch Rail (No Braking Queue)" : "Overhead Cable · 90° Intersection (Centrifugal Swing Forces Braking)",
+      st.junction === 1 ? "3D Overhead Solar Cable · Curved Switch Rail" : "3D Overhead Cable · 90° Brake & Pendulum Swing",
       w / 2,
-      18,
-      small ? 10.5 : 12.5,
+      19,
+      small ? 10.5 : 13,
       st.junction === 1 ? mint : gold,
       w - 20,
     );
-
-    // Street surface & calm neighbourhood lane below
-    box(c, 16, streetY - 6, w - 32, 16, "#14263a", 4);
-    line(c, [[24, streetY + 2], [w - 24, streetY + 2]], "#4b6985", 1, [8, 8]);
-    // Pillars holding overhead cable
-    for (const px of [w * 0.12, branchX, w * 0.88]) {
-      line(c, [[px, cableY - 2], [px, streetY - 6]], "#5b7d9a", 3);
-      box(c, px - 6, streetY - 10, 12, 6, "#5b7d9a", 2);
-    }
-    // Main horizontal cable + branch curve
-    line(c, [[w * 0.06, cableY], [w * 0.94, cableY]], mint, 2.4);
-    if (st.junction === 1) {
-      // Dynamic semi-rigid curved switch rail branching to delivery hub
-      const curvePts = Array.from({ length: 18 }, (_, i) => {
-        const u = i / 17;
-        const cx = lerp(branchX - 46, branchX + 68, u);
-        const cy = cableY + Math.pow(u, 1.8) * 34;
-        return [cx, cy];
-      });
-      line(c, curvePts, gold, 2.6);
-      // Hub hoist drop at end of branch
-      const hubX = branchX + 68;
-      const hubY = cableY + 34;
-      const hoist = 0.5 - 0.5 * Math.cos(t * 2.1);
-      line(c, [[hubX, hubY], [hubX, hubY + 12 + hoist * 24]], "#b8e9ff", 1.4, [3, 2]);
-      box(c, hubX - 9, hubY + 12 + hoist * 24, 18, 12, gold, 3);
-      text(c, "Hub hoist", hubX, streetY - 14, 9.5, gold);
-    } else {
-      // Sharp 90-degree junction drop
-      line(c, [[branchX, cableY], [branchX, cableY + 38]], red, 2.2, [4, 3]);
-      text(c, "90° brake zone", branchX + 46, cableY + 28, 9.5, red);
-    }
-
-    // Moving pods along main cable
-    const podCount = 4;
-    for (let k = 0; k < podCount; k++) {
-      let u = (t * (st.junction === 1 ? 0.22 : 0.12) + k / podCount) % 1;
-      // In 90° mode, pods slow and bunch near branchX (u ~ 0.56)
-      if (st.junction === 0 && u > 0.34 && u < 0.62) {
-        u = 0.34 + (u - 0.34) * 0.65;
-      }
-      const px = lerp(w * 0.08, w * 0.92, u);
-      const nearTurn = st.junction === 0 && Math.abs(px - branchX) < 42;
-      const swing = nearTurn ? Math.sin(t * 9 + k) * 9 : Math.sin(t * 2 + k) * 1.4;
-      // Top wheel carriage on cable
-      box(c, px - 7, cableY - 5, 14, 6, blue, 2);
-      // Fibre tether + hanging parcel pod
-      line(c, [[px, cableY + 1], [px + swing, cableY + 15]], ink, 1.5);
-      box(c, px + swing - 9, cableY + 14, 18, 12, nearTurn ? red : mint, 3);
-    }
-
-    // Children / pedestrian safely crossing calm road below
-    const pedX = lerp(w * 0.22, w * 0.44, 0.5 + 0.5 * Math.sin(t * 0.8));
-    dot(c, pedX, streetY - 12, 3.2, mint);
-    line(c, [[pedX, streetY - 9], [pedX, streetY - 1]], mint, 2);
-    text(c, "Calm street: children & elders cross safely", w * 0.31, streetY + 18, 9.5, dim, w * 0.55);
-
-    // Bottom section: Log-Scaled Deadweight-to-Payload Comparison
-    const podSupportKg = mode.id === "medicine" ? Math.max(0.1, 0.2 * (dwplr / 2)) : mode.payloadKg * dwplr;
-    const items = [
-      { label: "Car (1,400 kg)", ratio: 1400 / mode.payloadKg, col: red },
-      { label: "Auto (1,000 kg)", ratio: 1000 / mode.payloadKg, col: red },
-      { label: "Delivery Bike (175 kg)", ratio: 175 / mode.payloadKg, col: gold },
-      { label: "Serve Robot (73 kg)", ratio: 73 / mode.payloadKg, col: purple },
-      { label: `Cable Pod (${podSupportKg < 1 ? Math.round(podSupportKg * 1000) + " g" : podSupportKg.toFixed(1) + " kg"})`, ratio: podSupportKg / mode.payloadKg, col: mint },
-    ];
-    const chartTop = splitY + 28;
-    const padL = small ? 114 : 146;
-    const padR = small ? 64 : 84;
-    const span = Math.max(70, w - padL - padR);
-    const maxLog = Math.log10(Math.max(...items.map((x) => x.ratio)) + 1);
-    const stepY = (h - chartTop - 16) / items.length;
-
-    text(c, `Deadweight / Payload Ratio for ${mode.label} (log scale)`, w / 2, chartTop - 10, small ? 10 : 11.5, dim, w - 20);
     items.forEach((it, i) => {
-      const y = chartTop + i * stepY + stepY * 0.5;
-      const bh = Math.max(10, stepY * 0.56);
-      const frac = Math.max(0.05, Math.log10(it.ratio + 1) / maxLog);
-      text(c, it.label, padL - 8, y, small ? 9.5 : 11, it.col === mint ? mint : ink, padL - 12, "right");
-      box(c, padL, y - bh / 2, span, bh, "#102438", 4);
-      box(c, padL, y - bh / 2, span * frac, bh, it.col, 4);
+      const ix = -3.8 + i * 1.55;
+      const ih = Math.max(0.16, (Math.log10(it.ratio + 1) / maxLog) * 1.55);
+      const [tx, ty] = res.project(ix, ih + 0.26, 2.35);
+      const [bx, by] = res.project(ix, 0.05, 3.0);
       const txtVal = it.ratio >= 100 ? Math.round(it.ratio).toLocaleString("en-IN") + "×" : it.ratio.toFixed(1) + "×";
-      text(c, txtVal, padL + span + 8, y, small ? 9.5 : 11, it.col, padR - 10, "left", "mono");
+      text(c, txtVal, tx, Math.max(40, ty), small ? 8.5 : 10, it.col, 62, "center", "mono");
+      text(c, it.short, bx, Math.min(h - 12, by), small ? 8 : 9.5, it.col === mint ? mint : dim, 60);
     });
   },
 };
@@ -320,10 +299,8 @@ function year4DayInfo(dayOfYear) {
   const dayInMonth = rem;
   let value = 0;
   if (m < 9) {
-    // Months 0..8 (Jan..Sep): 1st–10th drops 1% per day, 11th–end stays flat
     value = 100 - m * 10 - Math.min(10, dayInMonth);
   } else if (m === 9) {
-    // Oct 1..10 drops from 9 down to 0
     value = Math.max(0, 10 - dayInMonth);
   } else {
     value = 0;
@@ -435,16 +412,10 @@ const DEMO_CURRENCY = {
       ],
     };
   },
-  render(c, w, h, t, st) {
+  render(c, w, h, t, st, _archive, orbit) {
     paintBackdrop(c, w, h);
     const small = w < 460;
     const totalYears = st.fullYears + 1;
-
-    // Top-right mini banknote schematic showing printed Issue Year + 90%..10% ladder
-    const noteW = small ? 132 : 168;
-    const noteH = small ? 54 : 62;
-    const noteX = w - noteW - 14;
-    const noteY = 12;
     let curVal = 100;
     if (st.view === 1) {
       curVal = year4DayInfo(st.day).value;
@@ -453,129 +424,86 @@ const DEMO_CURRENCY = {
       const yr = Math.min(totalYears, Math.floor((curDay - 1) / 365) + 1);
       if (yr === totalYears) curVal = year4DayInfo(((curDay - 1) % 365) + 1).value;
     }
-    strokeBox(c, noteX, noteY, noteW, noteH, "#10283d", curVal > 0 ? gold : red, 8, 1.4);
-    text(c, `₹100 NOTE · YR 1`, noteX + 10, noteY + 15, small ? 9 : 10, gold, noteW - 20, "left", "mono");
-    text(c, `LIVE: ₹${curVal}`, noteX + noteW - 10, noteY + 15, small ? 9.5 : 10.5, curVal === 100 ? mint : curVal > 0 ? gold : red, 66, "right", "mono");
-    // 10% step chips printed on note
-    const chipW = (noteW - 20) / 10;
-    for (let k = 0; k < 10; k++) {
-      const pct = 90 - k * 10;
-      const alive = curVal > pct;
-      box(c, noteX + 10 + k * chipW, noteY + 28, chipW - 2, 11, alive ? mint + "88" : "#22364d", 2);
+
+    const stage = beginStage3D(c, w, h, camOpts(orbit, { dist: 14.0, target: [0, 1.25, 0] }));
+    stage.floorGrid(10.6, 5.2, 0, "#f0b956", 8);
+
+    // Back lane: Circulating Household ₹100 Elevated Causeway (0% loss)
+    stage.box3D(0, 1.35, -1.55, 9.6, 2.7, 0.72, "#194847", { opacity: 0.75 });
+    stage.tube3D([[-4.8, 2.74, -1.55], [4.8, 2.74, -1.55]], 0.055, mint);
+    for (let k = 0; k < 3; k++) {
+      pulseOrb3D(stage, [-4.7, 2.86, -1.55], [4.7, 2.86, -1.55], t * 0.28 + k / 3, 0.13, mint);
     }
-    text(c, "Printed ladder: 90% · 80% · … · 10%", noteX + 10, noteY + 49, 8.5, dim, noteW - 18, "left");
 
-    // Header
-    text(
-      c,
-      st.view === 0 ? `Staged Lifetime (${st.fullYears} yrs full + 1 yr decay)` : "Final Year Daily Schedule (1st–10th -1%/day)",
-      16,
-      24,
-      small ? 11.5 : 13.5,
-      ink,
-      noteX - 24,
-      "left",
-    );
-    text(
-      c,
-      st.view === 0 ? "ATMs stop issuing after Yr " + Math.max(1, st.fullYears - 1) : "Flat 11th–month-end · ₹0 on 10 Oct · RBI audit to 31 Dec",
-      16,
-      44,
-      small ? 9.5 : 11,
-      dim,
-      noteX - 24,
-      "left",
-    );
-
-    // Chart area
-    const padL = small ? 38 : 48;
-    const padR = 18;
-    const topY = noteY + noteH + 20;
-    const botY = h - 34;
-    const chartW = w - padL - padR;
-    const chartH = botY - topY;
-
-    // Gridlines
-    for (const val of [0, 25, 50, 75, 100]) {
-      const gy = botY - (val / 100) * chartH;
-      line(c, [[padL, gy], [w - padR, gy]], "#ffffff18", 1);
-      text(c, "₹" + val, padL - 6, gy, 9.5, dim, 34, "right", "mono");
-    }
+    let scrubX = 0;
+    let scrubY = (curVal / 100) * 2.7;
 
     if (st.view === 0) {
-      // Phase shading
-      const xAtYr = (yrFrac) => padL + (yrFrac / totalYears) * chartW;
-      const atmCutoffX = xAtYr(Math.max(1, st.fullYears - 1));
-      const decayStartX = xAtYr(st.fullYears);
-      const oct10X = xAtYr(st.fullYears + 283 / 365);
-
-      box(c, padL, topY, atmCutoffX - padL, chartH, mint + "14", 0);
-      box(c, atmCutoffX, topY, decayStartX - atmCutoffX, chartH, blue + "14", 0);
-      box(c, decayStartX, topY, oct10X - decayStartX, chartH, gold + "14", 0);
-      box(c, oct10X, topY, w - padR - oct10X, chartH, red + "18", 0);
-
-      // Circulating household flat ₹100 line
-      line(c, [[padL, topY + 2], [w - padR, topY + 2]], mint, 2, [5, 4]);
-
-      // Hoarded note trajectory
-      const pts = [[padL, topY], [decayStartX, topY]];
-      for (let d = 1; d <= 365; d += 2) {
-        const info = year4DayInfo(d);
-        pts.push([xAtYr(st.fullYears + d / 365), botY - (info.value / 100) * chartH]);
+      // Full Staged Lifecycle: Year-by-year 3D blocks + Year-4 10-step slope
+      const span = 9.6;
+      const xAtYr = (yrFrac) => -span * 0.5 + (yrFrac / totalYears) * span;
+      const atmEnd = Math.max(1, st.fullYears - 1);
+      for (let yr = 0; yr < st.fullYears; yr++) {
+        const x0 = xAtYr(yr);
+        const x1 = xAtYr(yr + 1);
+        const col = yr < atmEnd ? mint : blue;
+        stage.box3D((x0 + x1) * 0.5, 1.35, 0.65, x1 - x0 - 0.12, 2.7, 1.15, col);
       }
-      line(c, pts, gold, 2.5);
-
-      // Year ticks
-      for (let yr = 0; yr <= totalYears; yr++) {
-        const tx = xAtYr(yr);
-        line(c, [[tx, topY], [tx, botY]], "#ffffff24", 1, [2, 4]);
-        text(c, yr === 0 ? "Issue" : `Yr ${yr}`, tx, botY + 14, 10, dim, 44, yr === 0 ? "left" : yr === totalYears ? "right" : "center");
-      }
-
-      // Labels in zones
-      text(c, "Free ATM & spend", (padL + atmCutoffX) / 2, topY + 20, small ? 8.5 : 10, mint, atmCutoffX - padL - 6);
-      text(c, "Deposit nudge", (atmCutoffX + decayStartX) / 2, topY + 20, small ? 8.5 : 10, blue, decayStartX - atmCutoffX - 6);
-      text(c, "Decay", (decayStartX + oct10X) / 2, botY - 18, small ? 8.5 : 10, gold);
-
-      // Scrubber marker
-      const sx = padL + (st.day / 365) * chartW;
-      const sy = botY - (curVal / 100) * chartH;
-      line(c, [[sx, topY], [sx, botY]], ink + "88", 1.2, [3, 3]);
-      dot(c, sx, sy, 5.5, curVal === 100 ? mint : curVal > 0 ? gold : red);
-      dot(c, sx, topY + 2, 4, mint);
-    } else {
-      // Zoom into Final Year 1..365 exact 10-step staircase
-      const xAtDay = (d) => padL + ((d - 1) / 364) * chartW;
-      const oct10X = xAtDay(283);
-      box(c, oct10X, topY, w - padR - oct10X, chartH, red + "1a", 0);
-      text(c, "RBI audit", (oct10X + w - padR) / 2, topY + 22, 9.5, red);
-      text(c, "10 Oct → ₹0", oct10X - 4, botY - 14, 9.5, red, 72, "right");
-
-      const pts = [];
-      for (let d = 1; d <= 365; d++) {
-        const info = year4DayInfo(d);
-        pts.push([xAtDay(d), botY - (info.value / 100) * chartH]);
-      }
-      line(c, pts, gold, 2.6);
-
-      // Month ticks
-      let acc = 1;
+      // Final year 10 descending steps + RBI audit pad
+      const stepW = (xAtYr(totalYears) - xAtYr(st.fullYears)) / 12;
       for (let m = 0; m < 12; m++) {
-        const mx = xAtDay(acc);
-        line(c, [[mx, topY], [mx, botY]], "#ffffff16", 1);
-        if (!small || m % 2 === 0) {
-          text(c, MONTHS_SHORT[m], mx + 4, botY + 14, 9.5, dim, 28, "left");
-        }
-        acc += MONTH_DAYS[m];
+        const val = m < 10 ? 90 - m * 10 : 0;
+        const bh = Math.max(0.12, (val / 100) * 2.7);
+        const mx = xAtYr(st.fullYears) + (m + 0.5) * stepW;
+        stage.box3D(mx, bh * 0.5, 0.65, Math.max(0.08, stepW - 0.04), bh, 1.15, val > 0 ? gold : red);
       }
+      scrubX = -span * 0.5 + (st.day / 365) * span;
+    } else {
+      // Zoom into Final Year 12-Month 3D Staircase (Jan -> Dec)
+      for (let m = 0; m < 12; m++) {
+        const val = m < 10 ? 90 - m * 10 : 0;
+        const bh = Math.max(0.14, (val / 100) * 2.7);
+        const mx = -4.4 + m * 0.8;
+        stage.box3D(mx, bh * 0.5, 0.65, 0.68, bh, 1.25, val > 0 ? gold : red);
+      }
+      scrubX = -4.4 + ((st.day - 1) / 364) * 8.8;
+    }
 
-      // Marker
-      const info = year4DayInfo(st.day);
-      const sx = xAtDay(st.day);
-      const sy = botY - (info.value / 100) * chartH;
-      line(c, [[sx, topY], [sx, botY]], ink + "88", 1.2, [3, 3]);
-      dot(c, sx, sy, 6, info.value > 0 ? gold : red);
-      text(c, `${info.dayInMonth} ${info.monthName}: ₹${info.value}`, Math.min(w - padR - 50, Math.max(padL + 50, sx)), Math.max(topY + 14, sy - 16), 10.5, ink, 110, "center", "mono");
+    // Floating 3D Banknote Slab at the scrubber position with 10 step chips
+    const noteY = Math.max(0.55, scrubY + 0.52);
+    stage.box3D(scrubX, noteY, 0.65, 1.35, 0.68, 0.12, "#13314a");
+    stage.cylinder3D(scrubX, noteY * 0.5, 0.65, 0.035, 0.035, noteY, curVal === 100 ? mint : curVal > 0 ? gold : red);
+    for (let k = 0; k < 10; k++) {
+      const alive = curVal > 90 - k * 10;
+      stage.box3D(scrubX - 0.54 + k * 0.12, noteY - 0.12, 0.74, 0.09, 0.16, 0.04, alive ? mint : "#253e56");
+    }
+
+    const res = stage.flush();
+    text(
+      c,
+      st.view === 0 ? `3D Staged Banknote (${st.fullYears} yrs full + 1 yr decay)` : "3D Final-Year Staircase (1st–10th -1%/day → ₹0 on 10 Oct)",
+      w / 2,
+      19,
+      small ? 10.5 : 13,
+      ink,
+      w - 20,
+    );
+    const [hx, hy] = res.project(-2.2, 3.05, -1.55);
+    text(c, "Circulating Household · ₹100", hx, Math.max(38, hy), small ? 9.5 : 11, mint);
+    const [nx, ny] = res.project(scrubX, noteY + 0.56, 0.65);
+    text(c, `VAULT NOTE: ₹${curVal}`, nx, Math.max(42, ny), small ? 10 : 11.5, curVal === 100 ? mint : curVal > 0 ? gold : red, 128, "center", "mono");
+
+    if (st.view === 1) {
+      for (let m = 0; m < 12; m += small ? 2 : 1) {
+        const [mx, my] = res.project(-4.4 + m * 0.8, 0.08, 1.55);
+        text(c, MONTHS_SHORT[m], mx, Math.min(h - 14, my), 9, m >= 9 ? red : dim);
+      }
+    } else {
+      const span = 9.6;
+      for (let yr = 0; yr <= totalYears; yr++) {
+        const [yx, yy] = res.project(-span * 0.5 + (yr / totalYears) * span, 0.08, 1.55);
+        text(c, yr === 0 ? "Issue" : `Yr ${yr}`, yx, Math.min(h - 14, yy), 9.5, yr === totalYears ? red : dim);
+      }
     }
   },
 };
@@ -665,73 +593,99 @@ const DEMO_LAND = {
       ],
     };
   },
-  render(c, w, h, t, st) {
+  render(c, w, h, _t, st, _archive, orbit) {
     paintBackdrop(c, w, h);
     const small = w < 460;
-    const trueVal = 20; // in Lakhs
+    const trueVal = 20;
     const lt = LAND_TYPES[st.typeIdx];
     const mult = lt.allowMulti ? st.extraCount : 1;
     const effRate = lt.rate * mult;
     const declL = (trueVal * st.declPct) / 100;
 
-    text(c, `Self-Assessment Scissors · ${lt.label} × ${mult} (${(effRate * 100).toFixed(1)}%/yr)`, w / 2, 20, small ? 11.5 : 13.5, ink, w - 20);
-    text(c, "Reference parcel true value: ₹20L  ·  Under-declaration triggers buyout loss; hoarding multiplies tax", w / 2, 38, small ? 9.5 : 11, dim, w - 20);
+    const stage = beginStage3D(c, w, h, camOpts(orbit, { dist: 14.0, target: [0, 1.2, 0] }));
+    stage.floorGrid(10.8, 5.6, 0, "#78daff", 8);
 
-    const padL = small ? 42 : 54;
-    const padR = 18;
-    const topY = 58;
-    const botY = h - 54;
-    const cw = w - padL - padR;
-    const ch = botY - topY;
-    const xAtPct = (p) => padL + ((p - 40) / 90) * cw;
-    const yAtL = (lakhs) => botY - clamp01(lakhs / 36) * ch;
-
-    // Horizontal grid (Lakhs)
-    for (const lv of [0, 10, 20, 30]) {
-      const gy = yAtL(lv);
-      line(c, [[padL, gy], [w - padR, gy]], lv === 20 ? mint + "55" : "#ffffff18", lv === 20 ? 1.5 : 1, lv === 20 ? [5, 4] : []);
-      text(c, `₹${lv}L`, padL - 6, gy, 9.5, lv === 20 ? mint : dim, 38, "right", "mono");
+    // Left 3D Land Parcel Plinth adapting to selected property type
+    const px = -3.6;
+    stage.box3D(px, 0.12, 0, 2.3, 0.24, 2.5, lt.id === "cult" ? "#266e50" : lt.id === "uncult" ? "#5a4d34" : "#223b54");
+    if (lt.id === "cult") {
+      for (let r = -2; r <= 2; r++) stage.box3D(px, 0.32, r * 0.44, 1.9, 0.16, 0.22, mint);
+    } else if (lt.id === "uncult") {
+      stage.box3D(px - 0.35, 0.34, -0.3, 0.55, 0.22, 0.55, "#877149");
+      stage.box3D(px + 0.4, 0.3, 0.35, 0.45, 0.16, 0.45, "#74603e");
+    } else if (lt.id === "primary") {
+      stage.box3D(px, 0.72, 0, 1.25, 0.95, 1.15, "#8dc6e8");
+      stage.cylinder3D(px, 1.48, 0, 0.06, 0.96, 0.58, gold);
+    } else if (lt.id === "extra") {
+      for (let k = 0; k < mult; k++) {
+        stage.box3D(px - 0.5 + (k % 2) * 1.0, 0.65 + Math.floor(k / 2) * 0.85, (k % 2 ? 0.35 : -0.35), 0.78, 0.78, 0.72, gold);
+      }
+    } else {
+      // Vacant urban plot with red speculative fence posts
+      for (const [fx, fz] of [[-0.9, -1.0], [0.9, -1.0], [0.9, 1.0], [-0.9, 1.0]]) {
+        stage.cylinder3D(px + fx, 0.55, fz, 0.05, 0.05, 0.7, red);
+      }
+      stage.line3D(
+        [
+          [px - 0.9, 0.8, -1.0],
+          [px + 0.9, 0.8, -1.0],
+          [px + 0.9, 0.8, 1.0],
+          [px - 0.9, 0.8, 1.0],
+          [px - 0.9, 0.8, -1.0],
+        ],
+        red,
+        2,
+      );
     }
-    text(c, "True value ₹20L", padL + 8, yAtL(20) - 10, 9.5, mint, 110, "left");
 
-    // 115% State random acquisition curve
-    const statePts = [];
+    // Right 3D Harberger Scissors Ribbons across 40% .. 130% declaration
+    const xAtPct = (p) => -1.3 + ((p - 40) / 90) * 5.8;
+    const yAtL = (lakhs) => clamp01(lakhs / 36) * 2.95;
+
+    // Translucent emerald ₹20L True Value Reference Plane
+    stage.sheet3D(1.6, yAtL(20), 0, 5.9, 2.7, mint, { opacity: 0.16 });
+    stage.line3D([[-1.35, yAtL(20), 1.35], [4.55, yAtL(20), 1.35]], mint, 1.8, [5, 4]);
+
     const landlessPts = [];
-    const tax10Pts = []; // 10-year cumulative tax
-    for (let p = 40; p <= 130; p += 5) {
+    const statePts = [];
+    const tax10Pts = [];
+    for (let p = 40; p <= 130; p += 10) {
       const v = (trueVal * p) / 100;
-      statePts.push([xAtPct(p), yAtL(v * 1.15)]);
-      landlessPts.push([xAtPct(p), yAtL(v * 2.0)]);
-      tax10Pts.push([xAtPct(p), yAtL(v * effRate * 10)]);
+      const x = xAtPct(p);
+      landlessPts.push([x, yAtL(v * 2.0), -0.9]);
+      statePts.push([x, yAtL(v * 1.15), 0]);
+      tax10Pts.push([x, yAtL(v * effRate * 10), 0.9]);
     }
-    line(c, landlessPts, blue, 2.2);
-    line(c, statePts, red, 2.2);
-    line(c, tax10Pts, gold, 2.4);
+    stage.tube3D(landlessPts, 0.06, blue);
+    stage.tube3D(statePts, 0.06, red);
+    stage.tube3D(tax10Pts, 0.065, gold);
 
-    // Current declaration vertical line
+    // Live Scrubber Spire at st.declPct
     const sx = xAtPct(st.declPct);
-    line(c, [[sx, topY], [sx, botY]], ink + "88", 1.3, [3, 3]);
-    dot(c, sx, yAtL(declL * 2.0), 5, blue);
-    dot(c, sx, yAtL(declL * 1.15), 5, red);
-    dot(c, sx, yAtL(declL * effRate * 10), 5, gold);
+    const yLandless = yAtL(declL * 2.0);
+    const yState = yAtL(declL * 1.15);
+    const yTax = yAtL(declL * effRate * 10);
+    stage.cylinder3D(sx, 1.45, 0, 0.03, 0.03, 2.9, "#d8f0ff", { opacity: 0.55 });
+    stage.sphere3D(sx, yLandless, -0.9, 0.14, blue);
+    stage.sphere3D(sx, yState, 0, 0.14, red);
+    stage.sphere3D(sx, yTax, 0.9, 0.14, gold);
 
-    // Axis ticks
-    for (const p of [40, 60, 80, 100, 120]) {
-      text(c, p + "%", xAtPct(p), botY + 13, 9.5, p === 100 ? mint : dim, 36, "center", "mono");
+    const res = stage.flush();
+    text(c, `3D Self-Assessment Scissors · ${lt.label} × ${mult}`, w / 2, 19, small ? 11 : 13.5, ink, w - 20);
+    const [tx20, ty20] = res.project(-1.3, yAtL(20) + 0.2, 1.35);
+    text(c, "True ₹20L", tx20, Math.max(38, ty20), 9.5, mint);
+    const [lx, ly] = res.project(sx, yLandless + 0.28, -0.9);
+    const [rx, ry] = res.project(sx, yState + 0.28, 0);
+    const [gx, gy] = res.project(sx, yTax + 0.28, 0.9);
+    text(c, `200% ₹${(declL * 2).toFixed(0)}L`, lx, Math.max(40, ly), 9.5, blue, 86, "center", "mono");
+    text(c, `115% ₹${(declL * 1.15).toFixed(1)}L`, rx, Math.max(54, ry), 9.5, red, 90, "center", "mono");
+    text(c, `10y Tax ₹${(declL * effRate * 10).toFixed(1)}L`, gx, Math.max(68, gy), 9.5, gold, 100, "center", "mono");
+    const [plx, ply] = res.project(px, 0.1, 1.75);
+    text(c, `Parcel (${(effRate * 100).toFixed(1)}%/yr)`, plx, Math.min(h - 14, ply), 9.5, ink);
+    for (const p of [40, 70, 100, 130]) {
+      const [ax, ay] = res.project(xAtPct(p), 0.05, 1.75);
+      text(c, p + "%", ax, Math.min(h - 14, ay), 9, p === 100 ? mint : dim, 34, "center", "mono");
     }
-
-    // Legend strip
-    const ly = h - 18;
-    const leg = [
-      [blue, "200% Landless Buyout"],
-      [red, "115% State Floor"],
-      [gold, "10-Yr Cumulative Tax"],
-    ];
-    leg.forEach(([col, lbl], i) => {
-      const lx = padL + i * (cw / 3);
-      dot(c, lx + 4, ly, 4, col);
-      text(c, lbl, lx + 12, ly, small ? 8.8 : 10, col, cw / 3 - 14, "left");
-    });
   },
 };
 
@@ -825,7 +779,7 @@ const DEMO_NYAY = {
       ],
     };
   },
-  render(c, w, h, t, st) {
+  render(c, w, h, t, st, _archive, orbit) {
     paintBackdrop(c, w, h);
     const small = w < 460;
     const p = NYAY_PRESETS[st.presetIdx];
@@ -834,54 +788,76 @@ const DEMO_NYAY = {
     const workOffer = decl + 1;
     const underRep = Math.max(0, p.trueWage - decl);
 
-    text(c, `NYAY Self-Declaration Payoff · True Wage ${fmtInr(p.trueWage)}/mo`, w / 2, 22, small ? 11.5 : 13.5, ink, w - 20);
-    text(c, "Zero inspector gatekeeping for the honest poor  ·  1–2% flagged exemplary audit deters cheating", w / 2, 41, small ? 9.5 : 11, dim, w - 20);
+    const stage = beginStage3D(c, w, h, camOpts(orbit, { dist: 13.6, target: [0, 1.15, 0] }));
+    stage.floorGrid(10.2, 5.4, 0, "#6ee8bc", 8);
 
-    // 3 comparison columns
+    // ₹6,000 NYAY Floor reference rail
+    const yFloor = (6000 / 12000) * 3.1;
+    stage.tube3D([[-4.4, yFloor, -1.2], [4.4, yFloor, -1.2]], 0.04, blue);
+
     const cols = [
-      { title: "Honest Filing", val: Math.max(p.trueWage, 6000), sub: p.trueWage < 6000 ? `${fmtInr(p.trueWage)} + ${fmtInr(6000 - p.trueWage)} NYAY` : "Self-opts out cleanly", col: mint },
-      { title: "Unflagged Under-Report", val: p.trueWage + nyayGrant, sub: `${fmtInr(p.trueWage)} hidden + ${fmtInr(nyayGrant)}`, col: underRep > 0 ? gold : dim },
+      { x: -2.8, title: "Honest Filing", val: Math.max(p.trueWage, 6000), col: mint },
+      { x: 0, title: "Unflagged Cheat", val: p.trueWage + nyayGrant, col: underRep > 0 ? gold : dim },
       {
-        title: p.exempt ? "Humane Exemption" : "1–2% Exemplary Call",
+        x: 2.8,
+        title: p.exempt ? "Humane Shield" : "1–2% Work Call",
         val: p.exempt ? p.trueWage + nyayGrant : workOffer,
-        sub: p.exempt ? "Protected group · no penalty" : `Assigned work @ ${fmtInr(workOffer)}/mo`,
         col: p.exempt ? blue : underRep > 0 ? red : mint,
       },
     ];
-
-    const topY = 66;
-    const barBottom = h * 0.67;
-    const maxVal = 12000;
-    const barMaxH = barBottom - topY - 20;
-    const colW = (w - 40) / 3;
-
-    cols.forEach((cl, i) => {
-      const cx = 20 + i * colW + colW * 0.5;
-      const bw = Math.min(76, colW * 0.54);
-      const bh = (cl.val / maxVal) * barMaxH;
-      box(c, cx - bw / 2, barBottom - barMaxH, bw, barMaxH, "#102337", 6);
-      box(c, cx - bw / 2, barBottom - bh, bw, bh, cl.col, 6);
-      text(c, fmtInr(cl.val), cx, barBottom - bh - 12, small ? 10.5 : 12, cl.col, colW - 8, "center", "mono");
-      text(c, cl.title, cx, barBottom + 14, small ? 9.5 : 11, ink, colW - 6);
-      text(c, cl.sub, cx, barBottom + 29, small ? 8.5 : 9.5, dim, colW - 6);
+    cols.forEach((cl) => {
+      const ch = Math.max(0.24, (cl.val / 12000) * 3.1);
+      stage.box3D(cl.x, ch * 0.5, 0.35, 1.35, ch, 1.15, cl.col);
     });
 
-    // Bottom wealth buyout banner (exact essay numbers ₹1,20,000 vs ₹75,000)
-    const by = h - 42;
-    strokeBox(c, 18, by, w - 36, 30, "#0e2236", p.repeat ? red : "#345471", 6, 1.2);
-    const pulse = 0.5 + 0.5 * Math.sin(t * 3);
-    dot(c, 32, by + 15, 4 + pulse, p.repeat ? red : p.exempt ? blue : mint);
+    // Audit deterrence pulse arc from Unflagged -> Exemplary Call
+    if (underRep > 0 && !p.exempt) {
+      const arcPts = [
+        [0, 2.75, 0.35],
+        [1.4, 3.35, 0.35],
+        [2.8, (workOffer / 12000) * 3.1 + 0.35, 0.35],
+      ];
+      stage.tube3D(arcPts, 0.045, red);
+      pulseOrb3D(stage, [0, 2.95, 0.35], [2.8, (workOffer / 12000) * 3.1 + 0.45, 0.35], t * 0.45, 0.13, red);
+    }
+
+    // Back Collateral Vault Slab (₹2,00,000 wealth cap & repeat-cheater buyout)
+    const capW = 6.2;
+    const trueW = (p.trueWealth / 200000) * capW;
+    const declW = (p.declWealth / 200000) * capW;
+    stage.box3D(0, 0.18, -1.65, capW, 0.32, 0.72, "#19354d");
+    stage.box3D(-capW * 0.5 + declW * 0.5, 0.48, -1.65, Math.max(0.2, declW), 0.32, 0.56, mint);
+    if (trueW > declW) {
+      const gapW = trueW - declW;
+      stage.box3D(-capW * 0.5 + declW + gapW * 0.5, 0.48 + (p.repeat ? 0.25 : 0), -1.65, gapW, 0.32, 0.56, p.repeat ? red : gold);
+    }
+
+    const res = stage.flush();
+    text(c, `3D NYAY Payoff Monument · True Wage ${fmtInr(p.trueWage)}/mo`, w / 2, 19, small ? 11 : 13.5, ink, w - 20);
+    cols.forEach((cl) => {
+      const ch = Math.max(0.24, (cl.val / 12000) * 3.1);
+      const [tx, ty] = res.project(cl.x, ch + 0.34, 0.35);
+      const [bx, by] = res.project(cl.x, 0.06, 1.45);
+      text(c, fmtInr(cl.val), tx, Math.max(38, ty), small ? 10 : 11.5, cl.col, 96, "center", "mono");
+      text(c, cl.title, bx, Math.min(h - 24, by), small ? 9 : 10.5, ink, 110);
+    });
+    const [vx, vy] = res.project(0, 1.05, -1.65);
     text(
       c,
-      p.repeat
-        ? `Repeat Cheater Clause: True Wealth ${fmtInr(p.trueWealth)} bought at Declared ${fmtInr(p.declWealth)} (-${fmtInr(p.trueWealth - p.declWealth)})`
-        : `Wealth Cap ₹2,00,000 (bank loan collateral) · Repeat offenders face buyout at declared wealth (${fmtInr(p.declWealth)})`,
-      44,
-      by + 15,
-      small ? 8.8 : 10.5,
-      p.repeat ? red : ink,
-      w - 68,
-      "left",
+      p.repeat ? `Repeat Buyout: -${fmtInr(p.trueWealth - p.declWealth)}` : "₹2L Collateral Cap",
+      vx,
+      Math.max(42, vy),
+      small ? 9 : 10.5,
+      p.repeat ? red : gold,
+    );
+    text(
+      c,
+      `₹6,000 NYAY Floor · ${p.exempt ? "Humane Exemption Active" : "Declared + ₹1 = " + fmtInr(workOffer) + "/mo"}`,
+      w / 2,
+      h - 11,
+      small ? 9 : 10.5,
+      dim,
+      w - 20,
     );
   },
 };
@@ -949,54 +925,89 @@ const DEMO_CLIMATE = {
       ],
     };
   },
-  render(c, w, h, t, st) {
+  render(c, w, h, t, st, _archive, orbit) {
     paintBackdrop(c, w, h);
     const small = w < 460;
     const sh = CLIMATE_SHOCKS[st.shockIdx];
     const sg = CLIMATE_STAGES[st.stageIdx];
     const postRot = Math.round(sh.rotBase * (1 - sg.rotCut));
 
-    text(c, `Seed-to-Plate Resilience · ${sh.label}`, w / 2, 20, small ? 11 : 13, ink, w - 20);
+    const stage = beginStage3D(c, w, h, camOpts(orbit, { dist: 14.2, target: [0, 0.9, 0.1] }));
+    stage.terrain3D(
+      "cdemo-climate-watershed",
+      10.6,
+      5.8,
+      18,
+      10,
+      (x, z) => {
+        const canal = Math.exp(-Math.pow((z + 0.15) / 0.72, 2)) * -0.35;
+        const hill = Math.exp(-Math.pow((x + 3.4) / 2.8, 2) - Math.pow((z + 2.2) / 1.9, 2)) * 1.15;
+        return 0.28 + hill + canal;
+      },
+      (_x, y, z) => (Math.abs(z + 0.15) < 0.45 && y < 0.18 ? "#2f93c9" : y > 0.75 ? "#356652" : "#274e47"),
+    );
 
-    // 4 pipeline nodes across middle
-    const nodes = [
-      { lbl: st.stageIdx >= 3 ? "Play-Farm + Millets" : "Monocrop Field", sub: st.stageIdx >= 3 ? "1 ac / 10–20k" : "5–15% shock", col: st.stageIdx >= 3 ? mint : gold },
-      { lbl: st.stageIdx >= 1 ? "Solar Cold Store" : "Open Shed", sub: `Rot: ${postRot}%`, col: st.stageIdx >= 1 ? blue : red },
-      { lbl: st.stageIdx >= 2 ? "FPO Micro-Mill" : "Distress Sale", sub: st.stageIdx >= 2 ? "Oil/Dried/Sauce" : "Middleman cut", col: st.stageIdx >= 2 ? mint : red },
-      { lbl: st.stageIdx >= 3 ? "Co-op + 2× eRTF" : "Volatile Market", sub: `${sg.growerShare}% to grower`, col: st.stageIdx >= 2 ? gold : red },
-    ];
-    const ny = h * 0.38;
-    const padX = small ? 42 : 64;
-    const stepX = (w - padX * 2) / 3;
-    const boxW = Math.min(118, stepX - 18);
-
-    nodes.forEach((n, i) => {
-      const cx = padX + i * stepX;
-      if (i < 3) {
-        const nx = padX + (i + 1) * stepX;
-        arrow(c, cx + boxW / 2 + 2, ny, nx - boxW / 2 - 4, ny, n.col + "cc", 2);
-        pulseDot(c, cx + boxW / 2 + 2, ny, nx - boxW / 2 - 4, ny, t * 0.35 - i * 0.25, 3.2, ink);
+    // Stage 0..3 Watershed Cooperative Infrastructure along X
+    // 1. Field / Play-Farm terraces (x = -3.4)
+    for (let r = 0; r < 3; r++) {
+      stage.box3D(-3.5, 0.42 + r * 0.12, -1.25 + r * 0.45, 1.55, 0.16, 0.34, st.stageIdx >= 3 ? mint : "#8f7d44");
+    }
+    // 2. Solar Canal Canopy + Solar Cold-Storage Cube (x = -1.0)
+    if (st.stageIdx >= 1) {
+      for (let p = 0; p < 3; p++) {
+        stage.box3D(-2.2 + p * 0.85, 0.65, -0.15, 0.72, 0.06, 1.15, "#59bfff", { rotX: 0.18 });
       }
-      strokeBox(c, cx - boxW / 2, ny - 26, boxW, 52, "#0d2236", n.col, 8, 1.5);
-      text(c, n.lbl, cx, ny - 7, small ? 9 : 10.5, n.col, boxW - 8);
-      text(c, n.sub, cx, ny + 11, small ? 8.5 : 9.5, ink, boxW - 8, "center", "mono");
+      stage.box3D(-0.8, 0.78, 1.05, 1.25, 1.05, 1.05, blue);
+      stage.box3D(-0.8, 1.36, 1.05, 1.32, 0.1, 1.12, gold);
+    } else {
+      stage.box3D(-0.8, 0.45, 1.05, 1.1, 0.45, 0.9, red);
+    }
+
+    // 3. FPO Micro-Mill & Processing Silo (x = +1.5)
+    if (st.stageIdx >= 2) {
+      stage.cylinder3D(1.25, 0.95, -0.8, 0.38, 0.42, 1.4, mint);
+      stage.box3D(1.9, 0.7, -0.75, 0.85, 0.9, 0.95, "#2b8a78");
+      stage.tube3D([[-0.2, 0.8, 1.05], [1.4, 0.75, -0.4]], 0.055, mint);
+      pulseOrb3D(stage, [-0.2, 0.8, 1.05], [1.4, 0.75, -0.4], t * 0.42, 0.12, gold);
+    } else {
+      stage.box3D(1.55, 0.45, -0.8, 1.1, 0.48, 0.85, "#6b3b3d");
+    }
+
+    // 4. Co-op Kitchen + Flood-Proof Cable to Community eRTF (x = +3.7)
+    stage.box3D(3.75, st.stageIdx >= 3 ? 0.88 : 0.46, 0.45, 1.2, st.stageIdx >= 3 ? 1.25 : 0.5, 1.1, st.stageIdx >= 3 ? gold : red);
+    if (st.stageIdx >= 2) {
+      stage.tube3D([[1.9, 1.25, -0.6], [3.75, 1.55, 0.45]], 0.045, gold);
+      pulseOrb3D(stage, [1.9, 1.25, -0.6], [3.75, 1.55, 0.45], t * 0.42 + 0.45, 0.12, mint);
+    }
+
+    // Front metric plinth bars (Spoilage, Grower Share, Workforce)
+    const bars = [
+      { x: -2.9, lbl: `Rot ${postRot}%`, val: postRot / 100, col: postRot > 20 ? red : mint },
+      { x: 0.1, lbl: `Grower ${sg.growerShare}%`, val: sg.growerShare / 100, col: mint },
+      { x: 3.1, lbl: `Ag-Only ${sg.workAgPct}%`, val: sg.workAgPct / 40, col: blue },
+    ];
+    bars.forEach((b) => {
+      const bw = 2.2;
+      stage.box3D(b.x, 0.12, 2.55, bw, 0.2, 0.34, "#13293f");
+      const fw = Math.max(0.14, bw * clamp01(b.val));
+      stage.box3D(b.x - bw * 0.5 + fw * 0.5, 0.24, 2.55, fw, 0.24, 0.38, b.col);
     });
 
-    // Bottom split: Spoilage & Value Retention bars + 40%->10% workforce transition gauge
-    const by = h * 0.62;
-    const bars = [
-      { lbl: "Post-Harvest Spoilage", pct: postRot, col: postRot > 20 ? red : mint },
-      { lbl: "Grower Share of Plate Value", pct: sg.growerShare, col: mint },
-      { lbl: "Sole Crop Workforce (40%→10%)", pct: (sg.workAgPct / 40) * 100, valTxt: `${sg.workAgPct}%`, col: blue },
+    const res = stage.flush();
+    text(c, `3D Watershed Resilience · ${sh.label}`, w / 2, 19, small ? 10.5 : 13, ink, w - 20);
+    const callouts = [
+      [-3.5, 1.15, -1.0, st.stageIdx >= 3 ? "1-ac Play-Farm" : "Monocrop", st.stageIdx >= 3 ? mint : gold],
+      [-0.8, 1.75, 1.05, st.stageIdx >= 1 ? "Solar Cold Store" : "Open Shed", st.stageIdx >= 1 ? blue : red],
+      [1.55, 1.85, -0.75, st.stageIdx >= 2 ? "FPO Micro-Mill" : "Distress Sale", st.stageIdx >= 2 ? mint : red],
+      [3.75, 1.85, 0.45, st.stageIdx >= 3 ? "2× Cooked eRTF" : "Volatile Market", st.stageIdx >= 3 ? gold : red],
     ];
-    const lblW = small ? 132 : 184;
-    const barW = Math.max(80, w - lblW - 64);
-    bars.forEach((b, i) => {
-      const y = by + i * 26;
-      text(c, b.lbl, lblW - 8, y + 6, small ? 9.2 : 10.5, dim, lblW - 14, "right");
-      box(c, lblW, y, barW, 12, "#112438", 4);
-      box(c, lblW, y, (barW * clamp01(b.pct / 100)), 12, b.col, 4);
-      text(c, b.valTxt || `${b.pct}%`, lblW + barW + 8, y + 6, 10, b.col, 48, "left", "mono");
+    callouts.forEach(([x, y, z, lbl, col]) => {
+      const [sx, sy] = res.project(x, y, z);
+      text(c, lbl, sx, Math.max(38, sy), small ? 8.8 : 10, col);
+    });
+    bars.forEach((b) => {
+      const [bx, by] = res.project(b.x, 0.15, 3.08);
+      text(c, b.lbl, bx, Math.min(h - 11, by), small ? 8.8 : 10, b.col, 110, "center", "mono");
     });
   },
 };
@@ -1047,67 +1058,84 @@ const DEMO_LADKI = {
       ],
     };
   },
-  render(c, w, h, t, st) {
+  render(c, w, h, t, st, _archive, orbit) {
     paintBackdrop(c, w, h);
     const small = w < 460;
     const s = FEMINIST_STAGES[st.stageIdx];
-    const cx = w * 0.34;
-    const cy = h * 0.54;
-    const maxR = Math.min(w * 0.25, h * 0.34);
 
-    text(c, "24-Hour Spatial Mobility & Positive-Sum Cooperative Web", w / 2, 20, small ? 11 : 13, ink, w - 20);
+    const stage = beginStage3D(c, w, h, camOpts(orbit, { dist: 14.0, target: [0, 1.0, 0] }));
+    stage.floorGrid(10.6, 6.0, 0, "#6ee8bc", 8);
 
-    // Outer 24-hour freedom ring vs 12-hour curfew cage
-    c.beginPath();
-    c.arc(cx, cy, maxR, 0, TAU);
-    c.strokeStyle = st.stageIdx === 0 ? red + "77" : mint + "88";
-    c.lineWidth = 2;
-    c.stroke();
+    // 24-Hour Spatial Plaza centered at (-1.3, 0, 0)
+    const cx = -1.35;
+    const rad = 2.45;
+    stage.cylinder3D(cx, 0.08, 0, rad + 0.35, rad + 0.4, 0.16, "#163047");
+    // Center Young Women Hub
+    stage.cylinder3D(cx, 0.55, 0, 0.48, 0.54, 0.9, gold);
+    stage.sphere3D(cx, 1.2, 0, 0.24, ink);
 
     if (s.curfewHrs > 0) {
-      // Shaded locked-down half (12h curfew cage)
-      c.beginPath();
-      c.moveTo(cx, cy);
-      c.arc(cx, cy, maxR, Math.PI * 0.1, Math.PI * 1.1);
-      c.closePath();
-      c.fillStyle = red + "33";
-      c.fill();
-      text(c, "12h Curfew Lock", cx, cy + maxR * 0.45, 9.5, red);
+      // Translucent coral 12-hour curfew cage locking down half the ring
+      stage.cylinder3D(cx, 0.95, 0, rad + 0.18, rad + 0.18, 1.75, red, {
+        opacity: 0.34,
+        thetaStart: 0,
+        thetaLength: Math.PI,
+      });
+      for (let b = 0; b <= 6; b++) {
+        const ang = (b / 6) * Math.PI;
+        stage.cylinder3D(cx + Math.sin(ang) * rad, 0.95, Math.cos(ang) * rad, 0.04, 0.04, 1.8, red);
+      }
     }
 
-    // 5 Cooperative Nodes around center
     const hubs = [
-      { lbl: "Curfew-Free Room", active: st.stageIdx >= 1, ang: -Math.PI * 0.72 },
-      { lbl: "Women Transit App", active: st.stageIdx >= 2, ang: -Math.PI * 0.28 },
-      { lbl: "150d SHG Work", active: st.stageIdx >= 3, ang: Math.PI * 0.16 },
-      { lbl: "Open Panchayat", active: st.stageIdx >= 3, ang: Math.PI * 0.62 },
-      { lbl: "Solshare + AgFi", active: st.stageIdx >= 3, ang: Math.PI * 1.04 },
+      { lbl: "Curfew-Free Room", active: st.stageIdx >= 1, ang: -2.25, col: mint },
+      { lbl: "Women Transit", active: st.stageIdx >= 2, ang: -0.95, col: blue },
+      { lbl: "150d SHG Work", active: st.stageIdx >= 3, ang: 0.3, col: gold },
+      { lbl: "Open Panchayat", active: st.stageIdx >= 3, ang: 1.55, col: purple },
+      { lbl: "Solshare + AgFi", active: st.stageIdx >= 3, ang: 2.8, col: mint },
     ];
     hubs.forEach((hb, i) => {
-      const hx = cx + Math.cos(hb.ang) * maxR;
-      const hy = cy + Math.sin(hb.ang) * maxR;
-      line(c, [[cx, cy], [hx, hy]], hb.active ? mint + "bb" : "#3a5168", hb.active ? 2 : 1, hb.active ? [] : [3, 4]);
-      if (hb.active) pulseDot(c, cx, cy, hx, hy, t * 0.4 + i * 0.2, 3, gold);
-      dot(c, hx, hy, hb.active ? 6.5 : 4.5, hb.active ? mint : "#455c73");
-      text(c, hb.lbl, hx + (hx < cx ? -10 : 10), hy + (hy < cy ? -10 : 12), small ? 8.5 : 9.5, hb.active ? ink : dim, 96, hx < cx ? "right" : "left");
+      const hx = cx + Math.cos(hb.ang) * rad;
+      const hz = Math.sin(hb.ang) * rad;
+      const bh = hb.active ? 1.15 : 0.34;
+      stage.box3D(hx, bh * 0.5 + 0.12, hz, 0.78, bh, 0.78, hb.active ? hb.col : "#3a5068");
+      if (hb.active) {
+        stage.tube3D([[cx, 0.55, 0], [hx, 0.55, hz]], 0.045, hb.col);
+        pulseOrb3D(stage, [cx, 0.62, 0], [hx, 0.62, hz], t * 0.4 + i * 0.2, 0.11, gold);
+      }
     });
-    dot(c, cx, cy, 8, gold);
-    text(c, "Young Women", cx, cy - 16, 9.5, gold);
 
-    // Right side: 3 live gauges
-    const rx = w * 0.64;
-    const rw = w - rx - 18;
+    // Right-hand 3D Telemetry Towers: Utility, Mobility, Agency
     const meters = [
-      { lbl: "Realized Utility (vs Deadweight Loss)", val: s.utility, col: s.utility > 50 ? mint : red },
-      { lbl: "24-Hr Unrestricted Mobility", val: s.mobility, col: blue },
-      { lbl: "Direct Panchayat & Civic Agency", val: s.agency, col: gold },
+      { lbl: "Utility", val: s.utility, z: -1.3, col: s.utility > 50 ? mint : red },
+      { lbl: "Mobility", val: s.mobility, z: 0, col: blue },
+      { lbl: "Agency", val: s.agency, z: 1.3, col: gold },
     ];
-    meters.forEach((m, i) => {
-      const my = h * 0.28 + i * 54;
-      text(c, m.lbl, rx, my, small ? 9 : 10.5, dim, rw, "left");
-      box(c, rx, my + 12, rw, 12, "#102337", 4);
-      box(c, rx, my + 12, rw * (m.val / 100), 12, m.col, 4);
-      text(c, m.val + "%", rx + rw, my, 10.5, m.col, 42, "right", "mono");
+    meters.forEach((m) => {
+      const mh = Math.max(0.22, (m.val / 100) * 2.8);
+      stage.box3D(3.55, mh * 0.5, m.z, 0.92, mh, 0.84, m.col);
+    });
+
+    const res = stage.flush();
+    text(
+      c,
+      s.curfewHrs > 0 ? "3D 12-Hour Curfew Cage → Deadweight Loss" : "3D 24-Hour Curfew-Free Cooperative Web",
+      w / 2,
+      19,
+      small ? 11 : 13.5,
+      s.curfewHrs > 0 ? red : mint,
+      w - 20,
+    );
+    hubs.forEach((hb) => {
+      const hx = cx + Math.cos(hb.ang) * rad;
+      const hz = Math.sin(hb.ang) * rad;
+      const [sx, sy] = res.project(hx, hb.active ? 1.55 : 0.75, hz);
+      text(c, hb.lbl, sx, Math.max(38, sy), small ? 8.5 : 9.8, hb.active ? ink : dim, 92);
+    });
+    meters.forEach((m) => {
+      const mh = Math.max(0.22, (m.val / 100) * 2.8);
+      const [mx, my] = res.project(3.55, mh + 0.3, m.z);
+      text(c, `${m.lbl} ${m.val}%`, mx, Math.max(40, my), small ? 8.8 : 10, m.col, 92, "center", "mono");
     });
   },
 };
@@ -1167,76 +1195,84 @@ const DEMO_SCIENCE = {
       ],
     };
   },
-  render(c, w, h, t, st) {
+  render(c, w, h, t, st, _archive, orbit) {
     paintBackdrop(c, w, h);
     const small = w < 460;
     const open = st.mode === 1;
     const sc = SCIENCE_CASES[st.caseIdx];
 
+    const stage = beginStage3D(c, w, h, camOpts(orbit, { dist: 13.8, target: [0, 1.1, 0] }));
+    stage.floorGrid(10.8, 4.8, -0.35, "#78daff", 8);
+
+    // 4 Raised 3D Epistemic Stepping Stones over the Chasm
+    const stones = [
+      { x: -3.6, lbl: "Old Dogma", col: open ? "#486077" : red },
+      { x: -1.2, lbl: "Proven Base", col: blue },
+      { x: 1.2, lbl: "Experiment", col: gold },
+      { x: 3.6, lbl: "New Frontier", col: mint },
+    ];
+    stones.forEach((s, i) => {
+      const sh = 0.55 + i * 0.14;
+      stage.box3D(s.x, sh * 0.5 - 0.1, 0, 1.7, sh, 1.8, s.col);
+    });
+
+    if (!open) {
+      // Towering Translucent Red Gurukul Dogma Fence enclosing Stones 0..1
+      stage.box3D(-2.4, 1.25, -1.1, 4.9, 2.3, 0.12, red, { opacity: 0.42 });
+      stage.box3D(-2.4, 1.25, 1.1, 4.9, 2.3, 0.12, red, { opacity: 0.25 });
+      stage.box3D(0.05, 1.25, 0, 0.14, 2.3, 2.2, red, { opacity: 0.65 });
+
+      // Articulated 3D Explorer Trapped Inside Fence
+      const hindX = -3.3;
+      const frontX = -1.2 + Math.sin(t * 2.5) * 0.35;
+      const hipX = -2.25;
+      const hipY = 1.65;
+      stage.tube3D([[hipX, hipY, 0], [hindX, 0.52, 0.18]], 0.09, red);
+      stage.tube3D([[hipX, hipY, 0], [frontX, 0.62, -0.18]], 0.09, gold);
+      stage.cylinder3D(hipX, hipY + 0.5, 0, 0.18, 0.22, 0.9, ink);
+      stage.sphere3D(hipX, hipY + 1.15, 0, 0.24, ink);
+
+      // Golden Observed Anomaly orb bouncing off the Red Fence Wall
+      const ax = lerp(2.6, 0.45, 0.5 + 0.5 * Math.sin(t * 2.2));
+      stage.sphere3D(ax, 1.55, 0, 0.26, gold);
+    } else {
+      // Open Science: Hind leg lifts & updates from Proven Base -> Experiment as Front leg reaches New Frontier
+      const phase = (t * 0.32) % 1;
+      const shift = clamp01((phase - 0.45) / 0.4);
+      const hindX = lerp(stones[1].x, stones[2].x, shift);
+      const hindY = 0.68 + Math.sin(shift * Math.PI) * 0.45;
+      const frontX = lerp(stones[2].x, stones[3].x, clamp01(phase / 0.55));
+      const hipX = (hindX + frontX) * 0.5;
+      const hipY = 1.85 + Math.sin(shift * Math.PI) * 0.28;
+
+      stage.tube3D([[hipX, hipY, 0], [hindX, hindY, 0.2]], 0.095, blue);
+      stage.tube3D([[hipX, hipY, 0], [frontX, 0.85, -0.2]], 0.095, mint);
+      stage.cylinder3D(hipX, hipY + 0.5, 0, 0.18, 0.22, 0.9, ink);
+      stage.sphere3D(hipX, hipY + 1.15, 0, 0.24, mint);
+
+      // Overhead Falsifiability Update Arc
+      stage.tube3D([[-1.2, 2.8, -0.6], [1.2, 3.45, -0.6], [3.6, 2.9, -0.6]], 0.045, mint);
+      pulseOrb3D(stage, [-1.2, 2.8, -0.6], [3.6, 2.9, -0.6], t * 0.4, 0.12, gold);
+    }
+
+    const res = stage.flush();
     text(
       c,
-      open ? "Falsifiable Science · Lift Hind Leg When Experiment Refutes Old Stone" : "Closed Gurukul Circle · Both Legs Fenced Inside Authority",
+      open ? "3D Falsifiable Science · Hind Leg Steps Onto Verified Ground" : "3D Closed Dogma Wall · Observed Anomaly Bounces Off Fence",
       w / 2,
-      20,
+      19,
       small ? 10.5 : 13,
       open ? mint : red,
       w - 20,
     );
-    text(c, sc.claim, w / 2, 39, small ? 9.5 : 11, dim, w - 24);
-
-    // Stepping stones across ground line
-    const gy = h * 0.72;
-    const stones = [
-      { x: w * 0.16, lbl: "Old Dogma", col: open ? "#486077" : red },
-      { x: w * 0.42, lbl: "Proven Base", col: blue },
-      { x: w * 0.68, lbl: "Experiment Test", col: gold },
-      { x: w * 0.86, lbl: "New Frontier", col: mint },
-    ];
+    text(c, sc.claim, w / 2, 37, small ? 9 : 10.8, dim, w - 24);
     stones.forEach((s) => {
-      strokeBox(c, s.x - 42, gy, 84, 24, "#102438", s.col, 6, 1.5);
-      text(c, s.lbl, s.x, gy + 12, small ? 8.5 : 9.8, s.col, 78);
+      const [sx, sy] = res.project(s.x, 0.05, 1.35);
+      text(c, s.lbl, sx, Math.min(h - 14, sy), small ? 8.8 : 10, s.col);
     });
-
     if (!open) {
-      // Rigid red boundary fence around Stone 0..1
-      strokeBox(c, w * 0.06, h * 0.25, w * 0.46, gy - h * 0.25 + 28, red + "14", red, 12, 2);
-      text(c, "Sacred Boundary (No Re-Examining Past)", w * 0.29, h * 0.3, small ? 9.2 : 10.5, red, w * 0.42);
-
-      // Figure stuck inside fence trying and bouncing back
-      const hipX = w * 0.27;
-      const hipY = gy - 46;
-      const hindX = w * 0.19;
-      const frontX = w * 0.35 + Math.sin(t * 2.5) * 6;
-      line(c, [[hipX, hipY], [hindX, gy]], red, 3);
-      line(c, [[hipX, hipY], [frontX, gy]], gold, 3);
-      line(c, [[hipX, hipY], [hipX, hipY - 26]], ink, 3);
-      dot(c, hipX, hipY - 34, 8, ink);
-      text(c, "Hind leg", hindX, gy + 36, 9, red);
-      text(c, "Front leg blocked", frontX + 12, gy + 36, 9, gold);
-
-      // Reality anomaly bouncing off fence
-      const ax = lerp(w * 0.72, w * 0.54, 0.5 + 0.5 * Math.sin(t * 2.2));
-      dot(c, ax, gy - 34, 7, gold);
-      text(c, "Observed anomaly denied ×", w * 0.74, gy - 54, small ? 9.2 : 10.5, gold, w * 0.42);
-    } else {
-      // Science stepping cycle: hind leg on stone 1 -> front leg probes stone 2 -> shifts forward to stone 3
-      const phase = (t * 0.32) % 1;
-      const shift = clamp01((phase - 0.45) / 0.4);
-      const hindX = lerp(stones[1].x, stones[2].x, shift);
-      const frontX = lerp(stones[2].x, stones[3].x, clamp01(phase / 0.55));
-      const hipX = (hindX + frontX) * 0.5;
-      const hipY = gy - 48 - Math.sin(shift * Math.PI) * 14;
-
-      line(c, [[hipX, hipY], [hindX, gy - Math.sin(shift * Math.PI) * 10]], blue, 3.2);
-      line(c, [[hipX, hipY], [frontX, gy]], mint, 3.2);
-      line(c, [[hipX, hipY], [hipX, hipY - 26]], ink, 3);
-      dot(c, hipX, hipY - 34, 8, ink);
-
-      // Refutation spark on old stone -> arrow to new stone
-      arrow(c, stones[1].x + 20, gy - 84, stones[3].x - 16, gy - 84, mint, 1.8, [4, 3]);
-      text(c, "Guess → Experiment → Refute Falsehood → Update Foundation", w * 0.56, gy - 98, small ? 9.2 : 11, mint, w * 0.8);
-      text(c, "Hind leg (proven)", hindX, gy + 36, 9, blue);
-      text(c, "Front leg (frontier)", frontX, gy + 36, 9, mint);
+      const [wx, wy] = res.project(1.9, 2.05, 0);
+      text(c, "Anomaly Denied ×", wx, Math.max(52, wy), 10, gold);
     }
   },
 };
@@ -1283,20 +1319,26 @@ const DEMO_EDUCATION = {
       ],
     };
   },
-  render(c, w, h, t, st) {
+  render(c, w, h, t, st, _archive, orbit) {
     paintBackdrop(c, w, h);
     const small = w < 460;
     const e = EDU_STAGES[st.stageIdx];
 
-    text(c, "Cohort Integration: Technical, Liberal Arts, Local Communities & Global South", w / 2, 20, small ? 10.5 : 13, ink, w - 20);
+    const stage = beginStage3D(c, w, h, camOpts(orbit, { dist: 14.2, target: [0, 0.9, 0.1] }));
+    stage.floorGrid(10.8, 6.2, 0, "#78daff", 8);
 
     const nodes = [
-      { x: w * 0.18, y: h * 0.34, lbl: "IIT / STEM", sub: "Engineering", col: blue },
-      { x: w * 0.18, y: h * 0.64, lbl: "Liberal Arts", sub: st.stageIdx >= 1 ? "Need-Blind" : "Rich-Only Fees", col: st.stageIdx >= 1 ? purple : red },
-      { x: w * 0.52, y: h * 0.49, lbl: st.stageIdx >= 2 ? "Free-Speech Campus" : "Segregated Funnel", sub: st.stageIdx >= 2 ? "Civic Hackathons" : "Curfews & Rote", col: st.stageIdx >= 2 ? mint : gold },
-      { x: w * 0.84, y: h * 0.33, lbl: "Local Villages", sub: "Fieldwork", col: mint },
-      { x: w * 0.84, y: h * 0.66, lbl: "Global South", sub: "PK · GH · BO · BD", col: gold },
+      { x: -3.6, z: -1.3, h: 1.55, lbl: "IIT / STEM", col: blue },
+      { x: -3.6, z: 1.25, h: st.stageIdx >= 1 ? 1.5 : 0.7, lbl: st.stageIdx >= 1 ? "Need-Blind Arts" : "Fee-Walled Arts", col: st.stageIdx >= 1 ? purple : red },
+      { x: 0, z: 0, h: st.stageIdx >= 2 ? 1.7 : 0.85, lbl: st.stageIdx >= 2 ? "Free-Speech Quad" : "Curfew Silo", col: st.stageIdx >= 2 ? mint : gold },
+      { x: 3.6, z: -1.3, h: st.stageIdx >= 2 ? 1.3 : 0.45, lbl: "Local Villages", col: mint },
+      { x: 3.6, z: 1.25, h: st.stageIdx >= 3 ? 1.45 : 0.45, lbl: "Global South", col: gold },
     ];
+
+    // If Stage 0, put a red fee-wall isolating Liberal Arts
+    if (st.stageIdx === 0) {
+      stage.box3D(-2.2, 0.75, 1.25, 0.14, 1.4, 1.8, red, { opacity: 0.75 });
+    }
 
     const links = [
       [0, 2, true, blue],
@@ -1306,30 +1348,44 @@ const DEMO_EDUCATION = {
       [2, 4, st.stageIdx >= 3, gold],
     ];
     links.forEach(([a, b, on, col], i) => {
-      line(c, [[nodes[a].x, nodes[a].y], [nodes[b].x, nodes[b].y]], on ? col + "aa" : "#2f445a", on ? 2.2 : 1, on ? [] : [4, 4]);
-      if (on) pulseDot(c, nodes[a].x, nodes[a].y, nodes[b].x, nodes[b].y, t * 0.35 + i * 0.18, 3.2, ink);
+      if (on) {
+        const p0 = [nodes[a].x, 0.55, nodes[a].z];
+        const p1 = [nodes[b].x, 0.55, nodes[b].z];
+        stage.tube3D([p0, p1], 0.055, col);
+        pulseOrb3D(stage, p0, p1, t * 0.36 + i * 0.18, 0.13, ink);
+      }
     });
 
-    nodes.forEach((n) => {
-      const bw = small ? 84 : 112;
-      strokeBox(c, n.x - bw / 2, n.y - 22, bw, 44, "#0d2236", n.col, 8, 1.5);
-      text(c, n.lbl, n.x, n.y - 5, small ? 9.2 : 10.5, n.col, bw - 8);
-      text(c, n.sub, n.x, n.y + 11, small ? 8.2 : 9.2, ink, bw - 8);
+    nodes.forEach((n, idx) => {
+      if (idx === 2) {
+        stage.cylinder3D(n.x, n.h * 0.5, n.z, 0.95, 1.1, n.h, n.col);
+        if (st.stageIdx >= 2) stage.sphere3D(n.x, n.h + 0.3, n.z, 0.24, gold);
+      } else {
+        stage.box3D(n.x, n.h * 0.5, n.z, 1.35, n.h, 1.15, n.col);
+      }
     });
 
-    // Bottom metrics bar
+    // Front metric bars
     const stats = [
-      ["Class Equity", e.mix, mint],
-      ["Scientific Temper", e.inquiry, blue],
-      ["Frugal Innovation", e.frugal, gold],
+      { x: -3.0, lbl: `Equity ${e.mix}%`, val: e.mix / 100, col: mint },
+      { x: 0, lbl: `Inquiry ${e.inquiry}%`, val: e.inquiry / 100, col: blue },
+      { x: 3.0, lbl: `Frugal ${e.frugal}%`, val: e.frugal / 100, col: gold },
     ];
-    const sw = (w - 52) / 3;
-    stats.forEach(([lbl, val, col], i) => {
-      const x = 18 + i * (sw + 8);
-      const y = h - 34;
-      text(c, `${lbl}: ${val}%`, x, y, small ? 8.8 : 10, col, sw, "left", "mono");
-      box(c, x, y + 10, sw, 8, "#102337", 4);
-      box(c, x, y + 10, sw * (val / 100), 8, col, 4);
+    stats.forEach((s) => {
+      stage.box3D(s.x, 0.1, 2.55, 2.2, 0.18, 0.34, "#13293f");
+      const fw = Math.max(0.14, 2.2 * s.val);
+      stage.box3D(s.x - 1.1 + fw * 0.5, 0.2, 2.55, fw, 0.22, 0.38, s.col);
+    });
+
+    const res = stage.flush();
+    text(c, "3D Open University Quad · Technical + Liberal Arts + Global South", w / 2, 19, small ? 10.5 : 13, ink, w - 20);
+    nodes.forEach((n) => {
+      const [sx, sy] = res.project(n.x, n.h + 0.45, n.z);
+      text(c, n.lbl, sx, Math.max(38, sy), small ? 8.8 : 10, n.col);
+    });
+    stats.forEach((s) => {
+      const [bx, by] = res.project(s.x, 0.12, 3.05);
+      text(c, s.lbl, bx, Math.min(h - 11, by), small ? 8.8 : 10, s.col, 110, "center", "mono");
     });
   },
 };
@@ -1388,64 +1444,79 @@ const DEMO_PLATFORMS = {
       ],
     };
   },
-  render(c, w, h, t, st) {
+  render(c, w, h, t, st, _archive, orbit) {
     paintBackdrop(c, w, h);
     const small = w < 460;
     const tier = PLATFORM_TIERS[st.tierIdx];
 
-    text(c, `Digital Medium Audit · ${tier.label}`, w / 2, 20, small ? 11.5 : 13.5, tier.col, w - 20);
-    text(c, "CAG-grade Digital Transparency Agency (DTA): elected by Open Source coalition · 3-yr hard lifetime cap", w / 2, 39, small ? 9.2 : 10.8, dim, w - 20);
+    const stage = beginStage3D(c, w, h, camOpts(orbit, { dist: 14.0, target: [0, 1.1, 0] }));
+    stage.floorGrid(10.6, 5.6, 0, "#78daff", 8);
 
-    // Citizen A -> Platform Nodes -> Citizen B
-    const yMid = h * 0.44;
-    const ax = w * 0.13;
-    const mx = w * 0.5;
-    const bx = w * 0.87;
-
-    strokeBox(c, ax - 36, yMid - 22, 72, 44, "#0d2236", mint, 8, 1.5);
-    text(c, "Citizen", ax, yMid - 4, 10.5, mint);
-    text(c, "Sender", ax, yMid + 11, 9, dim);
-
-    strokeBox(c, bx - 36, yMid - 22, 72, 44, "#0d2236", mint, 8, 1.5);
-    text(c, "Citizen", bx, yMid - 4, 10.5, mint);
-    text(c, "Recipient", bx, yMid + 11, 9, dim);
+    // Citizen Sender (left) & Recipient (right) pavilions
+    stage.box3D(-3.9, 0.75, 0, 1.15, 1.5, 1.15, mint);
+    stage.box3D(3.9, 0.75, 0, 1.15, 1.5, 1.15, mint);
 
     if (tier.id === "air") {
-      line(c, [[ax + 38, yMid], [bx - 38, yMid]], mint, 2, [4, 4]);
-      for (let k = 0; k < 3; k++) pulseDot(c, ax + 38, yMid, bx - 38, yMid, t * 0.45 + k / 3, 4, mint);
-      text(c, "Direct voice in air · dissipates in < 1 second", mx, yMid - 20, small ? 10 : 11.5, mint);
+      // Acoustic voice waves dissipating in < 1 second — zero server tower!
+      for (let k = 0; k < 4; k++) {
+        const u = (t * 0.55 + k / 4) % 1;
+        const r = 0.4 + u * 2.1;
+        stage.cylinder3D(-3.2 + u * 6.4, 0.9, 0, r * 0.45, r * 0.45, 0.08, mint, { opacity: 0.7 * (1 - u) });
+      }
+      stage.tube3D([[-3.2, 0.9, 0], [3.2, 0.9, 0]], 0.035, mint, { opacity: 0.55 });
     } else {
       const blocked = tier.id === "t4";
-      strokeBox(c, mx - 68, yMid - 28, 136, 56, "#0d2236", tier.col, 10, 1.8);
-      text(c, tier.label.replace(/^Tier \d · /, ""), mx, yMid - 7, small ? 10 : 11.5, tier.col, 128);
-      text(c, blocked ? "PROHIBITED" : tier.audit, mx, yMid + 12, 9, ink, 128);
-
-      arrow(c, ax + 38, yMid, mx - 70, yMid, blocked ? red : blue, 2, blocked ? [4, 4] : []);
+      const hTower = tier.id === "t1" ? 1.55 : tier.id === "t2" ? 1.85 : tier.id === "t3" ? 2.2 : 2.55;
+      // Central Platform Server Monolith
+      stage.box3D(0, hTower * 0.5, 0, 1.75, hTower, 1.45, tier.col, { opacity: tier.id === "t1" ? 0.55 : 0.95 });
+      stage.tube3D([[-3.25, 0.85, 0], [-0.9, 0.85, 0]], 0.055, blocked ? red : blue);
       if (!blocked) {
-        arrow(c, mx + 70, yMid, bx - 38, yMid, tier.col, 2);
-        pulseDot(c, ax + 38, yMid, mx - 70, yMid, t * 0.4, 3.5, ink);
-        pulseDot(c, mx + 70, yMid, bx - 38, yMid, t * 0.4 + 0.5, 3.5, tier.col);
+        stage.tube3D([[0.9, 0.85, 0], [3.25, 0.85, 0]], 0.055, tier.col);
+        pulseOrb3D(stage, [-3.25, 0.85, 0], [-0.9, 0.85, 0], t * 0.45, 0.13, ink);
+        pulseOrb3D(stage, [0.9, 0.85, 0], [3.25, 0.85, 0], t * 0.45 + 0.5, 0.13, tier.col);
       } else {
-        text(c, "✕ BLOCKED", (mx + bx) / 2, yMid - 12, 11, red, 80, "center", "mono");
+        // Coral prohibition barrier wall
+        stage.box3D(1.85, 1.0, 0, 0.18, 2.0, 1.9, red);
       }
 
-      // DTA Lens above/below platform
-      const dtaY = h * 0.74;
-      strokeBox(c, mx - 96, dtaY - 19, 192, 38, "#10283d", gold, 8, 1.4);
-      text(c, "Digital Transparency Agency (DTA)", mx, dtaY - 4, small ? 9 : 10, gold, 184);
-      text(c, tier.dta, mx, dtaY + 10, 9, ink, 184);
-      arrow(c, mx, dtaY - 20, mx, yMid + 30, tier.id === "t1" ? dim : gold, 1.6, tier.id === "t1" ? [3, 4] : []);
+      // Elevated CAG-Grade DTA Inspection Bridge straddling the server core
+      stage.box3D(-1.35, 1.45, -1.25, 0.24, 2.9, 0.24, gold);
+      stage.box3D(1.35, 1.45, -1.25, 0.24, 2.9, 0.24, gold);
+      stage.box3D(0, 2.95, -0.65, 3.1, 0.34, 1.45, "#1a3c58");
+      stage.box3D(0, 3.16, -0.65, 3.16, 0.1, 1.5, gold);
+      if (tier.id !== "t1") {
+        stage.tube3D([[0, 2.75, -0.2], [0, hTower, 0]], 0.05, gold);
+      }
     }
 
-    // Bottom ecosystem migration bar
-    const barY = h - 22;
-    const pad = 24;
-    const bw = w - pad * 2;
-    box(c, pad, barY, bw, 10, "#102438", 4);
-    box(c, pad, barY, bw * (st.openShare / 100), 10, mint, 4);
-    box(c, pad + bw * (st.openShare / 100), barY, bw * ((100 - st.openShare) / 100), 10, gold + "bb", 4);
-    text(c, `Open Source (${st.openShare}% · Tax-Exempt)`, pad, barY - 10, 9, mint, bw * 0.55, "left");
-    text(c, `Closed (${100 - st.openShare}% · Pays DTA Tax)`, w - pad, barY - 10, 9, gold, bw * 0.5, "right");
+    // Front Ecosystem Tax-Weight Split Bar
+    const openW = 8.4 * (st.openShare / 100);
+    const closedW = 8.4 - openW;
+    stage.box3D(-4.2 + openW * 0.5, 0.16, 2.35, Math.max(0.2, openW), 0.28, 0.42, mint);
+    stage.box3D(-4.2 + openW + closedW * 0.5, 0.16, 2.35, Math.max(0.2, closedW), 0.28, 0.42, gold);
+
+    const res = stage.flush();
+    text(c, `3D Digital Openness & DTA Bridge · ${tier.label}`, w / 2, 19, small ? 10.5 : 13, tier.col, w - 20);
+    const [sx, sy] = res.project(-3.9, 1.8, 0);
+    const [rx, ry] = res.project(3.9, 1.8, 0);
+    text(c, "Citizen", sx, Math.max(38, sy), 9.5, mint);
+    text(c, "Citizen", rx, Math.max(38, ry), 9.5, mint);
+    if (tier.id === "air") {
+      const [ax, ay] = res.project(0, 1.8, 0);
+      text(c, "Voice in Air · <1s decay", ax, Math.max(42, ay), 10.5, mint);
+    } else {
+      const [dx, dy] = res.project(0, 3.5, -0.65);
+      text(c, `DTA Bridge · ${tier.dta}`, dx, Math.max(38, dy), small ? 9 : 10.5, gold);
+    }
+    text(
+      c,
+      `Open Source ${st.openShare}% (Tax-Exempt)  ·  Closed ${100 - st.openShare}% (Funds 100% of DTA)`,
+      w / 2,
+      h - 11,
+      small ? 8.8 : 10,
+      dim,
+      w - 18,
+    );
   },
 };
 
@@ -1502,60 +1573,76 @@ const DEMO_AADHAAR = {
       ],
     };
   },
-  render(c, w, h, t, st) {
+  render(c, w, h, t, st, _archive, orbit) {
     paintBackdrop(c, w, h);
     const small = w < 460;
     const safe = st.mode === 1;
     const sc = AADHAAR_STRESS[st.stressIdx];
 
+    const stage = beginStage3D(c, w, h, camOpts(orbit, { dist: 14.0, target: [0, 1.0, 0] }));
+    stage.floorGrid(10.8, 5.2, 0, "#78daff", 8);
+
+    const xs = [-3.9, -1.3, 1.3, 3.9];
+    // 1. Citizen Body + Biometric Shield (VID dome in safe mode)
+    stage.cylinder3D(xs[0], 0.65, 0, 0.42, 0.5, 1.3, safe ? mint : gold);
+    stage.sphere3D(xs[0], 1.55, 0, 0.34, safe ? mint : red, { opacity: safe ? 0.55 : 0.9 });
+
+    // 2. Client App Terminal
+    const spoofFail = !safe && st.stressIdx === 1;
+    stage.box3D(xs[1], 0.72, 0, 1.15, 1.44, 1.0, safe ? blue : spoofFail ? red : gold);
+
+    // 3. Right-to-Internet Bridge
+    const netFail = !safe && st.stressIdx === 0;
+    if (netFail) {
+      stage.box3D(xs[2] - 0.55, 0.4, 0, 0.45, 0.8, 1.0, red);
+      stage.box3D(xs[2] + 0.55, 0.4, 0, 0.45, 0.8, 1.0, red);
+    } else {
+      stage.box3D(xs[2], 0.65, 0, 1.35, 1.3, 1.0, safe ? blue : gold);
+    }
+
+    // 4. Open-Source Core vs 1.3B Black-Box Vault + Orbiting Bug-Bounty Nodes
+    stage.box3D(xs[3], 1.1, 0, 1.45, 2.2, 1.35, safe ? mint : red, { opacity: safe ? 0.55 : 0.96 });
+    if (safe) {
+      for (let b = 0; b < 3; b++) {
+        const ang = t * 1.1 + (b * TAU) / 3;
+        stage.sphere3D(xs[3] + Math.cos(ang) * 1.1, 1.25 + Math.sin(ang * 2) * 0.25, Math.sin(ang) * 1.1, 0.16, gold);
+      }
+    }
+
+    // Links between the 4 stations
+    for (let i = 0; i < 3; i++) {
+      const cut = !safe && ((st.stressIdx === 0 && i === 1) || (st.stressIdx === 1 && i === 0));
+      if (!cut) {
+        stage.tube3D([[xs[i] + 0.6, 0.85, 0], [xs[i + 1] - 0.6, 0.85, 0]], 0.055, safe ? mint : gold);
+        pulseOrb3D(stage, [xs[i] + 0.6, 0.85, 0], [xs[i + 1] - 0.6, 0.85, 0], t * 0.42 - i * 0.2, 0.13, ink);
+      } else {
+        stage.box3D((xs[i] + xs[i + 1]) * 0.5, 0.95, 0, 0.16, 1.5, 1.1, red);
+      }
+    }
+
+    const res = stage.flush();
     text(
       c,
-      safe ? "Constitutional Identity · Shared via Open-Source VID & Verified Client" : "Black-Box UIDAI · Biometric Honeypot & Shutdown Exclusion",
+      safe ? "3D Bodily Autonomy · Shared VID & Bug-Bounty Core" : "3D Black-Box UIDAI · Honeypot & Shutdown Exclusion",
       w / 2,
-      20,
+      19,
       small ? 10.5 : 13,
       safe ? mint : red,
       w - 20,
     );
-    text(c, `Stress Test: ${sc.label}`, w / 2, 39, small ? 9.5 : 11, gold, w - 20);
-
-    // 4-node verification flow
-    const ny = h * 0.44;
-    const padX = small ? 40 : 60;
-    const stepX = (w - padX * 2) / 3;
-    const bw = Math.min(116, stepX - 16);
-    const nodes = [
-      { lbl: "Citizen Body", sub: safe ? "Shares VID" : "Parts w/ Raw UID", col: safe ? mint : gold },
-      { lbl: safe ? "UIDAI Official App" : "3rd-Party Terminal", sub: safe ? "Hash-Verified" : "Unchecked Client", col: safe ? blue : st.stressIdx === 1 ? red : gold },
-      { lbl: safe ? "Right-to-Net Link" : "Shutdownable Net", sub: safe ? "Habeas Corpus Only" : "Blackout Risk", col: safe ? cyanHex() : st.stressIdx === 0 ? red : gold },
-      { lbl: safe ? "Open-Source Core" : "Black-Box Vault", sub: safe ? "Bug-Bounty Audited" : "1.3B Honeypot", col: safe ? mint : st.stressIdx === 2 ? red : red },
+    const lbls = [
+      [xs[0], 2.15, safe ? "Shared VID" : "Raw UID", safe ? mint : gold],
+      [xs[1], 1.75, safe ? "Official Client" : "3rd-Party App", safe ? blue : red],
+      [xs[2], 1.65, safe ? "Habeas Net" : "Shutdown Risk", safe ? blue : red],
+      [xs[3], 2.5, safe ? "Open Core + Bounty" : "1.3B Black Box", safe ? mint : red],
     ];
-
-    nodes.forEach((n, i) => {
-      const cx = padX + i * stepX;
-      if (i < 3) {
-        const nx = padX + (i + 1) * stepX;
-        const cut = !safe && ((st.stressIdx === 0 && i === 1) || (st.stressIdx === 1 && i === 0));
-        arrow(c, cx + bw / 2 + 2, ny, nx - bw / 2 - 4, ny, cut ? red : safe ? mint : gold, 2, cut ? [4, 4] : []);
-        if (!cut) pulseDot(c, cx + bw / 2 + 2, ny, nx - bw / 2 - 4, ny, t * 0.38 - i * 0.2, 3.2, ink);
-        else text(c, "✕", (cx + nx) / 2, ny - 14, 15, red);
-      }
-      strokeBox(c, cx - bw / 2, ny - 26, bw, 52, "#0d2236", n.col, 8, 1.5);
-      text(c, n.lbl, cx, ny - 6, small ? 8.8 : 10, n.col, bw - 8);
-      text(c, n.sub, cx, ny + 11, small ? 8 : 9, ink, bw - 8);
+    lbls.forEach(([x, y, lbl, col]) => {
+      const [sx, sy] = res.project(x, y, 0);
+      text(c, lbl, sx, Math.max(38, sy), small ? 8.8 : 10, col);
     });
-
-    // Bottom outcome box
-    const by = h * 0.7;
-    strokeBox(c, 20, by, w - 40, h - by - 16, "#0d2134", safe ? mint : red, 8, 1.4);
-    text(c, safe ? "GOOD-SAMARITAN & RIGHTS OUTCOME" : "EXCLUSION & BREACH OUTCOME", 34, by + 18, 9.5, safe ? mint : red, w - 68, "left", "mono");
-    text(c, safe ? sc.goodOut : sc.badOut, 34, by + 38, small ? 9.8 : 11.5, ink, w - 68, "left");
+    text(c, safe ? sc.goodOut : sc.badOut, w / 2, h - 12, small ? 8.8 : 10.5, safe ? mint : red, w - 20);
   },
 };
-
-function cyanHex() {
-  return blue;
-}
 
 /* ==================== MODEL 11: WHAT IS TO BE DONE! (2020) ==================== */
 
@@ -1608,65 +1695,66 @@ const DEMO_WITBD = {
       ],
     };
   },
-  render(c, w, h, t, st) {
+  render(c, w, h, t, st, _archive, orbit) {
     paintBackdrop(c, w, h);
     const small = w < 460;
     const sym = st.mode === 1;
     const tt = WITBD_TESTS[st.testIdx];
 
+    const stage = beginStage3D(c, w, h, camOpts(orbit, { dist: 14.0, target: [0, 1.0, 0] }));
+    stage.floorGrid(10.6, 5.4, 0, "#6ee8bc", 8);
+
+    // Left: Citizen Neighbourhood Cluster + Community Solar Roofs
+    stage.box3D(-3.55, 0.72, -0.45, 1.15, 1.44, 1.0, sym ? mint : "#55343c");
+    stage.box3D(-3.55, 0.55, 0.85, 1.0, 1.1, 0.9, sym ? "#45b89a" : "#442c34");
+    if (sym) {
+      stage.box3D(-3.55, 1.5, -0.45, 1.2, 0.08, 1.06, gold);
+      stage.box3D(-3.55, 1.16, 0.85, 1.04, 0.08, 0.94, gold);
+    }
+
+    // Right: State / Police Post
+    stage.box3D(3.55, 0.92, 0, 1.45, 1.84, 1.55, sym ? blue : gold);
+
+    // Center: Elevated 3D Structural Interlock Bus
+    stage.box3D(0, 1.05, 0, 1.85, 2.1, 1.35, sym ? "#1b4459" : "#3a252e");
+    stage.box3D(0, 2.18, 0, 1.95, 0.14, 1.42, sym ? gold : red);
+    if (st.testIdx === 2 && sym) {
+      // Active A/V Recording Optical Dome interlock
+      stage.sphere3D(0, 2.52, 0, 0.28, mint);
+    }
+
+    if (sym) {
+      // Single symmetric bidirectional bus linking Citizens <-> Interlock <-> State
+      stage.tube3D([[-2.9, 1.15, -0.25], [2.8, 1.15, -0.25]], 0.065, mint);
+      stage.tube3D([[2.8, 0.7, 0.35], [-2.9, 0.7, 0.35]], 0.055, gold);
+      pulseOrb3D(stage, [-2.9, 1.15, -0.25], [2.8, 1.15, -0.25], t * 0.38, 0.14, mint);
+      pulseOrb3D(stage, [2.8, 0.7, 0.35], [-2.9, 0.7, 0.35], t * 0.38, 0.14, gold);
+    } else {
+      // Severed Citizen Line + Unchecked Private State Bypass
+      stage.box3D(-1.9, 0.95, 0, 0.18, 1.7, 1.4, red);
+      stage.tube3D([[0.95, 1.0, 0], [2.8, 1.0, 0]], 0.075, gold);
+      pulseOrb3D(stage, [0.95, 1.0, 0], [2.8, 1.0, 0], t * 0.55, 0.14, red);
+    }
+
+    const res = stage.flush();
     text(
       c,
-      sym ? "Symmetric Social Contract · Interlocked Hardware & Shared Connectivity" : "Asymmetric State · Citizens Cut Off While Coercion Runs Unchecked",
+      sym ? "3D Symmetric Contract · Shared Public Bus & Hardware Interlock" : "3D Asymmetric State · Citizens Cut Off While Coercion Runs",
       w / 2,
-      20,
-      small ? 10.5 : 12.8,
+      19,
+      small ? 10.5 : 13,
       sym ? mint : red,
       w - 20,
     );
-
-    const cy = h * 0.45;
-    const lx = w * 0.22;
-    const mx = w * 0.5;
-    const rx = w * 0.78;
-    const bw = small ? 96 : 128;
-
-    // Left: Citizens / Community
-    strokeBox(c, lx - bw / 2, cy - 34, bw, 68, "#0d2236", sym ? mint : red, 10, 1.6);
-    text(c, "Citizens", lx, cy - 10, 11.5, sym ? mint : red);
-    text(c, sym ? "Public Net · Solar Mesh" : "Blacked Out / Silenced", lx, cy + 10, 9, ink, bw - 10);
-
-    // Center: Structural Interlock Bus
-    strokeBox(c, mx - bw * 0.48, cy - 34, bw * 0.96, 68, "#10283d", sym ? gold : "#455a70", 10, 1.6);
-    text(c, sym ? "SHARED BUS" : "SEPARATE BUS", mx, cy - 10, 10, sym ? gold : dim, bw * 0.9, "center", "mono");
     const lockLabel =
-      st.testIdx === 0 ? (sym ? "1 Public Internet" : "2 Nets (Split)") : st.testIdx === 1 ? (sym ? "Local Micro-Grid" : "Central Kill-Switch") : sym ? "A/V Rec Interlock" : "No Hardware Lock";
-    text(c, lockLabel, mx, cy + 10, 9, ink, bw * 0.9);
-
-    // Right: State Machinery
-    strokeBox(c, rx - bw / 2, cy - 34, bw, 68, "#0d2236", sym ? blue : gold, 10, 1.6);
-    text(c, "State / Police", rx, cy - 10, 11.5, sym ? blue : gold);
-    text(c, sym ? "Bound by Same Link" : "Unrestricted Force", rx, cy + 10, 9, ink, bw - 10);
-
-    // Connecting circuits
-    if (sym) {
-      line(c, [[lx + bw / 2, cy - 10], [mx - bw * 0.48, cy - 10]], mint, 2.2);
-      line(c, [[mx + bw * 0.48, cy - 10], [rx - bw / 2, cy - 10]], mint, 2.2);
-      line(c, [[rx - bw / 2, cy + 12], [mx + bw * 0.48, cy + 12]], gold, 1.8, [4, 3]);
-      line(c, [[mx - bw * 0.48, cy + 12], [lx + bw / 2, cy + 12]], gold, 1.8, [4, 3]);
-      pulseDot(c, lx + bw / 2, cy - 10, rx - bw / 2, cy - 10, t * 0.35, 3.5, mint);
-      pulseDot(c, rx - bw / 2, cy + 12, lx + bw / 2, cy + 12, t * 0.35, 3.5, gold);
-    } else {
-      line(c, [[lx + bw / 2, cy], [mx - bw * 0.48, cy]], red, 2, [4, 4]);
-      text(c, "✕", (lx + mx) / 2, cy - 12, 16, red);
-      arrow(c, mx + bw * 0.48, cy, rx - bw / 2, cy, gold, 2.4);
-      pulseDot(c, mx + bw * 0.48, cy, rx - bw / 2, cy, t * 0.5, 3.5, gold);
-    }
-
-    // Bottom readout card inside canvas
-    const by = h * 0.7;
-    strokeBox(c, 20, by, w - 40, h - by - 14, "#0d2134", sym ? mint : red, 8, 1.3);
-    text(c, `TEST: ${tt.label.toUpperCase()}`, 34, by + 17, 9.2, gold, w - 68, "left", "mono");
-    text(c, sym ? tt.sym : tt.asym, 34, by + 37, small ? 9.5 : 11, ink, w - 68, "left");
+      st.testIdx === 0 ? (sym ? "1 Shared Public Net" : "2 Split Nets") : st.testIdx === 1 ? (sym ? "Local Solar Grid" : "Central Kill-Switch") : sym ? "A/V Rec Interlock" : "Unrecorded Force";
+    const [lx, ly] = res.project(-3.55, 1.9, 0);
+    const [mx, my] = res.project(0, 2.75, 0);
+    const [rx, ry] = res.project(3.55, 2.15, 0);
+    text(c, "Citizens", lx, Math.max(38, ly), 10, sym ? mint : red);
+    text(c, lockLabel, mx, Math.max(38, my), 10, sym ? gold : red);
+    text(c, "State / Police", rx, Math.max(38, ry), 10, sym ? blue : gold);
+    text(c, sym ? tt.sym : tt.asym, w / 2, h - 12, small ? 8.8 : 10.2, sym ? ink : red, w - 20);
   },
 };
 
@@ -1763,66 +1851,65 @@ const DEMO_EXPANDED = {
       ],
     };
   },
-  render(c, w, h, t, st) {
+  render(c, w, h, t, st, _archive, orbit) {
     paintBackdrop(c, w, h);
     const small = w < 460;
     const d = EXPANDED_DOMAINS[st.domIdx];
     const frac = st.mobilization / 100;
 
-    text(c, `Capacity Conversion · ${d.label}`, w / 2, 20, small ? 11.5 : 13.5, ink, w - 20);
-    text(c, `${d.beforeLbl}  →  ${d.afterLbl}`, w / 2, 40, small ? 9 : 10.5, dim, w - 20);
+    const stage = beginStage3D(c, w, h, camOpts(orbit, { dist: 14.0, target: [0, 1.05, 0] }));
+    stage.floorGrid(10.6, 5.6, 0, "#6ee8bc", 8);
 
-    // Visual funnel: Idle/Wasted Left -> Public Infrastructure Core -> Universal Floor Right
-    const cy = h * 0.48;
-    const lx = w * 0.19;
-    const mx = w * 0.5;
-    const rx = w * 0.81;
-    const bw = small ? 96 : 134;
-
-    strokeBox(c, lx - bw / 2, cy - 38, bw, 76, "#0d2236", gold, 10, 1.5);
-    text(c, "Idle / Unequal", lx, cy - 18, 10, gold);
-    const leftLines =
-      d.id === "work"
-        ? ["10h Overwork", "+ Youth Idle"]
-        : d.id === "movement"
-          ? ["300M Parked", "Vehicles"]
-          : d.id === "food"
-            ? ["Net Food", "Surplus Waste"]
-            : ["Closed Files", "& Net Blackouts"];
-    text(c, leftLines[0], lx, cy + 4, small ? 9 : 10, ink, bw - 10);
-    text(c, leftLines[1], lx, cy + 19, small ? 9 : 10, dim, bw - 10);
-
-    strokeBox(c, mx - bw * 0.48, cy - 38, bw * 0.96, 76, "#10283d", blue, 10, 1.8);
-    text(c, "PUBLIC ENGINE", mx, cy - 16, 9.5, blue, bw * 0.9, "center", "mono");
-    text(c, `${st.mobilization}% Active`, mx, cy + 4, 13, mint, bw * 0.9, "center", "mono");
-    text(c, d.valB, mx, cy + 23, 8.8, dim, bw * 0.9);
-
-    strokeBox(c, rx - bw / 2, cy - 38, bw, 76, "#0d2236", mint, 10, 1.6);
-    text(c, "Universal Floor", rx, cy - 16, 10, mint);
-    text(c, d.id === "work" ? `+${Math.round(frac * 43)}% Work Slots` : d.id === "movement" ? `${Math.round(frac * 300)}M Shared Pool` : d.id === "food" ? `${Math.round(frac * 100)}% Warm Meals` : `${Math.round(frac * 100)}% Open Access`, rx, cy + 8, small ? 9.5 : 10.5, ink, bw - 10, "center", "mono");
-
-    // Streams proportional to mobilization
-    const streams = Math.max(1, Math.round(frac * 5));
-    for (let s = 0; s < streams; s++) {
-      const oy = (s - (streams - 1) / 2) * 11;
-      line(c, [[lx + bw / 2, cy + oy], [mx - bw * 0.48, cy + oy * 0.5]], gold + "aa", 1.8);
-      line(c, [[mx + bw * 0.48, cy + oy * 0.5], [rx - bw / 2, cy + oy]], mint + "cc", 1.8);
-      pulseDot(c, lx + bw / 2, cy + oy, mx - bw * 0.48, cy + oy * 0.5, t * 0.4 + s * 0.17, 2.8, gold);
-      pulseDot(c, mx + bw * 0.48, cy + oy * 0.5, rx - bw / 2, cy + oy, t * 0.4 + s * 0.17 + 0.5, 2.8, mint);
+    // Left: Idle / Wasted Reservoir Columns
+    for (let k = 0; k < 3; k++) {
+      const rh = 1.9 - frac * 0.65 + k * 0.25;
+      stage.box3D(-3.6, rh * 0.5, -0.85 + k * 0.85, 1.1, rh, 0.65, gold);
     }
 
-    // Bottom comparative gauge
-    const by = h - 38;
-    const pad = 28;
-    const span = w - pad * 2;
-    text(c, "Static 1948 Ceiling vs Deliverable 21st-Century Floor", w / 2, by - 6, 9.8, dim);
-    box(c, pad, by + 6, span, 12, "#102438", 5);
-    box(c, pad, by + 6, span * 0.25, 12, red + "aa", 4);
-    box(c, pad + span * 0.25, by + 6, span * 0.75 * frac, 12, mint, 4);
+    // Center: Rotating 3D Public Infrastructure Capacity Turbine
+    stage.cylinder3D(0, 1.05, 0, 1.0, 1.1, 2.0, "#173c57");
+    for (let b = 0; b < 4; b++) {
+      const ang = t * (0.7 + frac * 1.4) + (b * Math.PI) / 2;
+      stage.box3D(0, 1.05, 0, 2.35, 0.28, 0.16, blue, { rotY: ang });
+    }
+    stage.cylinder3D(0, 2.15, 0, 0.65, 0.65, 0.22, mint);
+
+    // Right: Rising Universal Daily-Floor Towers proportional to mobilization
+    for (let k = 0; k < 3; k++) {
+      const fh = Math.max(0.35, 0.55 + frac * (1.85 + k * 0.22));
+      stage.box3D(3.6, fh * 0.5, -0.85 + k * 0.85, 1.15, fh, 0.68, mint);
+    }
+
+    // Energy conduits scaled by deployment
+    const streams = Math.max(1, Math.round(frac * 4));
+    for (let s = 0; s < streams; s++) {
+      const oz = (s - (streams - 1) / 2) * 0.45;
+      stage.tube3D([[-2.95, 1.0, oz], [-1.05, 1.05, oz * 0.4]], 0.05, gold);
+      stage.tube3D([[1.05, 1.05, oz * 0.4], [2.95, 1.0, oz]], 0.05, mint);
+      pulseOrb3D(stage, [-2.95, 1.0, oz], [-1.05, 1.05, oz * 0.4], t * 0.45 + s * 0.2, 0.11, gold);
+      pulseOrb3D(stage, [1.05, 1.05, oz * 0.4], [2.95, 1.0, oz], t * 0.45 + s * 0.2 + 0.5, 0.11, mint);
+    }
+
+    // Front 1948 Ceiling vs Deliverable 21st-Century Floor bar
+    stage.box3D(-3.15, 0.16, 2.35, 2.1, 0.26, 0.38, red);
+    const expW = Math.max(0.25, 6.3 * frac);
+    stage.box3D(-2.1 + expW * 0.5, 0.16, 2.35, expW, 0.28, 0.42, mint);
+
+    const res = stage.flush();
+    text(c, `3D Capacity Engine · ${d.label}`, w / 2, 19, small ? 11 : 13.5, ink, w - 20);
+    const leftTitle = d.id === "work" ? "10h Overwork" : d.id === "movement" ? "300M Parked" : d.id === "food" ? "Surplus Waste" : "Closed Files";
+    const rightTitle = d.id === "work" ? `+${Math.round(frac * 43)}% Slots` : d.id === "movement" ? `${Math.round(frac * 300)}M Pooled` : d.id === "food" ? `${Math.round(frac * 100)}% Cooked` : `${Math.round(frac * 100)}% Open`;
+    const [lx, ly] = res.project(-3.6, 2.55, 0);
+    const [mx, my] = res.project(0, 2.65, 0);
+    const [rx, ry] = res.project(3.6, 2.9, 0);
+    text(c, leftTitle, lx, Math.max(38, ly), small ? 9 : 10.5, gold);
+    text(c, `${st.mobilization}% Active`, mx, Math.max(38, my), small ? 10 : 11.5, blue, 100, "center", "mono");
+    text(c, rightTitle, rx, Math.max(38, ry), small ? 9.5 : 10.5, mint, 100, "center", "mono");
+    text(c, "Coral = 1948 Ceiling  ·  Emerald = Deliverable 21st-Century Rights Floor", w / 2, h - 11, small ? 8.8 : 10, dim, w - 20);
   },
 };
 
-/* ==================== MODEL 13: FOUR-LAYER EPISTEMIC CONSTELLATION (644 BOOKS · 67 COURSES) ==================== */
+/* ==================== MODEL 13: FOUR-LAYER 3D EPISTEMIC CONSTELLATION ==================== */
 
 const LAYER_META = [
   {
@@ -1837,6 +1924,8 @@ const LAYER_META = [
       "impact-of-climate-change-on-food-security-and-its-effect-on-food-growers-from-a-marginalized-background",
     ],
     systems: ["CoRE Stack Village Atlas (116 Catchments · 4.21M Facilities)"],
+    systemAnchor: "#atlas",
+    systemActionLabel: "Open 3D Water Atlas ↑",
   },
   {
     id: "layer-2",
@@ -1847,6 +1936,8 @@ const LAYER_META = [
     authorsSample: "Chomsky (16) · Russell (10) · Sacks (7) · Pinker (6) · Dennett (5)",
     treatises: ["revival-of-indian-education-system"],
     systems: ["Form20Former v2 (7.03 MB)", "india-erolls-unroll (11 Script Models)"],
+    systemAnchor: "#lab-form20",
+    systemActionLabel: "Open Form20Former 3D Lab ↑",
   },
   {
     id: "layer-3",
@@ -1864,6 +1955,8 @@ const LAYER_META = [
       "what-is-to-be-done",
     ],
     systems: ["India Open Delimitation (36 States)", "Public Information Tax Forensics"],
+    systemAnchor: "#lab-delimitation",
+    systemActionLabel: "Open 3D Delimitation Lab ↑",
   },
   {
     id: "layer-4",
@@ -1878,6 +1971,8 @@ const LAYER_META = [
       "on-the-occult-known-as-indian-science",
     ],
     systems: ["3.28M-Record Discourse Audit", "Decision Power Index & Living Rights"],
+    systemAnchor: "#lab-discourse",
+    systemActionLabel: "Open 3D Discourse Lab ↑",
   },
 ];
 
@@ -1887,10 +1982,10 @@ const DEMO_CONSTELLATION = {
   year: "2014–2026",
   pillar: "all",
   title: "From 644 Books & 67 Open Courses to 12 Proposals & 5 Live Systems",
-  eyebrow: "Epistemological Lineage · 438 Authors · 32 Institutions (~10,000 Study Hours)",
+  eyebrow: "3D Epistemological Lineage · 438 Authors · 32 Institutions (~10,000 Study Hours)",
   intro:
-    "Five years of independent study (2014–2019) connected physics, cognitive neuroscience, political economy, and justice directly into twelve policy proposals (2019–2023) and five deployed public tools (2024–2026). Choose a layer to trace its upstream shelves and downstream systems.",
-  defaults: { layerFocus: 0 }, // 0 = All 4, 1..4 = layer-1..layer-4
+    "Five years of independent study (2014–2019) connected physics, cognitive neuroscience, political economy, and justice directly into twelve policy proposals (2019–2023) and five deployed public tools (2024–2026). Click any 3D deck below or drag to orbit.",
+  defaults: { layerFocus: 0 },
   controls() {
     return [
       {
@@ -1914,7 +2009,7 @@ const DEMO_CONSTELLATION = {
       return {
         headline: `${archive?.stats?.total_books || 644} books + ${archive?.stats?.total_courses || 67} open courses → 12 blueprints → 5 live systems`,
         summary:
-          "Physical limits (L1) constrain what minds can inspect (L2), which shapes how institutions distribute power (L3) and whose rights become enforceable (L4). Click any layer above to filter the 644-book and 67-course indexes.",
+          "Physical limits (L1) constrain what minds can inspect (L2), which shapes how institutions distribute power (L3) and whose rights become enforceable (L4). Click any 3D layer deck to inspect its books, courses, essays, and live tools.",
         metrics: [
           { k: "Books Read", v: `${archive?.stats?.total_books || 644} (${archive?.stats?.unique_authors || 438} authors)`, tone: "cyan" },
           { k: "Open Courses", v: `${archive?.stats?.total_courses || 67} (${archive?.stats?.unique_institutions || 32} inst.)`, tone: "gold" },
@@ -1937,58 +2032,83 @@ const DEMO_CONSTELLATION = {
       ],
       layerActionId: lm.id,
       firstTreatiseSlug: lm.treatises[0],
+      systemAnchor: lm.systemAnchor,
+      systemActionLabel: lm.systemActionLabel,
     };
   },
-  render(c, w, h, t, st, archive) {
+  render(c, w, h, t, st, archive, orbit, hitBoxes) {
     paintBackdrop(c, w, h);
     const small = w < 460;
     const bCounts = archive?.stats?.book_layer_counts || { "layer-1": 83, "layer-2": 90, "layer-3": 175, "layer-4": 296 };
     const cCounts = archive?.stats?.course_layer_counts || { "layer-1": 9, "layer-2": 11, "layer-3": 28, "layer-4": 19 };
-    const focus = st.layerFocus; // 0 = all, 1..4 = specific
+    const focus = st.layerFocus;
 
-    text(c, "Study → Blueprints → Verifiable Systems (2014–2026)", w / 2, 18, small ? 11 : 13, ink, w - 20);
-    const colX = [w * 0.17, w * 0.5, w * 0.83];
-    const colHdrs = ["644 Books · 67 Courses", "12 Policy Treatises", "5 Live Public Tools"];
-    colHdrs.forEach((hdr, i) => {
-      text(c, hdr, colX[i], 38, small ? 9 : 10.5, dim, w * 0.31, "center", "mono");
-    });
+    const stage = beginStage3D(c, w, h, camOpts(orbit, { dist: 14.8, target: [0, 1.75, 0], fov: 36 }));
+    stage.floorGrid(10.8, 5.2, -0.05, "#78daff", 8);
 
-    const rowTop = 58;
-    const rowSpan = (h - rowTop - 16) / 4;
-    const bw = Math.min(small ? 96 : 154, w * 0.28);
+    // Vertical spine conduits linking L1 -> L2 -> L3 -> L4
+    for (const sx of [-3.2, 0, 3.2]) {
+      stage.cylinder3D(sx, 1.75, 0, 0.045, 0.045, 3.5, "#5c88ab", { opacity: 0.45 });
+    }
 
+    const deckMeta = [];
     LAYER_META.forEach((lm, i) => {
       const active = focus === 0 || focus === i + 1;
-      const y = rowTop + i * rowSpan + rowSpan * 0.5;
+      const isPicked = focus === i + 1;
+      const y = 0.35 + i * 0.96 + (isPicked ? 0.1 : 0);
       const bc = bCounts[lm.id] || 0;
       const cc = cCounts[lm.id] || 0;
-      const alpha = active ? "" : "38";
-      const lineCol = active ? lm.col + "cc" : "#3a506844";
+      const op = active ? 0.94 : 0.24;
 
-      // Connections col 0 -> col 1 -> col 2
-      line(c, [[colX[0] + bw / 2, y], [colX[1] - bw / 2, y]], lineCol, active ? 2.1 : 1);
-      line(c, [[colX[1] + bw / 2, y], [colX[2] - bw / 2, y]], lineCol, active ? 2.1 : 1);
+      // Deck platform connecting Study -> Treatises -> Live Systems
+      stage.box3D(0, y - 0.16, 0, 9.2, 0.1, 2.15, active ? "#15324b" : "#0e2236", { opacity: active ? 0.72 : 0.24 });
+
+      // Left Wing: Books & Courses Stack (width/height scales with actual count)
+      const bH = 0.24 + (bc / 300) * 0.48;
+      stage.box3D(-3.35, y + bH * 0.5 - 0.08, 0, 2.05, bH, 1.25, lm.col, { opacity: op });
+
+      // Center Core: Policy Treatises crystal block
+      const tH = 0.24 + (lm.treatises.length / 6) * 0.42;
+      stage.box3D(0, y + tH * 0.5 - 0.08, 0, 1.85, tH, 1.1, lm.col, { opacity: op });
+
+      // Right Wing: Deployed Live System Beacon
+      stage.cylinder3D(3.35, y + 0.18, 0, 0.56, 0.65, 0.52, lm.col, { opacity: op });
+      if (active) stage.sphere3D(3.35, y + 0.56, 0, 0.14, gold);
+
+      // Spline bridges Study -> Treatises -> Live Systems
+      stage.tube3D([[-2.25, y + 0.1, 0], [-0.95, y + 0.1, 0]], active ? 0.05 : 0.025, lm.col, { opacity: active ? 0.9 : 0.25 });
+      stage.tube3D([[0.95, y + 0.1, 0], [2.72, y + 0.1, 0]], active ? 0.05 : 0.025, lm.col, { opacity: active ? 0.9 : 0.25 });
       if (active) {
-        pulseDot(c, colX[0] + bw / 2, y, colX[1] - bw / 2, y, t * 0.32 + i * 0.22, 3, ink);
-        pulseDot(c, colX[1] + bw / 2, y, colX[2] - bw / 2, y, t * 0.32 + i * 0.22 + 0.5, 3, lm.col);
+        pulseOrb3D(stage, [-2.25, y + 0.12, 0], [-0.95, y + 0.12, 0], t * 0.36 + i * 0.2, 0.1, ink);
+        pulseOrb3D(stage, [0.95, y + 0.12, 0], [2.72, y + 0.12, 0], t * 0.36 + i * 0.2 + 0.5, 0.1, gold);
       }
 
-      // Column 1: Layer shelf
-      strokeBox(c, colX[0] - bw / 2, y - 22, bw, 44, "#0d2236", lm.col + alpha, 7, active ? 1.6 : 1);
-      text(c, `${lm.code} · ${lm.short}`, colX[0], y - 6, small ? 8.5 : 10, active ? lm.col : dim, bw - 8);
-      text(c, `${bc} books · ${cc} courses`, colX[0], y + 10, small ? 8 : 9, active ? ink : "#6e87a1", bw - 8, "center", "mono");
+      deckMeta.push({ idx: i + 1, lm, y, bc, cc, active });
+    });
 
-      // Column 2: Treatises group
-      const trTitle = i === 0 ? "3D Delivery · Climate" : i === 1 ? "Education Revival" : i === 2 ? "NYAY·Land·Currency·DTA·UID" : "Expanded Rights·Feminism·Sci";
-      strokeBox(c, colX[1] - bw / 2, y - 22, bw, 44, "#0d2236", lm.col + alpha, 7, active ? 1.6 : 1);
-      text(c, `${lm.treatises.length} ${lm.treatises.length === 1 ? "Treatise" : "Treatises"}`, colX[1], y - 6, small ? 8.5 : 10, active ? ink : dim, bw - 8);
-      text(c, trTitle, colX[1], y + 10, small ? 7.8 : 8.8, active ? lm.col : "#6e87a1", bw - 8);
+    const res = stage.flush();
+    text(c, "3D Four-Deck Epistemic Tower · Click Any Layer Deck", w / 2, 18, small ? 10.5 : 13, ink, w - 20);
 
-      // Column 3: Live systems
-      const sysShort = i === 0 ? "CoRE Stack Atlas" : i === 1 ? "Form20Former · Unroll" : i === 2 ? "Open Delimitation · Tax" : "Discourse Audit · DPI";
-      strokeBox(c, colX[2] - bw / 2, y - 22, bw, 44, "#0d2236", lm.col + alpha, 7, active ? 1.6 : 1);
-      text(c, sysShort, colX[2], y - 5, small ? 8.5 : 10, active ? lm.col : dim, bw - 8);
-      text(c, "2024–2026 Live", colX[2], y + 10, small ? 7.8 : 8.8, active ? ink : "#6e87a1", bw - 8, "center", "mono");
+    // Column headers projected above top deck
+    const hdrs = [
+      [-3.35, "644 Books · 67 Courses"],
+      [0, "12 Policy Treatises"],
+      [3.35, "5 Live Public Tools"],
+    ];
+    hdrs.forEach(([hx, lbl]) => {
+      const [px, py] = res.project(hx, 3.85, 0);
+      text(c, lbl, px, Math.max(36, py), small ? 8.5 : 9.8, dim, 128, "center", "mono");
+    });
+
+    const sysShorts = ["CoRE Stack Atlas", "Form20Former · Unroll", "Open Delimitation", "Discourse · DPI"];
+    deckMeta.forEach((d) => {
+      const [lx, ly] = res.project(-3.35, d.y + 0.22, 0.78);
+      const [cx, cy] = res.project(0, d.y + 0.22, 0.72);
+      const [rx, ry] = res.project(3.35, d.y + 0.22, 0.78);
+      if (hitBoxes) hitBoxes.push({ layerIdx: d.idx, x: cx, y: cy, radius: 42 });
+      text(c, `${d.lm.code} · ${d.bc}b / ${d.cc}c`, lx, ly, small ? 8.5 : 9.8, d.active ? d.lm.col : "#60778f", 118, "center", "mono");
+      text(c, `${d.lm.treatises.length} ${d.lm.treatises.length === 1 ? "Essay" : "Essays"}`, cx, cy, small ? 8.5 : 9.8, d.active ? ink : "#60778f", 96);
+      text(c, sysShorts[d.idx - 1], rx, ry, small ? 8.5 : 9.8, d.active ? d.lm.col : "#60778f", 118);
     });
   },
 };
@@ -2019,21 +2139,24 @@ export function hasConceptDemo(slug) {
   return Object.prototype.hasOwnProperty.call(CONCEPT_DEMOS, slug);
 }
 
-/* ==================== REUSABLE WORKBENCH CONTROLLER ==================== */
+/* ==================== REUSABLE 3D WORKBENCH CONTROLLER ==================== */
 
 export function mountConceptWorkbench(containerEl, opts = {}) {
   if (!containerEl) {
-    return { setDemo: () => {}, destroy: () => {}, getActiveId: () => null };
+    return { setDemo: () => {}, setConstellationLayer: () => {}, destroy: () => {}, getActiveId: () => null };
   }
 
   const mode = opts.mode === "reader" ? "reader" : "full";
   const archive = opts.archive || null;
   const onOpenConcept = typeof opts.onOpenConcept === "function" ? opts.onOpenConcept : null;
   const onFilterLibrary = typeof opts.onFilterLibrary === "function" ? opts.onFilterLibrary : null;
+  const onJumpAnchor = typeof opts.onJumpAnchor === "function" ? opts.onJumpAnchor : null;
 
   let activeId = hasConceptDemo(opts.initialId) ? opts.initialId : CONCEPT_DEMO_ORDER[0];
   let collapsed = false;
   const stateByDemo = new Map();
+  const orbit = createOrbitState({ yaw: -0.34, pitch: 0.52, minPitch: 0.22, maxPitch: 1.48 });
+  let lastHitBoxes = [];
 
   function getState(id) {
     if (!stateByDemo.has(id)) {
@@ -2042,7 +2165,6 @@ export function mountConceptWorkbench(containerEl, opts = {}) {
     return stateByDemo.get(id);
   }
 
-  // Build static outer shell inside containerEl
   containerEl.innerHTML = "";
   const root = document.createElement("div");
   root.className = mode === "reader" ? "cdemo-shell cdemo-shell-reader" : "cdemo-shell";
@@ -2056,10 +2178,10 @@ export function mountConceptWorkbench(containerEl, opts = {}) {
     header.className = "cdemo-head";
     header.innerHTML = `
       <div class="cdemo-head-copy">
-        <span class="cdemo-eyebrow">Interactive Demonstrations · 12 Essays + 4-Layer Reading Map</span>
-        <h3 class="cdemo-head-title">Test the numbers and mechanisms directly</h3>
+        <span class="cdemo-eyebrow">Interactive 3D Demonstrations · 12 Essays + 4-Layer Reading Map</span>
+        <h3 class="cdemo-head-title">Test the numbers and mechanisms directly in 3D</h3>
       </div>
-      <div class="cdemo-head-hint">Select any essay or the 644-book knowledge map below</div>
+      <div class="cdemo-head-hint">Drag any 3D stage to orbit · Select an essay or the 644-book tower below</div>
     `;
     pickerEl = document.createElement("div");
     pickerEl.className = "cdemo-picker";
@@ -2085,7 +2207,7 @@ export function mountConceptWorkbench(containerEl, opts = {}) {
     readerBar.className = "cdemo-reader-bar";
     const lbl = document.createElement("span");
     lbl.className = "cdemo-reader-lbl";
-    lbl.textContent = "Interactive Model · Companion to This Essay";
+    lbl.textContent = "Interactive 3D Model · Companion to This Essay";
     toggleBtn = document.createElement("button");
     toggleBtn.type = "button";
     toggleBtn.className = "cdemo-toggle-btn";
@@ -2105,7 +2227,6 @@ export function mountConceptWorkbench(containerEl, opts = {}) {
   bodyEl = document.createElement("div");
   bodyEl.className = "cdemo-grid";
 
-  // Left column: canvas + play/step bar
   const stageCol = document.createElement("div");
   stageCol.className = "cdemo-stage-col";
 
@@ -2124,14 +2245,18 @@ export function mountConceptWorkbench(containerEl, opts = {}) {
   stepBtn.type = "button";
   stepBtn.className = "cdemo-step-btn";
   stepBtn.textContent = "Step +";
+  const viewBtn = document.createElement("button");
+  viewBtn.type = "button";
+  viewBtn.className = "cdemo-view-btn";
+  viewBtn.textContent = "Top View";
+  viewBtn.setAttribute("aria-pressed", "false");
   const noteSpan = document.createElement("span");
   noteSpan.className = "cdemo-bar-note";
-  noteSpan.textContent = "Exact parameters from the essay text";
-  transportBar.append(playBtn, stepBtn, noteSpan);
+  noteSpan.textContent = "Drag to rotate 3D · Exact parameters from the essay";
+  transportBar.append(playBtn, stepBtn, viewBtn, noteSpan);
 
   stageCol.append(stageWrap, transportBar);
 
-  // Right column: metadata, interactive controls, live readout, action links
   const panelCol = document.createElement("div");
   panelCol.className = "cdemo-panel";
 
@@ -2156,7 +2281,6 @@ export function mountConceptWorkbench(containerEl, opts = {}) {
   root.appendChild(bodyEl);
   containerEl.appendChild(root);
 
-  // Canvas & Animation Lifecycle
   const ctx = canvas.getContext ? canvas.getContext("2d") : null;
   const reducedMotion =
     typeof window !== "undefined" &&
@@ -2171,6 +2295,11 @@ export function mountConceptWorkbench(containerEl, opts = {}) {
   let simTime = 1.6;
   let rafId = 0;
   let lastTs = 0;
+
+  function syncViewBtn() {
+    viewBtn.textContent = orbit.overhead ? "3D View" : "Top View";
+    viewBtn.setAttribute("aria-pressed", String(orbit.overhead));
+  }
 
   function resizeCanvas() {
     if (destroyed || !ctx) return;
@@ -2190,8 +2319,9 @@ export function mountConceptWorkbench(containerEl, opts = {}) {
     if (destroyed || !ctx || collapsed) return;
     const model = CONCEPT_DEMOS[activeId];
     const st = getState(activeId);
+    lastHitBoxes = [];
     ctx.save();
-    model.render(ctx, cw, ch, simTime, st, archive);
+    model.render(ctx, cw, ch, simTime, st, archive, orbit, lastHitBoxes);
     ctx.restore();
   }
 
@@ -2223,6 +2353,12 @@ export function mountConceptWorkbench(containerEl, opts = {}) {
     }
   }
 
+  const unsub3d = onPortfolio3DReady(() => paint());
+  const unbindDrag = bindOrbitDrag(canvas, orbit, () => {
+    syncViewBtn();
+    paint();
+  });
+
   playBtn.addEventListener("click", () => {
     playing = !playing;
     syncLoop();
@@ -2231,14 +2367,33 @@ export function mountConceptWorkbench(containerEl, opts = {}) {
     simTime += 0.8;
     paint();
   });
+  viewBtn.addEventListener("click", () => {
+    orbit.overhead = !orbit.overhead;
+    if (!orbit.overhead) orbit.reset();
+    syncViewBtn();
+    paint();
+  });
   canvas.addEventListener("click", (ev) => {
+    if (orbit.moved) return;
     if (activeId === "epistemic-constellation" && canvas.getBoundingClientRect) {
       const rect = canvas.getBoundingClientRect();
       const relY = ev.clientY - rect.top;
-      const rowTop = 58;
-      const rowSpan = (ch - rowTop - 16) / 4;
-      if (relY >= rowTop && relY <= ch - 16) {
-        const picked = Math.min(4, Math.max(1, Math.floor((relY - rowTop) / rowSpan) + 1));
+      let picked = 0;
+      if (lastHitBoxes.length) {
+        let bestDist = Infinity;
+        for (const hb of lastHitBoxes) {
+          const d = Math.abs(relY - hb.y);
+          if (d < bestDist && d <= 48) {
+            bestDist = d;
+            picked = hb.layerIdx;
+          }
+        }
+      }
+      if (!picked && relY >= 40 && relY <= ch - 14) {
+        const band = (ch - 54) / 4;
+        picked = Math.min(4, Math.max(1, 4 - Math.floor((relY - 40) / band)));
+      }
+      if (picked) {
         const st = getState(activeId);
         st.layerFocus = st.layerFocus === picked ? 0 : picked;
         renderControls();
@@ -2312,6 +2467,14 @@ export function mountConceptWorkbench(containerEl, opts = {}) {
           tBtn.addEventListener("click", () => onOpenConcept(info.firstTreatiseSlug));
           actionsRow.appendChild(tBtn);
         }
+        if (info.systemAnchor && onJumpAnchor) {
+          const sBtn = document.createElement("button");
+          sBtn.type = "button";
+          sBtn.className = "cdemo-link-btn";
+          sBtn.textContent = info.systemActionLabel || "Open linked 3D system ↑";
+          sBtn.addEventListener("click", () => onJumpAnchor(info.systemAnchor));
+          actionsRow.appendChild(sBtn);
+        }
       } else if (onOpenConcept) {
         const concept = archive?.concepts?.find((c) => c.slug === activeId);
         const readBtn = document.createElement("button");
@@ -2320,6 +2483,15 @@ export function mountConceptWorkbench(containerEl, opts = {}) {
         readBtn.textContent = concept ? `Read full essay (${concept.read_minutes} min) →` : "Read full essay →";
         readBtn.addEventListener("click", () => onOpenConcept(activeId));
         actionsRow.appendChild(readBtn);
+
+        if (concept && concept.related_anchor && onJumpAnchor) {
+          const jumpBtn = document.createElement("button");
+          jumpBtn.type = "button";
+          jumpBtn.className = "cdemo-link-btn";
+          jumpBtn.textContent = `${concept.related_label || "Open linked 3D lab"} ↑`;
+          jumpBtn.addEventListener("click", () => onJumpAnchor(concept.related_anchor));
+          actionsRow.appendChild(jumpBtn);
+        }
       }
     }
   }
@@ -2395,7 +2567,7 @@ export function mountConceptWorkbench(containerEl, opts = {}) {
     demoEyebrow.textContent = model.eyebrow;
     demoTitle.textContent = model.title;
     demoIntro.textContent = model.intro;
-    canvas.setAttribute("aria-label", `Interactive diagram: ${model.title}`);
+    canvas.setAttribute("aria-label", `Interactive 3D diagram: ${model.title}`);
 
     if (pickerEl) {
       pickerEl.querySelectorAll(".cdemo-pick-btn").forEach((btn) => {
@@ -2411,12 +2583,23 @@ export function mountConceptWorkbench(containerEl, opts = {}) {
     return true;
   }
 
+  function setConstellationLayer(layerIdx) {
+    const clamped = Math.max(0, Math.min(4, Number(layerIdx) || 0));
+    const st = getState("epistemic-constellation");
+    st.layerFocus = clamped;
+    orbit.overhead = false;
+    syncViewBtn();
+    return setDemo("epistemic-constellation");
+  }
+
   function destroy() {
     destroyed = true;
     if (rafId) {
       cancelAnimationFrame(rafId);
       rafId = 0;
     }
+    unsub3d();
+    unbindDrag();
     if (io) io.disconnect();
     if (ro) ro.disconnect();
     if (typeof document !== "undefined") {
@@ -2431,6 +2614,7 @@ export function mountConceptWorkbench(containerEl, opts = {}) {
 
   return {
     setDemo,
+    setConstellationLayer,
     destroy,
     getActiveId: () => activeId,
   };

@@ -1,3 +1,4 @@
+import { beginStage3D, bindOrbitDrag, createOrbitState, onPortfolio3DReady } from "../portfolio-3d.js";
 import { smooth } from "../stage-engine.js";
 import { story, chapter, text, box, dot, line, fmt, ink, dim, mint, blue, gold, purple } from "./story.js";
 const SAMPLE_EXCERPTS = [
@@ -92,6 +93,9 @@ export function createDiscourseTheatre(benchmarks) {
   let sample = 0,
     draft = SAMPLE_EXCERPTS[0].text;
   let score = scoreWithDistilledModel(draft, disc.model);
+  const orbit = createOrbitState({ yaw: -0.34, pitch: 0.5, minPitch: 0.24, maxPitch: 1.35 });
+  let unsub3d = null;
+  let unbindDrag = null;
   const proportion = (r) => (100 * r.both) / r.docs;
   function figures() {
     const key = "pop_" + years[year],
@@ -138,52 +142,47 @@ export function createDiscourseTheatre(benchmarks) {
       },
       (c, { w, h, p, small, t }) => {
         const a = disc.archives[source];
-        text(c, a.name, w / 2, 28, small ? 14 : 17, ink, w - 32);
-        text(c, fmt(a.scanned) + " searched", w / 2, h * 0.18, small ? 19 : 25, dim);
         const groups = [
           ["Seats only", a.delim, blue],
           ["Both", a.both, gold],
           ["Language only", a.lang, purple],
         ];
-        groups.forEach(([name, count, col], i) => {
-          const x = ((i + 0.5) * w) / 3,
-            y = h * 0.5;
-          const width = Math.min(105, w * 0.21);
-          for (let j = 0; j < 8; j++) {
-            const q = smooth(t * 2.9 - j * 0.14);
-            const ax = w / 2 + (x - w / 2) * q,
-              ay = h * 0.29 + (y - h * 0.29) * q - j * 2.2;
-            box(c, ax - width / 2, ay - width * 0.31, width, width * 0.7, "#0d1f36", 4);
-            box(c, ax - width / 2, ay - width * 0.31, width, width * 0.7, col + (count ? "cb" : "33"), 4);
-            for (let k = 0; k < 3; k++)
-              box(
-                c,
-                ax - width * 0.36,
-                ay + (k - 1) * width * 0.14,
-                width * (k === 2 ? 0.45 : 0.72),
-                2,
-                "#0b193589",
-                1,
-              );
-          }
-          text(c, fmt(count), x, h * 0.68, small ? 22 : 30, col);
-          text(c, name, x, h * 0.77, small ? 11 : 14, ink, w / 3 - 8);
+        const maxCount = Math.max(1, ...groups.map((g) => g[1]));
+        const stage = beginStage3D(c, w, h, {
+          yaw: orbit.yaw,
+          pitch: orbit.pitch,
+          dist: 12.2,
+          target: [0, 0.85, 0],
+          fov: 35,
         });
-        line(
-          c,
-          [
-            [20, h * 0.86],
-            [w - 20, h * 0.86],
-          ],
-          "#ffffff30",
-          1,
-        );
+        stage.floorGrid(9.2, 5.2, 0, "#9d8cff", 8);
+        const coords = [];
+        groups.forEach(([name, count, col], i) => {
+          const x = (i - 1) * 2.65;
+          const normH = count > 0 ? Math.max(0.28, (Math.log10(count + 1) / Math.log10(maxCount + 1)) * 2.65) : 0.08;
+          const ht = normH * Math.max(0.15, p);
+          const slabs = Math.max(1, Math.min(7, Math.ceil(ht / 0.36)));
+          for (let s = 0; s < slabs; s++) {
+            const sy = (s + 0.5) * (ht / slabs);
+            stage.box3D(x, sy, 0, 1.48, Math.max(0.06, ht / slabs - 0.04), 1.05, col, { opacity: count ? 0.94 : 0.25 });
+          }
+          coords.push({ x, ht, name, count, col });
+        });
+        const res = stage.flush();
+        text(c, a.name, w / 2, 24, small ? 13.5 : 16.5, ink, w - 32);
+        text(c, fmt(a.scanned) + " searched", w / 2, 47, small ? 15 : 19, dim);
+        coords.forEach(({ x, ht, name, count, col }) => {
+          const [tx, ty] = res.project(x, ht + 0.32, 0);
+          const [bx, by] = res.project(x, 0, 1.0);
+          text(c, fmt(count), tx, Math.max(66, ty), small ? 17 : 22, col, 110, "center", "mono");
+          text(c, name, bx, Math.min(h - 40, by), small ? 11 : 13, ink, 110);
+        });
         text(
           c,
           fmt(a.docs) + " relevant  ·  " + proportion(a).toFixed(2) + "% cover both",
           w / 2,
-          h * 0.93,
-          small ? 12 : 15,
+          h - 16,
+          small ? 12 : 14.5,
           mint,
           w - 20,
         );
@@ -291,44 +290,49 @@ export function createDiscourseTheatre(benchmarks) {
       },
       (c, { w, h, p, small }) => {
         const { rows, mean } = figures();
-        text(c, years[year] + "    /    Residents per MP", w / 2, 28, small ? 15 : 18, ink);
-        const unit = Math.max(...rows.map((r) => r.ratio), mean) / 100;
-        rows.forEach(({ ratio, name, seats }, i) => {
-          const pad = small ? 19 : 40,
-            y = h * (i ? 0.56 : 0.2),
-            span = w - 2 * pad,
-            col = i ? mint : gold;
-          text(c, name, pad, y, small ? 13 : 17, ink, span * 0.56, "left");
-          text(c, fmt(Math.round(ratio)), w - pad, y, small ? 17 : 23, col, span * 0.43, "right");
-          const dx = span / 25,
-            dy = h * 0.045;
-          for (let j = 0; j < 100; j++) {
-            const x = pad + dx * ((j % 25) + 0.5),
-              cy = y + h * 0.08 + Math.floor(j / 25) * dy;
-            const shade = j < Math.round((ratio / unit) * p) ? col : "#394b64";
-            const r = Math.min(dx, dy) * 0.19;
-            dot(c, x, cy - r * 1.4, r, shade);
-            box(c, x - r * 1.35, cy, r * 2.7, r * 2.4, shade, r * 0.75);
-          }
-          text(
-            c,
-            mode === 2 ? "Equal population per seat" : seats + " seats allocated",
-            pad,
-            y + h * 0.28,
-            small ? 11 : 13,
-            dim,
-            span,
-            "left",
-          );
+        const maxVal = Math.max(...rows.map((r) => r.ratio), mean);
+        const stage = beginStage3D(c, w, h, {
+          yaw: orbit.yaw,
+          pitch: orbit.pitch,
+          dist: 12.2,
+          target: [0, 1.0, 0],
+          fov: 35,
         });
+        stage.floorGrid(8.6, 5.2, 0, "#78daff", 7);
+
+        // National parity reference plane
+        const meanH = (mean / maxVal) * 2.8;
+        stage.sheet3D(0, meanH, 0, 7.6, 3.6, ink, { opacity: 0.12 });
+        stage.line3D([[-3.8, meanH, 1.8], [3.8, meanH, 1.8]], ink + "aa", 1.6, [5, 5]);
+
+        const towerMeta = [];
+        rows.forEach(({ ratio, name, seats }, i) => {
+          const x = i === 0 ? -2.0 : 2.0;
+          const col = i ? mint : gold;
+          const ht = Math.max(0.25, (ratio / maxVal) * 2.8 * Math.max(0.15, p));
+          stage.box3D(x, ht * 0.5, 0, 1.85, ht, 1.65, col);
+          towerMeta.push({ x, ht, ratio, name, seats, col });
+        });
+        const res = stage.flush();
+
+        text(c, years[year] + "    /    Residents per MP (3D Parity Towers)", w / 2, 24, small ? 13 : 16, ink, w - 20);
+        towerMeta.forEach(({ x, ht, ratio, name, seats, col }) => {
+          const [tx, ty] = res.project(x, ht + 0.3, 0);
+          const [bx, by] = res.project(x, 0, 1.25);
+          text(c, fmt(Math.round(ratio)), tx, Math.max(48, ty), small ? 15 : 20, col, 140, "center", "mono");
+          text(c, name, bx, Math.min(h - 46, by), small ? 12.5 : 15, ink);
+          text(c, mode === 2 ? "Equal share" : seats + " seats", bx, Math.min(h - 29, by + 16), 11, dim);
+        });
+        const [mx, my] = res.project(0, meanH + 0.15, 1.8);
+        text(c, "National mean · " + fmt(Math.round(mean)), mx, Math.max(58, Math.min(h - 62, my)), 10.5, ink);
         text(
           c,
-          "One figure ≈ " + fmt(Math.round(unit)) + " residents",
+          rows[0].name + " = " + (rows[0].ratio / rows[1].ratio).toFixed(2) + "× residents per MP vs Kerala",
           w / 2,
-          h * 0.93,
-          small ? 12 : 14,
-          dim,
-          w - 24,
+          h - 14,
+          small ? 11.5 : 13.5,
+          gold,
+          w - 20,
         );
       },
     ),
@@ -431,7 +435,22 @@ export function createDiscourseTheatre(benchmarks) {
     title: "India Delimitation Discourse Audit",
     subtitle: "Seats, language and the questions representatives ask",
     chapters,
+    mount(api) {
+      unsub3d = onPortfolio3DReady(() => api.redraw());
+      unbindDrag = bindOrbitDrag(api.wrap, orbit, () => api.redraw());
+    },
+    unmount() {
+      if (unsub3d) {
+        unsub3d();
+        unsub3d = null;
+      }
+      if (unbindDrag) {
+        unbindDrag();
+        unbindDrag = null;
+      }
+    },
     links: [
+      { label: "Expanded Rights 3D ↓", url: "#demo-expanded-rights-of-people" },
       { label: "Code ↗", url: "https://github.com/amitportal/india-delimitation-discourse-audit" },
       { label: "Classifier ↗", url: "https://huggingface.co/amitportal/india-delimitation-discourse-classifier" },
       {

@@ -85,6 +85,9 @@ export const SOCIAL_ARCHITECTURE_CARDS = [
     title: "Expanded Right to Movement (eRTM)",
     body: "The proposal starts with a rider-run cooperative fleet and adds lightweight Faraday cable pods for parcels. Try changing the load. How much of the moving mass is the parcel itself?",
     metric: "A 2 kg load is 1.16% of the mass with a 170 kg motorcycle and 91.5% with a 185 g pod.",
+    demoSlug: "reimagining-instant-delivery-economy-and-infrastructure-futuristic-ideas",
+    treatiseSlug: "reimagining-instant-delivery-economy-and-infrastructure-futuristic-ideas",
+    treatiseLabel: "2023 Delivery Blueprint",
   },
   {
     animId: "erti",
@@ -92,6 +95,9 @@ export const SOCIAL_ARCHITECTURE_CARDS = [
     title: "Expanded Right to Information (eRTI)",
     body: "In the proposed People’s Mesh, neighbours relay messages when a direct connection breaks. Cut one link and watch the message find another route.",
     metric: "The proposal combines shared connectivity, public records, a reciprocal data commons and community dividends.",
+    demoSlug: "open-source-digital-platforms-ecosystem",
+    treatiseSlug: "open-source-digital-platforms-ecosystem",
+    treatiseLabel: "2019 Digital Platforms Essay",
   },
   {
     animId: "ertf",
@@ -99,6 +105,9 @@ export const SOCIAL_ARCHITECTURE_CARDS = [
     title: "Expanded Right to Food (eRTF)",
     body: "Imagine neighbourhood kitchens supplied by local farms, with meals delivered by cable pods. Choose how many homes they serve and see how many portions the kitchen needs to prepare.",
     metric: "The example assumes four portions per home. Actual needs vary by household.",
+    demoSlug: "impact-of-climate-change-on-food-security-and-its-effect-on-food-growers-from-a-marginalized-background",
+    treatiseSlug: "expanded-rights-of-people",
+    treatiseLabel: "2022 Expanded Rights Essay",
   },
   {
     animId: "ertv",
@@ -106,6 +115,9 @@ export const SOCIAL_ARCHITECTURE_CARDS = [
     title: "Expanded Right to Vote (eRTV)",
     body: "With quadratic voting, giving one issue three votes costs nine credits. Try spending a budget of 25 credits. How much would you keep for other issues?",
     metric: "The broader proposal pairs participatory budgeting with Sangam, a community approach to verifying personhood.",
+    demoSlug: "aadhaar-uidai",
+    treatiseSlug: "what-is-to-be-done",
+    treatiseLabel: "2020 Civic Contract Essay",
   },
   {
     animId: "mechanism",
@@ -113,6 +125,9 @@ export const SOCIAL_ARCHITECTURE_CARDS = [
     title: "Self-Assessed Mechanism Design",
     body: "In the proposed NYAY and land redistribution schemes, owners declare a value for their land. A lower value reduces the tax and also lowers the proposed buyout price. Change the declaration to see both effects.",
     metric: "Illustrative proposal · 0.5% on cultivated land, 4% on vacant land and a buyout at twice the declared value.",
+    demoSlug: "land-re-acquisition-and-re-distribution",
+    treatiseSlug: "reconceptualised-nyay",
+    treatiseLabel: "2019 Land & NYAY Essays",
   },
   {
     animId: "feminist-dpi",
@@ -120,6 +135,9 @@ export const SOCIAL_ARCHITECTURE_CARDS = [
     title: "Structural Feminist Platform & DPI",
     body: "From Pinjra Tod’s call for curfew-free housing to women shaping Panchayat decisions, whose proposals get adopted? Try changing the outcome of ten proposals.",
     metric: "In the proposed Decision Power Index, the weight of a position is multiplied by its decision transmission ratio.",
+    demoSlug: "ladki-hoon-lad-sakti-hoon",
+    treatiseSlug: "ladki-hoon-lad-sakti-hoon",
+    treatiseLabel: "2021 Ladki Hoon Proposals",
   },
 ];
 

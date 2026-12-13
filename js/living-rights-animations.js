@@ -1,8 +1,10 @@
+import { beginStage3D, bindOrbitDrag, createOrbitState, onPortfolio3DReady } from "./portfolio-3d.js";
 import { lerp } from "./stage-engine.js";
-import { text, box, line, dot, ink, dim, blue, gold, mint, purple, red, fmt } from "./theatres/story.js";
+import { blue, box, dim, dot, fmt, gold, ink, line, mint, purple, red, text } from "./theatres/story.js";
 
 const tau = Math.PI * 2;
-const orbit = (x, y, r, a) => [x + r * Math.cos(a), y + r * Math.sin(a)];
+const orbitPt = (r, a) => [r * Math.cos(a), r * Math.sin(a)];
+
 function scene(c, w, h) {
   const gradient = c.createRadialGradient(w * 0.5, h * 0.4, 0, w * 0.5, h * 0.5, w * 0.72);
   gradient.addColorStop(0, "#18384b");
@@ -11,333 +13,367 @@ function scene(c, w, h) {
   c.fillRect(0, 0, w, h);
   for (let x = 9; x < w; x += 18) for (let y = 9; y < h; y += 18) dot(c, x, y, 0.8, "#b3e2ff20");
 }
-function polygon(c, pts, fill) {
-  c.beginPath();
-  pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
-  c.closePath();
-  c.fillStyle = fill;
-  c.fill();
-}
 
-// The four plates carry terrain, a network, a town and a circle of people.
-function hero(c, w, h, t) {
+// Four true 3D plates carry terrain, a neural network, a civic town, and a circle of people.
+function hero(c, w, h, t, cam) {
   const labels = [
     ["Physics", "What limits us?"],
     ["Mind", "What can we grasp?"],
     ["Power", "Who decides?"],
     ["Justice", "Who benefits?"],
   ];
-  const colors = [blue, purple, gold, mint],
-    r = Math.min(w * 0.27, h * 0.36),
-    cx = w * 0.322;
-  const a = Math.PI * 0.23 + 0.14 * Math.sin(t * 0.4);
-  const project = (x, y, cy, z = 0) => [
-    cx + r * (x * Math.cos(a) - y * Math.sin(a)),
-    cy + r * 0.29 * (y * Math.cos(a) + x * Math.sin(a)) - z,
-  ];
+  const colors = [blue, purple, gold, mint];
+  const yaw = (cam ? cam.yaw : -0.45) + 0.14 * Math.sin(t * 0.35);
+  const pitch = cam ? cam.pitch : 0.38;
+  const stage = beginStage3D(c, w, h, {
+    yaw,
+    pitch,
+    dist: 13.8,
+    target: [1.35, 0.15, 0],
+    fov: 34,
+  });
+
+  const layerYs = [-2.35, -0.75, 0.85, 2.45];
+  const plateW = 3.1;
+
   for (let i = 0; i < 4; i++) {
-    const cy = h * (0.84 - i * 0.216),
-      col = colors[i];
-    const at = (x, y, z) => project(x, y, cy, z);
-    const ring = [
-      [-0.68, -0.68],
-      [0.68, -0.68],
-      [0.68, 0.68],
-      [-0.68, 0.68],
-      [-0.68, -0.68],
-    ].map(([x, y]) => at(x, y));
-    polygon(
-      c,
-      ring.map(([x, y]) => [x, y + 6]),
-      col + "70",
-    );
-    polygon(c, ring, "#0b2539");
-    polygon(c, ring, col + "26");
-    line(c, ring, col, 1.3);
+    const py = layerYs[i];
+    const col = colors[i];
+    // Base translucent deck slab + glowing rim edge
+    stage.box3D(-0.85, py - 0.1, 0, plateW, 0.14, plateW, "#0b2438", { opacity: 0.94 });
+    stage.sheet3D(-0.85, py - 0.01, 0, plateW - 0.06, plateW - 0.06, col, { opacity: 0.24 });
+
     if (i === 0) {
-      for (let k = 0; k <= 16; k++) {
-        const u = k * 0.08 - 0.64;
-        const path = Array.from({ length: 25 }, (_, j) => {
-          const v = j * 0.052 - 0.62;
-          const z = r * 0.25 * Math.exp(-6 * (u * u + v * v)) * (1 + 0.45 * Math.sin(v * 6 + t));
-          return at(u, v, z);
-        });
-        line(c, path, col + "be", 1);
+      // Layer 1: 3D terrain relief ridge & river channel on Plate 0
+      for (let gx = -2; gx <= 2; gx++) {
+        for (let gz = -2; gz <= 2; gz++) {
+          const dist2 = gx * gx + gz * gz;
+          const elev = 0.08 + 0.62 * Math.exp(-0.34 * dist2) * (1 + 0.18 * Math.sin(gz * 1.4 + t));
+          const isRiver = gx === 0;
+          stage.box3D(-0.85 + gx * 0.5, py + elev * 0.5, gz * 0.5, 0.44, elev, 0.44, isRiver ? "#22a7d0" : col, {
+            opacity: isRiver ? 0.95 : 0.84,
+          });
+        }
       }
     } else if (i === 1) {
-      const nodes = Array.from({ length: 9 }, (_, k) => at(...orbit(0, 0, 0.53, (tau * k) / 9 + t * 0.08), 4));
+      // Layer 2: 3D neural & computational lattice
+      const nodes = Array.from({ length: 8 }, (_, k) => {
+        const [nx, nz] = orbitPt(1.05, (tau * k) / 8 + t * 0.14);
+        const ny = py + 0.34 + 0.14 * Math.sin(t * 2 + k);
+        return [-0.85 + nx, ny, nz];
+      });
       nodes.forEach((p, k) => {
-        line(c, [p, nodes[(k + 3) % 9]], col + "91", 1.2);
-        dot(c, ...p, 3 + Math.sin(t * 2 + k), col);
+        const target = nodes[(k + 3) % nodes.length];
+        stage.line3D([p, target], col + "99", 1.3);
+        stage.sphere3D(p[0], p[1], p[2], 0.13, k % 2 ? col : ink);
       });
     } else if (i === 2) {
-      for (let y = -1; y <= 1; y++)
-        for (let x = -1; x <= 1; x++) {
-          const height = r * (0.14 + 0.08 * Math.sin(t * 0.8 + x * 2 + y));
-          const top = [
-            [0, 0],
-            [0.19, 0],
-            [0.19, 0.19],
-            [0, 0.19],
-          ].map(([u, v]) => at(x * 0.37 + u - 0.09, y * 0.37 + v - 0.09, height));
-          const base = top.map(([x, y]) => [x, y + height]);
-          polygon(c, [top[1], top[2], base[2], base[1]], "#cf8835");
-          polygon(c, [top[2], top[3], base[3], base[2]], "#98642e");
-          polygon(c, top, col);
+      // Layer 3: 3D extruded town & constituency governance blocks
+      for (let bx = -1; bx <= 1; bx++) {
+        for (let bz = -1; bz <= 1; bz++) {
+          const bh = 0.32 + 0.36 * (0.5 + 0.5 * Math.sin(t * 0.9 + bx * 1.7 + bz));
+          stage.box3D(-0.85 + bx * 0.78, py + bh * 0.5, bz * 0.78, 0.52, bh, 0.52, col);
         }
+      }
     } else {
-      for (let k = 0; k < 12; k++) {
-        const [x, y] = at(...orbit(0, 0, 0.52, (k * tau) / 12 + t * 0.09));
-        box(c, x - 3, y - 8, 6, 9, col, 3);
-        dot(c, x, y - 12, 3, col);
+      // Layer 4: 3D democratic circle & rising justice ring
+      stage.cylinder3D(-0.85, py + 0.08, 0, 1.18, 1.18, 0.06, col, { opacity: 0.45 });
+      for (let k = 0; k < 10; k++) {
+        const [fx, fz] = orbitPt(0.95, (tau * k) / 10 + t * 0.12);
+        stage.cylinder3D(-0.85 + fx, py + 0.28, fz, 0.08, 0.11, 0.36, col);
+        stage.sphere3D(-0.85 + fx, py + 0.54, fz, 0.09, ink);
       }
     }
-    if (i !== 3) {
-      const pos = (t * 0.32 + i / 3) % 1;
-      for (const x of [-0.38, 0.38]) {
-        const pt = at(x, -x * 0.5);
-        line(c, [pt, [pt[0], pt[1] - h * 0.216]], col + "74", 1, [2, 4]);
-        dot(c, pt[0], pt[1] - h * 0.216 * pos, 2.8, ink);
+
+    // Vertical signal conduits connecting layer i -> layer i+1
+    if (i < 3) {
+      const nextY = layerYs[i + 1];
+      const u = (t * 0.35 + i * 0.31) % 1;
+      for (const ox of [-1.85, 0.15]) {
+        stage.line3D([[ox, py + 0.05, 0.75], [ox, nextY - 0.12, 0.75]], col + "66", 1.2, [3, 4]);
+        stage.sphere3D(ox, lerp(py + 0.08, nextY - 0.14, u), 0.75, 0.085, ink);
       }
     }
-    const x = w * 0.635;
-    text(c, labels[i][0], x, cy - 6, w < 400 ? 17 : 22, col, w * 0.35, "left", "serif");
-    text(c, labels[i][1], x, cy + 13, w < 400 ? 11 : 13, ink, w * 0.343, "left");
   }
+
+  const res = stage.flush();
+  const labelBands = [];
+  for (let i = 0; i < 4; i++) {
+    const [, sy] = res.project(1.0, layerYs[i] + 0.12, 0);
+    const x = w * 0.61;
+    const clampedY = Math.max(26, Math.min(h - 24, sy));
+    text(c, labels[i][0], x, clampedY - 7, w < 400 ? 16 : 21, colors[i], w * 0.37, "left", "serif");
+    text(c, labels[i][1], x, clampedY + 12, w < 400 ? 10.5 : 12.5, ink, w * 0.36, "left");
+    labelBands.push({ idx: i, y: clampedY });
+  }
+  return labelBands;
 }
 
-function preamble(c, w, h, t, capacity) {
-  const cx = w / 2,
-    cy = h * 0.52,
-    base = h * 0.13;
-  const radius = base + (capacity + 1) * h * 0.068;
-  for (let i = 0; i < 3; i++) {
-    const a = t * 0.22 + (tau * i) / 3;
-    const spot = orbit(cx, cy, radius, a);
-    line(c, [[cx, cy], spot], [blue, gold, purple][i] + "90", 2);
-    dot(c, ...spot, 5, [blue, gold, purple][i]);
+function preamble(c, w, h, t, capacity, cam) {
+  const stage = beginStage3D(c, w, h, {
+    yaw: (cam?.yaw ?? -0.3) + t * 0.16,
+    pitch: cam?.pitch ?? 0.58,
+    dist: 11.4,
+    target: [0, 0.25, 0],
+    fov: 36,
+  });
+  stage.floorGrid(7.8, 7.8, -0.05, "#6fbce8", 6);
+  // 1948 static inner floor
+  stage.cylinder3D(0, 0.22, 0, 1.05, 1.05, 0.44, red, { opacity: 0.85 });
+  // Expanding capability terraces
+  const rings = [
+    [1.75, 0.32, blue],
+    [2.5, 0.46, gold],
+    [3.25, 0.62, mint],
+  ];
+  for (let i = 0; i <= capacity; i++) {
+    const [r, ht, col] = rings[i];
+    stage.cylinder3D(0, ht * 0.5, 0, r, r, ht, col, { opacity: i === capacity ? 0.52 : 0.26 });
+    const [ox, oz] = orbitPt(r, t * 0.5 + (i * tau) / 3);
+    stage.sphere3D(ox, ht + 0.18, oz, 0.16, col);
   }
-  for (const [r, col, width] of [
-    [base, red, 1],
-    [radius, mint, 2.5],
-  ]) {
-    c.beginPath();
-    c.arc(cx, cy, r, 0, tau);
-    c.strokeStyle = col;
-    c.lineWidth = width;
-    c.stroke();
-  }
-  for (let i = 0; i < 12; i++) dot(c, ...orbit(cx, cy, radius + 6, (i * tau) / 12 - t * 0.12), 2, mint);
-  text(c, "1948", cx, cy, 15, ink);
-  text(c, "A growing floor of rights", cx, 18, 15, mint, w - 22);
+  const res = stage.flush();
+  const [cx, cy] = res.project(0, 0.58, 0);
+  text(c, "1948", cx, cy, 13, ink);
+  text(c, "A growing floor of rights", w / 2, 17, 14, mint, w - 20);
   text(
     c,
     ["Knowledge", "Knowledge + technology", "Knowledge + technology + organisation"][capacity],
-    cx,
-    h - 16,
-    12,
+    w / 2,
+    h - 15,
+    11.5,
     dim,
-    w - 24,
+    w - 20,
   );
 }
-function movement(c, w, h, t, index) {
+
+function movement(c, w, h, t, index, cam) {
   const load = [1, 2, 5][index];
-  const x = w * (0.13 + 0.74 * (0.5 - 0.5 * Math.cos(t * 0.85)));
-  const y = h * 0.32;
-  line(
-    c,
-    [
-      [w * 0.09, y],
-      [w * 0.91, y],
-    ],
-    dim,
-    3,
-  );
-  for (const f of [0.1, 0.5, 0.9]) dot(c, w * f, y, 4, blue);
-  box(c, x - 19, y - 18, 38, 16, blue, 4);
-  for (const d of [-12, 10]) dot(c, x + d, y - 2, 4, "#142130");
-  for (let j = -1; j <= 1; j++) box(c, x + j * 10 - 3, y - 15, 7, 6, "#0c3144", 1);
-  const y2 = h * 0.69;
-  const track = (u) => [w * (0.09 + 0.82 * u), y2 - 12 + 36 * u * (1 - u)];
-  line(
-    c,
-    Array.from({ length: 41 }, (_, i) => track(i / 40)),
-    mint,
-    2,
-  );
-  for (const u of [0, 1]) line(c, [track(u), [track(u)[0], y2 + 19]], dim, 3);
-  for (let k = 0; k < 3; k++) {
-    const [px, py] = track((t * 0.15 + k / 3) % 1);
-    line(
-      c,
-      [
-        [px, py],
-        [px, py + 7],
-      ],
-      mint,
-      2,
-    );
-    box(c, px - 7, py + 5, 14, 10, gold, 3);
+  const stage = beginStage3D(c, w, h, {
+    yaw: cam?.yaw ?? -0.32,
+    pitch: cam?.pitch ?? 0.44,
+    dist: 11.8,
+    target: [0, 0.65, 0],
+    fov: 36,
+  });
+  stage.floorGrid(9.2, 5.2, 0, "#5ea8cf", 8);
+  // Street roadway & cooperative shuttle
+  stage.box3D(0, 0.04, 1.25, 8.6, 0.08, 1.25, "#193048");
+  const bx = lerp(-3.2, 3.2, 0.5 - 0.5 * Math.cos(t * 0.85));
+  stage.box3D(bx, 0.42, 1.25, 1.45, 0.62, 0.68, blue);
+  stage.box3D(bx, 0.78, 1.25, 1.38, 0.12, 0.64, ink);
+  // Overhead pylons + taut solar cable + hanging 3D pods
+  for (const px of [-3.8, 0, 3.8]) {
+    stage.cylinder3D(px, 1.25, -0.95, 0.08, 0.11, 2.5, dim);
   }
-  text(c, "Shared shuttle", w / 2, 16, 12, blue);
-  text(c, "Cable delivery", w / 2, h * 0.48, 12, mint);
+  const cablePts = Array.from({ length: 21 }, (_, i) => {
+    const u = i / 20;
+    return [lerp(-3.8, 3.8, u), 2.42 - 0.34 * Math.sin(u * Math.PI), -0.95];
+  });
+  stage.tube3D(cablePts, 0.045, mint);
+  for (let k = 0; k < 3; k++) {
+    const u = (t * 0.18 + k / 3) % 1;
+    const px = lerp(-3.6, 3.6, u);
+    const py = 2.42 - 0.34 * Math.sin(u * Math.PI);
+    stage.line3D([[px, py, -0.95], [px, py - 0.52, -0.95]], ink, 1.5);
+    const sz = 0.28 + index * 0.07;
+    stage.box3D(px, py - 0.66, -0.95, sz * 1.25, sz, sz, gold);
+  }
+  stage.flush();
+  text(c, "Shared shuttle + overhead cable pods", w / 2, 15, 11.5, mint, w - 18);
   text(
     c,
     "Payload share  ·  " + ((100 * load) / (load + 0.185)).toFixed(1) + "% by pod",
     w / 2,
     h - 13,
-    12,
+    11.5,
     ink,
     w - 16,
   );
 }
-function information(c, w, h, t, blocked) {
+
+function information(c, w, h, t, blocked, cam) {
+  const stage = beginStage3D(c, w, h, {
+    yaw: (cam?.yaw ?? -0.25) + 0.12 * Math.sin(t * 0.4),
+    pitch: cam?.pitch ?? 0.62,
+    dist: 11.2,
+    target: [0, 0.3, 0],
+    fov: 36,
+  });
+  stage.floorGrid(8.6, 6.2, 0, "#5ea8cf", 7);
   const pts = [
-    [0.09, 0.5],
-    [0.34, 0.26],
-    [0.64, 0.26],
-    [0.9, 0.5],
-    [0.65, 0.73],
-    [0.36, 0.73],
-  ].map(([x, y]) => [w * x, h * y]);
-  line(c, [...pts, pts[0]], mint + "ab", 2);
-  line(c, [pts[0], pts[3]], blocked ? red + "90" : blue, 2, blocked ? [4, 5] : []);
-  pts.forEach(([x, y], i) => {
-    dot(c, x, y, 7, "#0a1f35");
-    dot(c, x, y, 5, i === 0 || i === 3 ? gold : mint);
+    [-3.1, 0],
+    [-1.2, -1.7],
+    [1.2, -1.7],
+    [3.1, 0],
+    [1.2, 1.7],
+    [-1.2, 1.7],
+  ];
+  // Outer mesh ring
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i];
+    const b = pts[(i + 1) % pts.length];
+    stage.tube3D([[a[0], 0.82, a[1]], [b[0], 0.82, b[1]]], 0.035, mint, { opacity: 0.78 });
+  }
+  // Direct link (cut when blocked)
+  if (!blocked) {
+    stage.tube3D([[pts[0][0], 0.82, pts[0][1]], [pts[3][0], 0.82, pts[3][1]]], 0.045, blue);
+  } else {
+    stage.line3D([[pts[0][0], 0.82, pts[0][1]], [pts[3][0], 0.82, pts[3][1]]], red + "aa", 2, [5, 5]);
+  }
+  // 3D Relay towers
+  pts.forEach(([x, z], i) => {
+    const endNode = i === 0 || i === 3;
+    stage.cylinder3D(x, 0.42, z, 0.09, 0.16, 0.84, endNode ? gold : mint);
+    stage.sphere3D(x, 0.92, z, endNode ? 0.18 : 0.14, endNode ? gold : mint);
   });
   const route = blocked ? [0, 5, 4, 3] : [0, 3];
   for (let i = 0; i < 3; i++) {
-    const u = ((t * 0.25 + i / 3) % 1) * (route.length - 1),
-      k = Math.floor(u);
-    const p = pts[route[k]].map((x, j) => lerp(x, pts[route[k + 1]][j], u - k));
-    dot(c, ...p, 4, gold);
+    const u = ((t * 0.28 + i / 3) % 1) * (route.length - 1);
+    const k = Math.floor(u);
+    const a = pts[route[k]];
+    const b = pts[route[k + 1]];
+    stage.sphere3D(lerp(a[0], b[0], u - k), 0.95, lerp(a[1], b[1], u - k), 0.14, ink);
   }
-  if (blocked) text(c, "×", w / 2, h / 2, 24, red);
-  text(c, "Community network", w / 2, 17, 13, ink);
+  const res = stage.flush();
+  if (blocked) {
+    const [mx, my] = res.project(0, 0.95, 0);
+    text(c, "×", mx, my, 22, red);
+  }
+  text(c, "Community mesh", w / 2, 16, 12.5, ink);
   text(
     c,
-    blocked ? "Message takes a longer path" : "Direct link available",
+    blocked ? "Message reroutes around broken link" : "Direct link available",
     w / 2,
-    h - 16,
-    12,
+    h - 14,
+    11.5,
     blocked ? gold : mint,
-    w - 12,
+    w - 14,
   );
 }
-function food(c, w, h, t, index) {
-  const y = h * 0.5;
-  for (let i = 0; i < 3; i++) {
-    const x = w * (0.17 + i * 0.33);
-    if (i < 2) {
-      line(
-        c,
-        [
-          [x + 20, y],
-          [x + w * 0.33 - 20, y],
-        ],
-        dim,
-        1.6,
-      );
-      const progress = (((t * 0.32 - i * 0.5) % 1) + 1) % 1;
-      dot(c, lerp(x + 20, x + w * 0.33 - 20, progress), y, 4, i ? gold : mint);
-    }
-    text(c, ["Farm", "Kitchen", "Homes"][i], x, 22, 12, [mint, gold, blue][i]);
-    if (!i) {
-      for (let k = -2; k <= 2; k++) {
-        const xx = x + k * 8;
-        line(
-          c,
-          [
-            [xx, y + 16],
-            [xx, y - 7],
-          ],
-          mint,
-          2,
-        );
-        dot(c, xx + 2, y - 8 + Math.sin(t + k) * 3, 4, mint);
-      }
-    } else if (i === 1) {
-      box(c, x - 20, y - 3, 40, 20, gold, 6);
-      line(
-        c,
-        [
-          [x - 23, y - 7],
-          [x + 23, y - 7],
-        ],
-        gold,
-        3,
-      );
-      for (let j = -1; j < 2; j++) dot(c, x + 11 * j, y - 15 - 5 * Math.sin(t * 3 + j), 3, ink);
-    } else {
-      box(c, x - 15, y - 4, 30, 22, blue, 2);
-      polygon(
-        c,
-        [
-          [x - 20, y - 4],
-          [x, y - 24],
-          [x + 20, y - 4],
-        ],
-        red,
-      );
-      box(c, x - 4, y + 4, 8, 14, "#173447", 1);
-    }
-  }
+
+function food(c, w, h, t, index, cam) {
   const homes = [10, 25, 50][index];
-  text(c, homes + " homes × 4 meals = " + homes * 4 + " portions", w / 2, h - 18, 13, ink, w - 20);
+  const stage = beginStage3D(c, w, h, {
+    yaw: cam?.yaw ?? -0.26,
+    pitch: cam?.pitch ?? 0.52,
+    dist: 11.6,
+    target: [0, 0.45, 0],
+    fov: 35,
+  });
+  stage.floorGrid(9.2, 5.4, 0, "#6ee8bc", 8);
+  // Farm terraces (left)
+  for (let r = -1; r <= 1; r++) {
+    stage.box3D(-3.0, 0.14, r * 0.72, 1.55, 0.22, 0.46, mint);
+  }
+  // Community kitchen pavilion (center)
+  stage.box3D(0, 0.48, 0, 1.45, 0.96, 1.35, gold);
+  stage.cylinder3D(0, 1.08, 0, 0.55, 0.75, 0.28, "#ff9e42");
+  // Neighbourhood home blocks (right, scaling with homes preset)
+  const count = index === 0 ? 2 : index === 1 ? 4 : 6;
+  for (let i = 0; i < count; i++) {
+    const hx = 2.4 + (i % 2) * 0.95;
+    const hz = (Math.floor(i / 2) - (count / 2 - 1) * 0.5) * 0.85;
+    stage.box3D(hx, 0.34, hz, 0.58, 0.68, 0.58, blue);
+    stage.cylinder3D(hx, 0.82, hz, 0.04, 0.44, 0.32, red);
+  }
+  // Supply links + animated meal pods
+  stage.tube3D([[-2.2, 0.55, 0], [-0.75, 0.85, 0]], 0.045, mint);
+  stage.tube3D([[0.75, 0.95, 0], [2.3, 0.95, 0]], 0.045, gold);
+  const u1 = (t * 0.38) % 1;
+  const u2 = (t * 0.38 + 0.5) % 1;
+  stage.sphere3D(lerp(-2.2, -0.75, u1), lerp(0.55, 0.85, u1) + 0.12, 0, 0.14, mint);
+  stage.sphere3D(lerp(0.75, 2.3, u2), 1.07, 0, 0.14, gold);
+  const res = stage.flush();
+  const [fx, fy] = res.project(-3.0, 1.15, 0);
+  const [kx, ky] = res.project(0, 1.55, 0);
+  const [hx, hy] = res.project(2.9, 1.35, 0);
+  text(c, "Farm", fx, Math.max(18, fy), 11, mint);
+  text(c, "Kitchen", kx, Math.max(18, ky), 11, gold);
+  text(c, "Homes", hx, Math.max(18, hy), 11, blue);
+  text(c, homes + " homes × 4 meals = " + homes * 4 + " portions", w / 2, h - 14, 12, ink, w - 16);
 }
-function voting(c, w, h, t, index) {
+
+function voting(c, w, h, t, index, cam) {
   const votes = index + 1;
-  const size = Math.min(18, w * 0.055),
-    left = w * 0.27;
+  const stage = beginStage3D(c, w, h, {
+    yaw: (cam?.yaw ?? -0.58) + 0.12 * Math.sin(t * 0.4),
+    pitch: cam?.pitch ?? 0.62,
+    dist: 11.4,
+    target: [0.65, 0.35, 0],
+    fov: 35,
+  });
+  stage.floorGrid(6.2, 6.2, 0, "#ffce72", 5);
   for (let i = 0; i < 25; i++) {
-    const on = i % 5 < votes && Math.floor(i / 5) < votes;
-    const x = left + ((i % 5) - 2) * size,
-      y = h * 0.51 + (Math.floor(i / 5) - 2) * size;
-    box(c, x - size * 0.4, y - size * 0.4, size * 0.8, size * 0.8, on ? gold : "#34445d", 3);
-    if (on && i % 5 === Math.floor(t * 2) % votes) dot(c, x, y, 2, ink);
+    const colIdx = i % 5;
+    const rowIdx = Math.floor(i / 5);
+    const on = colIdx < votes && rowIdx < votes;
+    const bx = (colIdx - 2) * 0.92 - 0.45;
+    const bz = (rowIdx - 2) * 0.92;
+    const ht = on ? 0.85 + 0.15 * Math.sin(t * 2.5 + colIdx + rowIdx) : 0.18;
+    stage.box3D(bx, ht * 0.5, bz, 0.72, ht, 0.72, on ? gold : "#2b3e55");
   }
-  text(c, "Voice credits", left, 17, 12, dim);
-  text(c, votes + " × " + votes, w * 0.73, h * 0.32, 22, gold);
-  text(c, votes ** 2 + " credits", w * 0.73, h * 0.57, 16, ink);
-  text(c, 25 - votes ** 2 + " of 25 remaining", w / 2, h - 16, 12, mint);
+  stage.flush();
+  text(c, "Voice credits", w * 0.28, 16, 11.5, dim);
+  text(c, votes + " × " + votes, w * 0.78, h * 0.34, 21, gold);
+  text(c, votes ** 2 + " credits", w * 0.78, h * 0.56, 15, ink);
+  text(c, 25 - votes ** 2 + " of 25 remaining", w / 2, h - 14, 11.5, mint);
 }
-function mechanism(c, w, h, t, index) {
+
+function mechanism(c, w, h, t, index, cam) {
   const val = [50000, 100000, 200000][index];
-  text(c, "Declared value   ₹" + fmt(val), w / 2, 20, 13, ink);
-  for (const [i, rate] of [0.005, 0.04].entries()) {
-    const y = h * (0.31 + i * 0.265);
-    text(c, i ? "Vacant · 4%" : "Cultivated · 0.5%", 14, y, 12, dim, w * 0.6, "left");
-    text(c, "₹" + fmt(val * rate), w - 14, y, 14, gold, w * 0.28, "right");
-    const length = ((w - 28) * val * rate) / 8000;
-    box(c, 14, y + 13, w - 28, 7, "#2a4056");
-    box(c, 14, y + 13, length, 7, gold);
-    dot(c, 14 + length * ((t * 0.26) % 1), y + 17, 2, ink);
-  }
-  text(c, "2× buyout   ₹" + fmt(2 * val), w / 2, h - 16, 13, mint);
+  const stage = beginStage3D(c, w, h, {
+    yaw: cam?.yaw ?? -0.4,
+    pitch: cam?.pitch ?? 0.48,
+    dist: 11.2,
+    target: [0, 0.75, 0],
+    fov: 36,
+  });
+  stage.floorGrid(8.4, 5.2, 0, "#78daff", 6);
+  const cultH = 0.22 + (val / 200000) * 0.55;
+  const vacH = 0.55 + (val / 200000) * 1.9;
+  const buyH = 0.9 + (val / 200000) * 1.95;
+  stage.box3D(-2.4, cultH * 0.5, 0, 1.35, cultH, 1.35, mint);
+  stage.box3D(0, vacH * 0.5, 0, 1.35, vacH, 1.35, gold);
+  stage.box3D(2.4, buyH * 0.5, 0, 1.35, buyH, 1.35, blue);
+  const res = stage.flush();
+  const [cx, cy] = res.project(-2.4, cultH + 0.3, 0);
+  const [vx, vy] = res.project(0, vacH + 0.3, 0);
+  const [bx, by] = res.project(2.4, buyH + 0.3, 0);
+  text(c, "Declared   ₹" + fmt(val), w / 2, 16, 12, ink);
+  text(c, "0.5% · ₹" + fmt(val * 0.005), cx, Math.max(32, cy), 10.5, mint, 96);
+  text(c, "4% · ₹" + fmt(val * 0.04), vx, Math.max(32, vy), 10.5, gold, 96);
+  text(c, "2× · ₹" + fmt(2 * val), bx, Math.max(32, by), 10.5, blue, 96);
+  text(c, "Cultivated vs Vacant tax vs 2× buyout", w / 2, h - 14, 11, dim, w - 16);
 }
-function decisions(c, w, h, t, index) {
+
+function decisions(c, w, h, t, index, cam) {
   const reached = [2, 5, 9][index];
-  text(c, "10 proposals", w * 0.27, 20, 13, ink);
-  text(c, reached + " adopted", w * 0.73, 20, 13, mint);
+  const stage = beginStage3D(c, w, h, {
+    yaw: cam?.yaw ?? -0.34,
+    pitch: cam?.pitch ?? 0.52,
+    dist: 11.6,
+    target: [0, 0.55, 0],
+    fov: 35,
+  });
+  stage.floorGrid(9.0, 5.4, 0, "#6ee8bc", 8);
   for (let i = 0; i < 10; i++) {
-    const x = w * (0.19 + (i % 2) * 0.13),
-      y = h * (0.27 + Math.floor(i / 2) * 0.112);
-    const col = i < reached ? mint : "#4b6478";
-    line(
-      c,
-      [
-        [x, y],
-        [x + w * 0.48, y],
-      ],
-      col + "47",
-      1,
-    );
-    dot(c, x, y, 5, gold);
-    dot(c, x + w * 0.48, y, 5, col);
-    if (i < reached) dot(c, x + w * 0.48 * ((t * 0.3 + i * 0.12) % 1), y, 2.8, ink);
+    const z = (i - 4.5) * 0.48;
+    const adopted = i < reached;
+    const col = adopted ? mint : "#3e556b";
+    // Origin proposal plinth (left) & decision outcome pillar (right)
+    stage.box3D(-2.8, 0.22, z, 0.34, 0.44, 0.32, gold);
+    stage.box3D(2.8, adopted ? 0.55 : 0.12, z, 0.38, adopted ? 1.1 : 0.24, 0.32, col);
+    stage.line3D([[-2.55, 0.38, z], [2.55, adopted ? 0.85 : 0.22, z]], col + (adopted ? "cc" : "44"), adopted ? 1.8 : 1);
+    if (adopted) {
+      const u = (t * 0.34 + i * 0.11) % 1;
+      stage.sphere3D(lerp(-2.55, 2.55, u), lerp(0.38, 0.85, u), z, 0.1, ink);
+    }
   }
-  text(c, "Decision transmission   " + reached * 10 + "%", w / 2, h - 17, 13, blue, w - 18);
+  stage.flush();
+  text(c, "10 proposals", w * 0.24, 16, 12, gold);
+  text(c, reached + " adopted", w * 0.76, 16, 12, mint);
+  text(c, "Decision transmission   " + reached * 10 + "%", w / 2, h - 14, 12, blue, w - 16);
 }
 
 const examples = {
@@ -351,16 +387,16 @@ const examples = {
 };
 export const LIVING_RIGHTS_ANIM_IDS = Object.keys(examples);
 
-export function renderLivingRightsFrame(id, ctx, w, h, t = 2.4, choice = examples[id]?.[2]) {
+export function renderLivingRightsFrame(id, ctx, w, h, t = 2.4, choice = examples[id]?.[2], cam = null) {
   if (!Object.hasOwn(examples, id)) return false;
   ctx.save();
   scene(ctx, w, h);
-  examples[id][0](ctx, w, h, t, choice);
+  examples[id][0](ctx, w, h, t, choice, cam);
   ctx.restore();
   return true;
 }
 
-function animate(canvas, button, draw) {
+function animate(canvas, button, draw, cam = null) {
   const c = canvas.getContext("2d");
   let active = !matchMedia("(prefers-reduced-motion: reduce)").matches,
     visible = false;
@@ -389,44 +425,94 @@ function animate(canvas, button, draw) {
     active = !active;
     sync();
   };
-  canvas.onclick = () => {
+  if (cam) {
+    bindOrbitDrag(canvas, cam, paint);
+  }
+  canvas.addEventListener("click", () => {
+    if (cam && cam.moved) return;
     t += 1.1;
     paint();
-  };
-  new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-    sync();
-  }).observe(canvas);
-  new ResizeObserver(() => {
-    const dpr = Math.min(devicePixelRatio || 1, 2);
-    w = canvas.clientWidth;
-    h = canvas.clientHeight;
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
-    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  });
+  onPortfolio3DReady(paint);
+  if (typeof IntersectionObserver !== "undefined") {
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
+    }).observe(canvas);
+  } else {
+    visible = true;
+  }
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(() => {
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      w = canvas.clientWidth || 320;
+      h = canvas.clientHeight || 184;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      paint();
+    }).observe(canvas);
+  } else {
+    w = 320;
+    h = 184;
     paint();
-  }).observe(canvas);
-  document.fonts.ready.then(paint);
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(paint);
   sync();
   return paint;
 }
+
 export function initHeroCanvas() {
-  animate(document.getElementById("hero-canvas"), document.getElementById("hero-play"), (c, w, h, t) => {
-    scene(c, w, h);
-    hero(c, w, h, t);
+  const canvas = document.getElementById("hero-canvas");
+  const playBtn = document.getElementById("hero-play");
+  if (!canvas || !playBtn) return;
+  const cam = createOrbitState({ yaw: -0.45, pitch: 0.36, minPitch: 0.14, maxPitch: 1.05 });
+  let lastBands = [];
+  animate(
+    canvas,
+    playBtn,
+    (c, w, h, t) => {
+      scene(c, w, h);
+      lastBands = hero(c, w, h, t, cam) || [];
+    },
+    cam,
+  );
+  // Clicking any of the 4 3D plates selects that layer in #epistemology
+  canvas.addEventListener("click", (e) => {
+    if (cam.moved || !lastBands.length) return;
+    const rect = canvas.getBoundingClientRect();
+    const relY = e.clientY - rect.top;
+    let best = lastBands[0];
+    let bestDist = Infinity;
+    for (const b of lastBands) {
+      const d = Math.abs(relY - b.y);
+      if (d < bestDist) {
+        bestDist = d;
+        best = b;
+      }
+    }
+    const stack = document.getElementById("epist-stack");
+    const targetBtn = stack && stack.querySelectorAll(".layer-btn")[best.idx];
+    if (targetBtn) {
+      targetBtn.click();
+      const epistSection = document.getElementById("epistemology");
+      if (epistSection) epistSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   });
 }
+
 export function initLivingRightsAnimations() {
   for (const canvas of document.querySelectorAll("[data-rights-anim]")) {
     const id = canvas.dataset.rightsAnim;
     const [, options, initial] = examples[id];
     let choice = initial;
+    const cam = createOrbitState({ yaw: -0.34, pitch: 0.52, minPitch: 0.2, maxPitch: 1.25 });
     const controls = document.createElement("div");
     controls.className = "mini-controls";
     const play = document.createElement("button");
     play.className = "motion-btn";
     play.type = "button";
-    const paint = animate(canvas, play, (c, w, h, t) => renderLivingRightsFrame(id, c, w, h, t, choice));
+    const paint = animate(canvas, play, (c, w, h, t) => renderLivingRightsFrame(id, c, w, h, t, choice, cam), cam);
     const refresh = () =>
       options.forEach((_, i) => controls.children[i].setAttribute("aria-pressed", String(i === choice)));
     options.forEach((label, i) => {

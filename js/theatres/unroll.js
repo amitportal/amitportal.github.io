@@ -1,3 +1,4 @@
+import { beginStage3D, bindOrbitDrag, createOrbitState, onPortfolio3DReady } from "../portfolio-3d.js";
 import { smooth, lerp } from "../stage-engine.js";
 import { story, chapter, text, box, line, dot, fmt, ink, dim, mint, blue, red, gold } from "./story.js";
 
@@ -49,6 +50,9 @@ export function createUnrollTheatre({ unroll: data }) {
     focus = 1,
     follow = true,
     error = 0;
+  const orbit = createOrbitState({ yaw: -0.18, pitch: 0.96, minPitch: 0.42, maxPitch: 1.48 });
+  let unsub3d = null;
+  let unbindDrag = null;
   const current = () => COVER_SCRIPTS[languages[language]];
   const values = () => [current().acVal, current().psVal, current().geoVal];
   const labels = () => [current().acLabel, current().psLabel, current().geoLabel];
@@ -60,119 +64,104 @@ export function createUnrollTheatre({ unroll: data }) {
     });
   }
   function cover(c, { w, h, t, small, manual }, step) {
-    const sw = Math.min(590, w - 28),
-      x = (w - sw) / 2,
-      sy = h * 0.135,
-      sh = h * 0.65;
-    const split = x + (sw * divider) / 100;
-    const index = focus;
-    const pad = small ? 10 : 18;
     const move = manual ? 1 : smooth(t * 2);
     const dist = (stretch / 100) * move;
-    const ys = Array.from(
+    const sheetW = 7.8;
+    const sheetD = 5.0;
+    const padX = 0.42;
+    const xL = -sheetW * 0.5 + padX;
+    const xR = sheetW * 0.5 - padX;
+    const innerW = xR - xL;
+    const splitX = xL + innerW * (divider / 100);
+    const fixedX = xL + innerW * 0.4;
+    const zs = Array.from(
       { length: rules },
       (_, i) =>
-        sy +
-        sh * (0.18 + (0.76 * (i + dist * 2 * Math.max(0, Math.min(1, (i - 2) / 3)))) / (rules - 1 + dist * 2)),
+        -sheetD * 0.5 +
+        sheetD * (0.2 + (0.72 * (i + dist * 2 * Math.max(0, Math.min(1, (i - 2) / 3)))) / (rules - 1 + dist * 2)),
     );
-    text(c, "Illustrated electoral roll cover", w / 2, 23, small ? 13 : 16, dim);
-    c.save();
-    c.translate(w / 2, sy + sh / 2);
-    c.rotate(-0.026);
-    box(c, -sw / 2, -sh / 2, sw, sh, "#c0d4c9", 4);
-    c.restore();
-    box(c, x, sy, sw, sh, "#fffcf1", 4);
-    text(c, "ELECTORAL ROLL", x + pad, sy + sh * 0.095, small ? 12 : 16, navy, sw * 0.53, "left", "serif");
-    text(c, current().name, x + sw - pad, sy + sh * 0.095, small ? 11 : 13, navy, sw * 0.4, "right");
     const boundaries = [0, 2, 5, 7];
-    ys.forEach((y, i) => {
+
+    const stage = beginStage3D(c, w, h, {
+      yaw: orbit.yaw,
+      pitch: Math.max(0.78, orbit.pitch),
+      dist: 11.4,
+      target: [0, 0.08, 0.08],
+      fov: 35,
+    });
+    stage.floorGrid(9.6, 6.8, -0.14, "#6ee8bc", 7);
+    // Underlying skewed sheet + crisp cream cover slab
+    stage.box3D(0.1, -0.04, 0.06, sheetW, 0.05, sheetD, "#9ec2b3", { rotY: 0.04 });
+    stage.box3D(0, 0.04, 0, sheetW, 0.08, sheetD, "#fffcf1");
+
+    // 3D horizontal ruling lines lifted off the paper when scanned
+    zs.forEach((z, i) => {
       const major = boundaries.includes(i);
-      line(
-        c,
-        [
-          [x + pad, y],
-          [x + sw - pad, y],
-        ],
-        major ? "#536b75" : "#d9dbcf",
-        1,
-      );
-      if (step === 0 && (manual || i <= t * rules * 1.75)) {
-        dot(c, x + pad - 4, y, 2.6, "#077c82");
-        line(
-          c,
-          [
-            [x + pad, y],
-            [x + sw - pad, y],
-          ],
-          "#08898c",
-          1.4,
-        );
-      }
+      const lit = step === 0 && (manual || i <= t * rules * 1.75);
+      stage.box3D(0, lit ? 0.13 : 0.095, z, innerW, lit ? 0.07 : 0.025, lit ? 0.045 : major ? 0.032 : 0.018, lit ? "#08898c" : major ? "#536b75" : "#d9dbcf");
+      if (lit) stage.sphere3D(xL - 0.14, 0.14, z, 0.07, "#077c82");
     });
-    const fixed = x + sw * 0.4;
-    line(
-      c,
-      [
-        [split, ys[0]],
-        [split, ys[7]],
-      ],
-      navy,
-      1.5,
-    );
-    if (step === 2)
-      line(
-        c,
-        [
-          [fixed, ys[0]],
-          [fixed, ys[7]],
-        ],
-        "#cc553c",
-        2,
-        [4, 4],
-      );
-    fields.forEach((_, i) => {
-      const top = ys[boundaries[i]],
-        bottom = ys[boundaries[i + 1]],
-        y = (top + ys[boundaries[i] + 1]) / 2;
-      if (step === 1 && i === index) box(c, x + pad, top + 2, split - x - pad - 2, bottom - top - 4, "#f6d779", 3);
-      if (step === 2 && i === index) {
-        const start = follow ? lerp(fixed, split, move) : fixed;
-        box(c, start, top + 2, x + sw - pad - start, bottom - top - 4, follow ? "#63d3b590" : "#ee897970", 3);
-      }
-      const val = values()[i];
-      text(c, labels()[i], x + pad + 4, y, small ? 11 : 14, navy, split - x - pad - 9, "left");
-      text(c, val, split + 6, y, small ? 12 : 15, navy, x + sw - pad - split - 10, "left");
-    });
-    const { m, f, t: third, total } = current().counts;
-    text(
-      c,
-      [m, f, third].join("  +  ") + "  =  " + total,
-      x + sw / 2,
-      (ys[7] + ys[8]) / 2,
-      small ? 12 : 15,
-      navy,
-      sw * 0.85,
-      "center",
-      "mono",
-    );
+
+    // 3D detected vertical divider rail
+    const zSpan = zs[7] - zs[0];
+    const zMid = (zs[0] + zs[7]) * 0.5;
+    stage.box3D(splitX, 0.15, zMid, 0.06, 0.14, zSpan, navy);
+    if (step === 2) {
+      stage.box3D(fixedX, 0.16, zMid, 0.05, 0.16, zSpan, "#cc553c", { opacity: 0.85 });
+    }
+
+    // Highlight prism for matched label (step 1) or dynamic crop volume (step 2)
+    const index = focus;
+    const zTop = zs[boundaries[index]];
+    const zBot = zs[boundaries[index + 1]];
     if (step === 1) {
-      const xscan = x + pad + (split - x - pad) * ((t * 3) % 1);
-      line(
-        c,
-        [
-          [xscan, ys[0]],
-          [xscan, ys[7]],
-        ],
-        "#008899",
-        2,
+      const lw = Math.max(0.2, splitX - xL - 0.06);
+      stage.box3D(xL + lw * 0.5, 0.13, (zTop + zBot) * 0.5, lw, 0.09, Math.max(0.18, zBot - zTop - 0.08), "#f6d779", { opacity: 0.78 });
+      const scanX = xL + (splitX - xL) * ((t * 2.4) % 1);
+      stage.box3D(scanX, 0.22, zMid, 0.06, 0.2, zSpan, "#00a6be", { opacity: 0.8 });
+    }
+    if (step === 2) {
+      const startX = follow ? lerp(fixedX, splitX, move) : fixedX;
+      const cw3 = Math.max(0.2, xR - startX);
+      stage.box3D(
+        startX + cw3 * 0.5,
+        0.16,
+        (zTop + zBot) * 0.5,
+        cw3,
+        0.15,
+        Math.max(0.18, zBot - zTop - 0.08),
+        follow ? "#63d3b5" : "#ee8979",
+        { opacity: 0.56 },
       );
     }
+
+    const res = stage.flush();
+    text(c, "3D Electoral Roll Cover · Drag to inspect", w / 2, 22, small ? 12 : 15, dim, w - 24);
+
+    // Project cover typography sharply onto the 3D sheet plane
+    const [hdrLx, hdrLy] = res.project(xL + 0.05, 0.12, -sheetD * 0.5 + 0.48);
+    const [hdrRx, hdrRy] = res.project(xR - 0.05, 0.12, -sheetD * 0.5 + 0.48);
+    text(c, "ELECTORAL ROLL", hdrLx, hdrLy, small ? 10.5 : 13.5, navy, w * 0.36, "left", "serif");
+    text(c, current().name, hdrRx, hdrRy, small ? 10 : 12, navy, w * 0.32, "right");
+
+    fields.forEach((_, i) => {
+      const zCenter = (zs[boundaries[i]] + zs[boundaries[i] + 1]) * 0.5;
+      const [lx, ly] = res.project(xL + 0.08, 0.15, zCenter);
+      const [vx, vy] = res.project(splitX + 0.14, 0.18, zCenter);
+      text(c, labels()[i], lx, ly, small ? 9.2 : 11.5, navy, Math.max(60, vx - lx - 14), "left");
+      text(c, values()[i], vx, vy, small ? 10 : 12.5, navy, Math.max(70, w * 0.42), "left");
+    });
+
+    const { m, f, t: third, total } = current().counts;
+    const [sumX, sumY] = res.project(0, 0.12, (zs[7] + zs[8]) * 0.5);
+    text(c, [m, f, third].join("  +  ") + "  =  " + total, sumX, sumY, small ? 10.5 : 13, navy, w * 0.72, "center", "mono");
+
     const footer = [
-      rules + " horizontal lines",
+      rules + " horizontal lines lifted in 3D",
       fields[focus] + "   →   " + values()[focus],
-      follow ? "Reading from the detected line" : "Fixed crop at 40%",
+      follow ? "Reading from the detected divider" : "Fixed crop at 40%",
     ][step];
-    text(c, footer, w / 2, h * 0.902, small ? 13 : 17, step === 2 && !follow ? red : mint, w - 30);
+    text(c, footer, w / 2, h - 18, small ? 12 : 15, step === 2 && !follow ? red : mint, w - 24);
   }
   const chapters = [
     chapter(
@@ -346,34 +335,48 @@ export function createUnrollTheatre({ unroll: data }) {
       },
       (c, { w, h, small, p }) => {
         const a = current().counts;
-        text(c, current().name + "   /   Example counts", w / 2, 26, small ? 13 : 16, dim, w - 24);
-        [a.m + error, a.f, a.t].forEach((n, i) => {
-          const x = ((i + 0.5) * w) / 3,
-            y = h * 0.3,
-            col = i === 0 && error ? red : [blue, mint, gold][i];
-          line(
-            c,
-            [
-              [x, y + 19],
-              [x, h * 0.47],
-              [w / 2, h * 0.57],
-            ],
-            col + "90",
-            1.8,
-          );
-          dot(c, lerp(x, w / 2, p), lerp(h * 0.47, h * 0.57, p), 4, col);
-          text(c, ["Male", "Female", "Third gender"][i], x, h * 0.19, small ? 12 : 16, dim, w / 3 - 6);
-          text(c, n, x, y, small ? 24 : 30, col);
+        const vals = [a.m + error, a.f, a.t];
+        const stage = beginStage3D(c, w, h, {
+          yaw: orbit.yaw,
+          pitch: orbit.pitch,
+          dist: 12.2,
+          target: [0, 0.75, 0],
+          fov: 35,
         });
-        box(c, w * 0.2, h * 0.55, w * 0.6, h * 0.16, "#fffcf1");
-        text(c, "Read sum   " + (a.total + error), w / 2, h * 0.63, small ? 19 : 26, navy, w * 0.56);
-        text(c, "Printed   " + a.total, w / 2, h * 0.8, 17, ink);
+        stage.floorGrid(8.6, 5.8, 0, "#6ee8bc", 7);
+
+        // 3D input voter columns (Male, Female, Third gender) in back row
+        const cols = [error ? red : blue, mint, gold];
+        const xs = [-2.5, 0, 2.5];
+        vals.forEach((n, i) => {
+          const ht = Math.max(0.18, (n / 600) * 2.1 * Math.max(0.15, p));
+          stage.box3D(xs[i], ht * 0.5, -1.25, 1.25, ht, 1.05, cols[i]);
+          stage.tube3D([[xs[i], 0.14, -0.7], [0, 0.14, 1.05]], 0.04, cols[i]);
+        });
+        // Reconciled Sum vs Printed Total 3D plinth in front
+        const readSum = a.total + error;
+        const sumH = Math.max(0.3, (readSum / 1100) * 2.15 * Math.max(0.15, p));
+        const prtH = Math.max(0.3, (a.total / 1100) * 2.15);
+        stage.box3D(-0.8, sumH * 0.5, 1.45, 1.45, sumH, 1.05, error ? red : mint);
+        stage.box3D(0.95, prtH * 0.5, 1.45, 1.45, prtH, 1.05, "#e6dfc8");
+
+        const res = stage.flush();
+        text(c, current().name + "   /   3D Voter Reconciliation", w / 2, 24, small ? 13 : 16, dim, w - 24);
+        vals.forEach((n, i) => {
+          const ht = Math.max(0.18, (n / 600) * 2.1 * Math.max(0.15, p));
+          const [tx, ty] = res.project(xs[i], ht + 0.3, -1.25);
+          text(c, ["Male", "Female", "Third"][i] + " · " + n, tx, Math.max(44, ty), small ? 10 : 12, cols[i]);
+        });
+        const [rx, ry] = res.project(-0.8, sumH + 0.3, 1.45);
+        const [px, py] = res.project(0.95, prtH + 0.3, 1.45);
+        text(c, "Read " + readSum, rx, Math.max(54, ry), small ? 12 : 14, error ? red : mint, 110, "center", "mono");
+        text(c, "Printed " + a.total, px, Math.max(54, py), small ? 12 : 14, ink, 110, "center", "mono");
         text(
           c,
-          error ? "Difference of 10  ·  Check the scan" : "All three counts reconcile",
+          error ? "Difference of " + Math.abs(error) + "  ·  Check the scan" : "All three counts reconcile",
           w / 2,
-          h * 0.92,
-          small ? 13 : 17,
+          h - 18,
+          small ? 13 : 16,
           error ? red : mint,
           w - 16,
         );
@@ -385,7 +388,22 @@ export function createUnrollTheatre({ unroll: data }) {
     title: "india-erolls-unroll",
     subtitle: "How software reads a polling station’s cover sheet",
     chapters,
+    mount(api) {
+      unsub3d = onPortfolio3DReady(() => api.redraw());
+      unbindDrag = bindOrbitDrag(api.wrap, orbit, () => api.redraw());
+    },
+    unmount() {
+      if (unsub3d) {
+        unsub3d();
+        unsub3d = null;
+      }
+      if (unbindDrag) {
+        unbindDrag();
+        unbindDrag = null;
+      }
+    },
     links: [
+      { label: "Public Info Tax 3D ↗", url: "./musings.html#public-information-tax" },
       { label: "Code ↗", url: "https://github.com/amitportal/india-erolls-unroll" },
       { label: "Reader models ↗", url: "https://huggingface.co/amitportal/india-erolls-unroll" },
       { label: "Dataverse ↗", url: "https://doi.org/10.7910/DVN/DPZ0QA" },
