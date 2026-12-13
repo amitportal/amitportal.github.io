@@ -180,38 +180,10 @@
     <section class="section" id="labs">
       <div class="container">
         <div class="section-header">
-          <div class="eyebrow">Interactive Visual Proofs &amp; Algorithmic Labs</div>
-          <h2>Watch Every System Work — Starting With What Makes a Constituency</h2>
-          <p class="lead">
-            Select any flagship system below. Play the step-by-step animation, scrub frame by frame, or test live rules, faults, layouts, and village scenarios on real verified data.
-          </p>
+          <div class="eyebrow">Interactive labs</div>
+          <h2>Five projects you can try</h2>
+          <p class="lead">Start with two villages and a shared market. Follow the journey from a daily bus route to a proposed constituency map, or choose another project below.</p>
         </div>
-
-        <div class="narrative-lead" aria-label="India Open Delimitation narrative framework">
-          <article class="narrative-card">
-            <div class="eyebrow" style="margin-bottom:6px">1 · What Is a Constituency?</div>
-            <h3>An Ideal Governing Body Built for High Trust</h3>
-            <p>
-              In low-trust societies, open cryptography earns trust because its rules and code stay completely public. Delimitation can work the same way: citizens deliberate universal rules openly, and deterministic open-source code turns hashed public geography into an exact map that any citizen, university, or court can reproduce—without any human drawing a single line behind closed doors.
-            </p>
-            <p>
-              Building on Ronald Coase (1937) and César Hidalgo (2015), a constituency is a living unit of collective governance that minimizes <strong>civic link cost</strong>—the everyday red tape caused when arbitrary borders split shared rivers, watersheds, Gram Panchayats, mandis, clinics, or schools. Clean nesting fixes the collapse of cramming 2–3 million people (~8× the global median) under one MP: ~2 lakh residents per Assembly seat, nested 5-into-1 inside ~10 lakh Parliamentary seats.
-            </p>
-          </article>
-
-          <article class="narrative-card">
-            <div class="eyebrow" style="margin-bottom:6px">2 · Open Rules vs. Closed Offices</div>
-            <h3>India Open Delimitation: All 36 States &amp; UTs</h3>
-            <p>
-              Built across 673,820 villages, towns, and wards (1.21 billion Census 2011 residents, scaled to 2026), the platform uses 100% open geography: 468,462 Gram Panchayats, Central Water Commission rivers and canals, 15-meter mountain terrain, forests, pastures, coasts, and 224,429 mandis, hospitals, and schools.
-            </p>
-            <p>
-              It enforces ±10% parity (1,430 Lok Sabha seats at 2026 scale, plus 8 auto-identified hard-to-reach frontier seats), blocks election results, party shares, religion, and caste before boundaries are cryptographically sealed, and invites local physical-geography feedback in 13 Indian languages while blocking partisan rigging and bot floods.
-            </p>
-          </article>
-        </div>
-
-        <p class="interactive-hint">Select a lab button below to switch demonstration and controls (Lab 03 includes real ECI Form 20 scans):</p>
 
         <div class="theatre-tabs" role="tablist" aria-label="Flagship interactive project labs">
           <button type="button" class="theatre-tab active" data-theatre="delimitation" role="tab" aria-selected="true">
@@ -251,7 +223,7 @@
           </button>
         </div>
 
-        <div class="theatre-shell">
+        <div class="theatre-shell" id="lab-viewer">
           <div class="theatre-head">
             <div class="theatre-head-title">
               <h3 id="theatre-title">India Open Delimitation</h3>
@@ -263,7 +235,8 @@
           <div class="theatre-body">
             <div class="theatre-stage-col">
               <div class="theatre-canvas-wrap">
-                <canvas class="theatre-canvas" id="theatre-canvas" aria-label="Interactive mathematical animation stage"></canvas>
+                <button type="button" class="ctrl-btn diagram-size" aria-pressed="false">Enlarge</button>
+                <canvas class="theatre-canvas" id="theatre-canvas" aria-describedby="theatre-narration" aria-label="Animated diagram"></canvas>
               </div>
 
               <div class="theatre-narration">

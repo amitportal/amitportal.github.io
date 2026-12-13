@@ -149,6 +149,16 @@ def check_assets_json_and_dom(errors: list[str]) -> None:
     if len(data.get("delimitation", {}).get("states", [])) != 36:
         errors.append("Expected exactly 36 states/UTs in delimitation.states")
 
+    hp = data["delimitation"]["himachal"]
+    for seat in hp["parliament"]:
+        members = [row for row in hp["assembly"] if row["pc_id"] == seat["id"]]
+        if len(members) != seat["ac_count"] or sum(row["pop"] for row in members) != seat["pop"]:
+            errors.append(f"Assembly grouping or population mismatch for {seat['id']}")
+    if sum(seat["pop"] for seat in hp["parliament"]) != hp["population"]:
+        errors.append("Himachal Pradesh population mismatch")
+    if {d["code"] for d in hp["districts"]} != {r["id"] for r in hp["esre_audit"]}:
+        errors.append("District shapes and isolation checks must cover the same areas")
+
     for html_name in ("index.html", "musings.html"):
         html_path = ROOT / html_name
         if not html_path.exists():
@@ -161,6 +171,11 @@ def check_assets_json_and_dom(errors: list[str]) -> None:
                 errors.append(f"Broken local asset reference in {html_name}: {ref}")
 
     for req_asset in [
+        "assets/valley.webp",
+        "assets/vendor/three.module.min.js",
+        "assets/vendor/THREE-LICENSE",
+        *(f"assets/fonts/{script}{suffix}" for script in ("devanagari", "gujarati", "tamil")
+          for suffix in (".woff2", "-LICENSE")),
         "assets/profile.jpg",
         "assets/favicon.png",
         "assets/apple-touch-icon.png",

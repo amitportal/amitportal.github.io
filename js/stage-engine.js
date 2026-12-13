@@ -90,7 +90,7 @@ export function drawRoundRect(ctx, x, y, w, h, r = 8) {
 
 export function drawPill(ctx, text, x, y, color = PALETTE.cyan, align = "left") {
   ctx.save();
-  ctx.font = '600 11px "JetBrains Mono", ui-monospace, monospace';
+  ctx.font = '600 11px "JetBrains Mono", "Noto Indic", ui-monospace, monospace';
   const tw = ctx.measureText(text).width;
   const padX = 9;
   const bw = tw + padX * 2;
@@ -188,6 +188,13 @@ export function renderMathInto(el, latex, fallback) {
 export class StageController {
   constructor(dom) {
     this.canvas = dom.canvas;
+    this.wrap = this.canvas.parentElement;
+    this.zoom = this.wrap.querySelector(".diagram-size");
+    this.zoom.addEventListener("click", () => {
+      const large = this.wrap.classList.toggle("enlarged");
+      this.zoom.textContent = large ? "Fit" : "Enlarge";
+      this.zoom.setAttribute("aria-pressed", String(large));
+    });
     this.ctx = dom.canvas.getContext("2d");
     this.actBadgeEl = dom.actBadge;
     this.formulaEl = dom.formula;
@@ -210,7 +217,7 @@ export class StageController {
     this.elapsed = 0;
     this.speed = 1;
     this.isPlaying = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    this.inViewport = true;
+    this.inViewport = !("IntersectionObserver" in window);
     this.rafId = 0;
     this.lastTs = 0;
 
@@ -222,13 +229,14 @@ export class StageController {
 
   _bindTransport() {
     this.playBtnEl.addEventListener("click", () => {
-      this.isPlaying = !this.isPlaying;
-      this._syncPlayButton();
+      this.setPlaying(!this.isPlaying);
     });
 
     this.scrubberEl.addEventListener("input", () => {
+      this.setPlaying(false);
       const val = Number(this.scrubberEl.value);
       this.actProgress = clamp01(val / 100);
+      this.theatre?.onSeek?.();
       this.renderFrame();
     });
 
@@ -243,7 +251,7 @@ export class StageController {
 
   _bindResize() {
     const updateSize = () => {
-      const rect = this.canvas.parentElement.getBoundingClientRect();
+      const rect = this.canvas.getBoundingClientRect();
       if (rect.width < 10 || rect.height < 10) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       this.width = rect.width;
@@ -253,8 +261,9 @@ export class StageController {
       this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       this.renderFrame();
     };
+    this.updateSize = updateSize;
     this._resizeObserver = new ResizeObserver(updateSize);
-    this._resizeObserver.observe(this.canvas.parentElement);
+    this._resizeObserver.observe(this.canvas);
     updateSize();
   }
 
@@ -262,11 +271,17 @@ export class StageController {
     if (!("IntersectionObserver" in window)) return;
     const io = new IntersectionObserver(
       (entries) => {
-        this.inViewport = entries.some((e) => e.isIntersecting);
+        this.inViewport = entries.some((e) => e.intersectionRatio >= 0.35);
+        if (this.inViewport) this.renderFrame();
       },
-      { threshold: 0.08 }
+      { threshold: 0.35 }
     );
     io.observe(this.canvas.parentElement);
+  }
+
+  setPlaying(on) {
+    this.isPlaying = on;
+    this._syncPlayButton();
   }
 
   _syncPlayButton() {
@@ -279,8 +294,14 @@ export class StageController {
       this.theatre.unmount();
     }
     this.theatre = theatre;
+    this.canvas.closest(".theatre-shell").dataset.lab = theatre.id;
+    this.wrap.classList.remove("enlarged");
+    this.zoom.textContent = "Enlarge";
+    this.zoom.setAttribute("aria-pressed", "false");
+    this.wrap.scrollLeft = 0;
     this.actIndex = 0;
-    this.actProgress = 0;
+    this.actProgress = this.isPlaying ? 0 : (theatre.preview ?? 0.9);
+    this.scrubberEl.value = String(this.actProgress * 100);
     this.elapsed = 0;
 
     this.titleEl.textContent = theatre.title;
@@ -311,7 +332,9 @@ export class StageController {
     if (typeof theatre.buildSandbox === "function") {
       theatre.buildSandbox(this.sandboxEl, {
         goToAct: (idx) => this.goToAct(idx),
-        redraw: () => this.renderFrame(),
+        redraw: () => { if (this.theatre === theatre) this.renderFrame(); },
+        pause: () => this.setPlaying(false),
+        wrap: this.wrap,
       });
     }
 
@@ -327,10 +350,10 @@ export class StageController {
 
     this._syncActMeta();
     this._syncPlayButton();
-    this.renderFrame();
+    this.updateSize();
   }
 
-  goToAct(idx, progress = 0) {
+  goToAct(idx, progress = this.isPlaying ? 0 : (this.theatre?.preview ?? 0.9)) {
     if (!this.theatre) return;
     const maxIdx = this.theatre.acts.length - 1;
     this.actIndex = Math.max(0, Math.min(maxIdx, idx));
@@ -343,48 +366,58 @@ export class StageController {
   stepAct(delta) {
     if (!this.theatre) return;
     const len = this.theatre.acts.length;
-    this.goToAct((this.actIndex + delta + len) % len, 0);
+    this.goToAct((this.actIndex + delta + len) % len);
   }
 
   _syncActMeta() {
     if (!this.theatre) return;
     const act = this.theatre.acts[this.actIndex];
-    this.actBadgeEl.textContent = `${act.shortLabel} / ${this.theatre.acts.length} · ${act.title}`;
+    this.theatre.onAct?.(this.actIndex);
+    this.canvas.setAttribute("aria-label", act.title);
+    this.actBadgeEl.textContent = this.theatre.onAct ? act.title : `${act.shortLabel} / ${this.theatre.acts.length} · ${act.title}`;
     renderMathInto(this.formulaEl, act.latex, act.formulaFallback);
     this.narrationEl.textContent = act.narration;
 
     const pills = this.actPillsEl.querySelectorAll(".act-pill");
-    pills.forEach((p, i) => p.classList.toggle("active", i === this.actIndex));
+    pills.forEach((p, i) => {
+      p.classList.toggle("active", i === this.actIndex);
+      p.setAttribute("aria-pressed", String(i === this.actIndex));
+    });
   }
 
   renderFrame() {
     if (!this.theatre || !this.ctx) return;
-    drawGrid(this.ctx, this.width, this.height, 34);
+    this.ctx.save();
+    // Older diagrams have two fixed columns and a 455px drawing height.
+    const scale = this.theatre.responsive ? 1 : Math.min(1, this.width / 760, this.height / 455);
+    this.ctx.scale(scale, scale);
+    const w = this.width / scale;
+    const h = this.height / scale;
+    if (!this.theatre.responsive) drawGrid(this.ctx, w, h, 34);
     this.theatre.render(this.ctx, {
-      w: this.width,
-      h: this.height,
+      w, h,
+      visible: this.inViewport,
       actIndex: this.actIndex,
       t: this.actProgress,
       elapsed: this.elapsed,
     });
+    this.ctx.restore();
   }
 
   _loop(ts) {
     const dt = this.lastTs ? Math.min((ts - this.lastTs) / 1000, 0.08) : 0.016;
     this.lastTs = ts;
-    if (this.theatre && this.inViewport) {
-      this.elapsed += dt;
-      if (this.isPlaying) {
-        const act = this.theatre.acts[this.actIndex];
-        const duration = (act && act.durationSec) || 13.5;
-        this.actProgress += (dt * this.speed) / duration;
-        if (this.actProgress >= 1) {
-          this.actIndex = (this.actIndex + 1) % this.theatre.acts.length;
-          this.actProgress = 0;
-          this._syncActMeta();
-        }
-        this.scrubberEl.value = String(Math.round(this.actProgress * 100));
+    if (this.theatre && this.inViewport && this.isPlaying && !document.hidden) {
+      this.elapsed += dt * this.speed;
+      const act = this.theatre.acts[this.actIndex];
+      const duration = (act && act.durationSec) || 13.5;
+      this.actProgress += (dt * this.speed) / duration;
+      if (this.actProgress >= 1) {
+        this.actIndex = (this.actIndex + 1) % this.theatre.acts.length;
+        this.actProgress = 0;
+        this._syncActMeta();
       }
+      this.scrubberEl.value = String(Math.round(this.actProgress * 100));
       this.renderFrame();
     }
     this.rafId = requestAnimationFrame((nextTs) => this._loop(nextTs));

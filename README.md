@@ -8,7 +8,7 @@ This site brings together Amit Kumar's open-source engineering systems, scientif
 
 It features five interactive visual labs built on verified public data:
 
-1. **India Open Delimitation:** Starts from what makes an ideal constituency—open cryptographic trust, Coase–Hidalgo civic link costs, and human carrying capacity. Walks through 8 animated acts over real Himachal Pradesh and 36-state data with a live 13-language firewall and 4-gate physical isolation inspector.
+1. [**India Open Delimitation**](https://amitportal.github.io/#lab-delimitation) follows two fictional villages to a shared market in a Three.js valley. Try closing the bridge, moving a boundary and balancing two seats. Explore the Himachal Pradesh research map and compare proposals for all 36 states and union territories. Public report examples run locally with a keyword check.
 2. **India Delimitation Discourse Audit:** Audits 3.28M parliamentary and 8-language press records, exposing the 65x Cross-Silo Collapse. Includes the 1971–2051 malapportionment ledger and a live in-browser linear CIIS classifier.
 3. **india-boothresults (Form20Former v2):** Shows Returning Officer `=SUM()` forensics and 7.03 MB pure-NumPy 2D Axial Attention. Includes a live Split-Conformal fault-injection table.
 4. **india-erolls-unroll:** Demonstrates elastic 10/11-rule layout locking, zero-OCR visual anchors, and 9-script ONNX CPU readers. Includes live deformation stress controls across 48,211 Gujarat covers.
@@ -30,7 +30,7 @@ It features five interactive visual labs built on verified public data:
 │   ├── musings.js                    # Musings page controls and Public Info Tax estimator
 │   ├── catalog-data.js               # Public works, epistemology, and career timeline
 │   ├── living-rights-animations.js   # Seven Canvas animations for Expanded Human Rights
-│   ├── stage-engine.js               # Retina 60fps Canvas animation and timeline engine
+│   ├── stage-engine.js               # Shared animation timeline and playback controls
 │   └── theatres/                     # Five interactive project lab modules
 └── scripts/
     ├── build_image_assets.py         # Builds optimized web portrait and forensic WebP plates
@@ -59,3 +59,7 @@ python3 scripts/verify_portfolio.py
 ## License
 
 This website code is released into the public domain under [LICENSE](LICENSE). Linked open-source projects, models, and datasets retain their respective open licenses (`AGPL-3.0`, `CC-BY-4.0`, `Apache-2.0`).
+
+The valley uses Three.js r160, loaded locally on demand under its [MIT license](assets/vendor/THREE-LICENSE).
+Devices without WebGL use a top-down render of the same scene with animated routes.
+The bundled Noto Sans [Devanagari](assets/fonts/devanagari-LICENSE), [Gujarati](assets/fonts/gujarati-LICENSE) and [Tamil](assets/fonts/tamil-LICENSE) fonts retain their SIL Open Font Licenses.

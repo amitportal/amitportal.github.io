@@ -182,8 +182,8 @@ export function createUnrollTheatre(benchmarks) {
         ctx.stroke();
       }
       ctx.fillStyle = PALETTE.muted;
-      ctx.font = '10px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText(f.label.slice(0, 26), px + 18, yTop + 15);
+      ctx.font = '10px "Plus Jakarta Sans", "Noto Indic", sans-serif';
+      ctx.fillText(f.label, px + 18, yTop + 15, splitX - px - 28);
 
       // Variable value crop (right of splitX)
       const valX = splitX + 8;
@@ -197,8 +197,8 @@ export function createUnrollTheatre(benchmarks) {
         ctx.stroke();
       }
       ctx.fillStyle = PALETTE.ink;
-      ctx.font = '600 10px "JetBrains Mono", monospace';
-      ctx.fillText(f.val.slice(0, 25), valX + 6, yTop + 16);
+      ctx.font = '600 10px "JetBrains Mono", "Noto Indic", monospace';
+      ctx.fillText(f.val, valX + 6, yTop + 16, valW - 12);
     });
 
     // Bottom Elector Arithmetic Table inside cover
@@ -211,7 +211,7 @@ export function createUnrollTheatre(benchmarks) {
     ctx.strokeStyle = actIndex === 3 && sumOk ? PALETTE.emerald : PALETTE.gridStrong;
     ctx.stroke();
     ctx.fillStyle = PALETTE.emerald;
-    ctx.font = '700 10px "JetBrains Mono", monospace';
+    ctx.font = '700 10px "JetBrains Mono", "Noto Indic", monospace';
     ctx.fillText(`M:${c.m} + F:${c.f} + T:${c.t} == ${c.total}  ✓ EXACT`, px + 24, cntY + 18);
 
     // Right column: Stage-specific mathematical telemetry
@@ -225,7 +225,7 @@ export function createUnrollTheatre(benchmarks) {
     ctx.stroke();
 
     ctx.fillStyle = PALETTE.cyan;
-    ctx.font = '700 11px "JetBrains Mono", monospace';
+    ctx.font = '700 11px "JetBrains Mono", "Noto Indic", monospace';
     ctx.fillText("PIPELINE TELEMETRY", rx + 14, py + 26);
 
     const rows = [
@@ -243,16 +243,17 @@ export function createUnrollTheatre(benchmarks) {
       ctx.save();
       ctx.globalAlpha = 0.35 + 0.65 * p;
       ctx.fillStyle = PALETTE.muted;
-      ctx.font = '10px "JetBrains Mono", monospace';
+      ctx.font = '10px "JetBrains Mono", "Noto Indic", monospace';
       ctx.fillText(k, rx + 14, y + 10);
       ctx.fillStyle = col;
-      ctx.font = '700 11px "JetBrains Mono", monospace';
+      ctx.font = '700 11px "JetBrains Mono", "Noto Indic", monospace';
       ctx.fillText(v, rx + 14, y + 26);
       ctx.restore();
     });
   }
 
   function buildSandbox(container, api) {
+    document.fonts.load('11px "Noto Indic"', "કख").then(api.redraw);
     // Language switcher
     const langGroup = document.createElement("div");
     langGroup.className = "sandbox-group";

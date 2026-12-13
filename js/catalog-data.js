@@ -126,8 +126,8 @@ export const CATALOG_ITEMS = [
     category: "democratic",
     badge: "Flagship · AGPL-3.0",
     badgeTone: "cyan",
-    summary: "Deterministic 36-state delimitation engine built on 100% open public geography, Constitutional Data Firewall, 13-language Civic SLM public hearings, and 4-gate physical isolation proof.",
-    proof: "36/36 States · 673,820 units · 1,430 Lok Sabha seats (2026) · 8 frontier seats · 0 adj. SC PCs",
+    summary: "An open experiment in drawing constituencies. It uses population, geography and shared services, excludes past election results and lets residents report missing local evidence.",
+    proof: "36 states and union territories · 6,73,820 geographic units · 1,430 estimated Lok Sabha seats in the 2026 scenario",
     links: [
       { label: "Live Portal ↗", url: "https://india-open-delimitation.vercel.app" },
       { label: "GitHub ↗", url: "https://github.com/amitportal/india-open-delimitation" },

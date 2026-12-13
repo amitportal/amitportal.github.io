@@ -215,10 +215,10 @@ export function createCoreStackTheatre(benchmarks) {
         ctx.stroke();
         ctx.fillStyle = col;
         ctx.font = '700 11px "JetBrains Mono", monospace';
-        ctx.fillText(`${prof.title} · ${prof.villages.toLocaleString()} villages`, cx + 10, cy + 22);
+        ctx.fillText(`${prof.title} · ${prof.villages.toLocaleString()} villages`, cx + 10, cy + 22, cardW - 20);
         ctx.fillStyle = PALETTE.muted;
         ctx.font = '10px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText(prof.rule.slice(0, 58), cx + 10, cy + 44);
+        ctx.fillText(prof.rule, cx + 10, cy + 44, cardW - 20);
         drawRoundRect(ctx, cx + 10, cy + 56, Math.max(10, (cardW - 20) * (prof.pct / 20) * p), 6, 3);
         ctx.fillStyle = col;
         ctx.fill();
@@ -314,12 +314,6 @@ export function createCoreStackTheatre(benchmarks) {
         stroke = PALETTE.cyan;
       }
       drawPolygon(ctx, v.pts, fill, stroke, isTarget ? 2.6 : 1.3, p);
-      ctx.fillStyle = PALETTE.ink;
-      ctx.font = '700 10px "JetBrains Mono", monospace';
-      ctx.fillText(v.name, v.center[0] - 42, v.center[1] - 4);
-      ctx.fillStyle = PALETTE.muted;
-      ctx.font = '9px "JetBrains Mono", monospace';
-      ctx.fillText(`Tier: ${v.tier} · Herd: ${v.large}L/${v.small}S`, v.center[0] - 54, v.center[1] + 10);
     });
 
     // Micro-Watershed organic overlay crossing village boundaries
@@ -349,9 +343,25 @@ export function createCoreStackTheatre(benchmarks) {
         drawArrow(ctx, srcV.center[0], srcV.center[1], tg.x, tg.y, tg.col, p, 2);
         ctx.fillStyle = tg.col;
         ctx.font = '9px "JetBrains Mono", monospace';
-        ctx.fillText(tg.label, Math.min(tg.x - 16, mx + mw - 165), tg.y - 8);
+        ctx.fillText(tg.label, Math.min(tg.x - 16, mx + mw - ctx.measureText(tg.label).width - 10), tg.y - 8);
       });
     }
+
+    // Draw labels last so route lines stay behind the text.
+    villages.forEach(v => {
+      const [x,y] = v.center;
+      drawRoundRect(ctx, x-75, y-14, 150, 31, 5);
+      ctx.fillStyle = "#081426ed";
+      ctx.fill();
+      ctx.textAlign = "center";
+      ctx.fillStyle = PALETTE.ink;
+      ctx.font = '700 10px "JetBrains Mono", monospace';
+      ctx.fillText(v.name, x, y-2, 142);
+      ctx.fillStyle = "#c1d3df";
+      ctx.font = '9px "JetBrains Mono", monospace';
+      ctx.fillText(`Tier: ${v.tier} · Herd: ${v.large}L/${v.small}S`, x, y+10, 142);
+      ctx.textAlign = "left";
+    });
 
     // Right panel
     drawRoundRect(ctx, rx, my, rw, mh, 12);
@@ -398,8 +408,13 @@ export function createCoreStackTheatre(benchmarks) {
       ctx.fillText(`Domain: ${need.domain} · Rollup: ${need.rollup.toUpperCase()}`, rx + 20, my + 90);
       ctx.fillStyle = PALETTE.muted;
       ctx.font = '10px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText(need.rule.slice(0, 44), rx + 20, my + 114);
-      ctx.fillText(need.rule.slice(44, 88), rx + 20, my + 130);
+      const words = need.rule.split(" ");
+      let firstLine = words.shift();
+      while (words.length && ctx.measureText(firstLine + " " + words[0]).width < rw - 40) {
+        firstLine += " " + words.shift();
+      }
+      ctx.fillText(firstLine, rx + 20, my + 114);
+      ctx.fillText(words.join(" "), rx + 20, my + 130, rw - 40);
 
       const logic = [
         ["max (3 bundles)", "Farthest required tier (bottleneck)", PALETTE.gold],
@@ -433,7 +448,7 @@ export function createCoreStackTheatre(benchmarks) {
         ctx.stroke();
         ctx.fillStyle = PALETTE.ink;
         ctx.font = '600 10px "JetBrains Mono", monospace';
-        ctx.fillText(`+ ${lyr}`, rx + 20, y + 22);
+        ctx.fillText(`+ ${lyr}`, rx + 20, y + 22, rw - 40);
       });
 
       const fy = my + 226;

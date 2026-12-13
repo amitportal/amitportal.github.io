@@ -103,8 +103,7 @@ function initHeroCanvas() {
     canvas.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   };
-  new ResizeObserver(resize).observe(canvas.parentElement);
-  resize();
+  let visible = true;
 
   let t = 0;
   const render = () => {
@@ -158,13 +157,20 @@ function initHeroCanvas() {
       ctx.font = '700 10px "JetBrains Mono", monospace';
       ctx.fillText(l.name, 14, l.yFrac * h - 14);
     });
-
-    if (!reduced) {
-      t += 0.016;
-      requestAnimationFrame(render);
-    }
   };
-  render();
+  new ResizeObserver(() => { resize(); render(); }).observe(canvas);
+  if (reduced) return;
+  new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; }).observe(canvas);
+  let last = performance.now();
+  function tick(now) {
+    if (visible) {
+      t += Math.min(0.08, (now - last) / 1000);
+      render();
+    }
+    last = now;
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
 }
 
 function initEpistemology() {
@@ -294,7 +300,7 @@ function initCatalog(switchTheatre) {
     grid.querySelectorAll("[data-open-lab]").forEach((btn) => {
       btn.addEventListener("click", () => {
         switchTheatre(btn.dataset.openLab);
-        document.getElementById("labs").scrollIntoView({ behavior: "smooth" });
+        document.getElementById("lab-viewer").scrollIntoView();
       });
     });
   };
@@ -318,7 +324,7 @@ function initCommandPalette(switchTheatre) {
   const openBtn = document.getElementById("cmd-open-btn");
 
   const entries = [
-    { title: "Lab 1: India Open Delimitation (8 Acts)", sub: "What is a constituency? Coase-Hidalgo link cost, 36 states, 13-language Civic SLM firewall, ESRE", action: () => { switchTheatre("delimitation"); location.hash = "#labs"; } },
+    { title: "Lab 1: India Open Delimitation (8 Acts)", sub: "Two villages, a shared market and a map of Himachal Pradesh", action: () => { switchTheatre("delimitation"); location.hash = "#labs"; } },
     { title: "Lab 2: Discourse Audit (3.28M Records)", sub: "65x Cross-Silo Collapse, 1971–2051 ledger, live CIIS classifier", action: () => { switchTheatre("discourse"); location.hash = "#labs"; } },
     { title: "Lab 3: Form20Former v2 (india-boothresults)", sub: "7.03 MB pure-NumPy 2D Axial Attention, real ECI Form 20 scans, Split-Conformal fault table", action: () => { switchTheatre("form20"); location.hash = "#labs"; } },
     { title: "Lab 4: india-erolls-unroll", sub: "1.2 ms elastic lattice, zero-OCR anchors, 9-script ONNX CPU parser", action: () => { switchTheatre("unroll"); location.hash = "#labs"; } },
@@ -494,8 +500,8 @@ async function boot() {
   const hashMatch = location.hash.match(/^#lab-(delimitation|discourse|form20|unroll|corestack)$/);
   switchTheatre(hashMatch ? hashMatch[1] : "delimitation");
   if (hashMatch) {
-    const labsEl = document.getElementById("labs");
-    if (labsEl) setTimeout(() => labsEl.scrollIntoView({ behavior: "smooth" }), 80);
+    const labsEl = document.getElementById("lab-viewer");
+    labsEl.scrollIntoView();
   }
   initCatalog(switchTheatre);
   initCommandPalette(switchTheatre);
