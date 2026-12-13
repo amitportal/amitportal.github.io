@@ -55,7 +55,7 @@
         <div class="eyebrow">Musings · Notes · Public-Data Forensics</div>
         <h1 class="musings-title">Musings &amp; Side Notes</h1>
         <p class="lead" style="max-width:68ch">
-          Notes, forensic breakdowns, and essays on topics that concern me, kept separate from the main portfolio.
+          What does a scanned PDF cost the people who have to read it? Try the estimate below, or <a href="#writings">browse my essays, books and courses</a>.
         </p>
       </div>
     </section>
@@ -65,10 +65,10 @@
       <div class="container">
         <span id="pdf-tax" class="sr-only"></span>
         <div class="section-header">
-          <div class="eyebrow">Right to Information · Public Data Forensics · Energy &amp; Climate Math</div>
-          <h2>Right to Information &amp; The Public Information Tax</h2>
+          <div class="eyebrow">Right to information · A worked example</div>
+          <h2>The public information tax</h2>
           <p class="lead">
-            A genuine Right to Information requires public-by-default machine-readable records—not reactive RTI petitions or scanned image dumps. The Election Commission already holds clean relational tables inside ERONET, ENCORE, and the BLO App; flattening them into sideways, blotched PDFs levies an avoidable Public Information Tax on citizens, researchers, journalists, and parties.
+            When an election table reaches the public as a scan, every team that wants to analyse it has to recover the rows and columns. I call that repeated work the public information tax. What would change if we could share one checked table?
           </p>
         </div>
 
@@ -92,6 +92,10 @@
               <div class="tax-matrix" id="tax-matrix" aria-hidden="true"></div>
               <p>Each square represents one full pass through a revision. The first column shows the passes needed if teams share their results.</p>
             </div>
+            <details style="margin-top:18px">
+              <summary>Field note from the Gujarat audit</summary>
+              <p>In my check of all 182 Gujarat Assembly constituencies, the 2024 and 2026 JSON responses had identical SHA-256 hashes for each constituency. The 2024 part numbers appeared with 2026 booth labels. In one transfer, 48.56 MB were downloaded to recover 673 KB of cover data. The estimates here use separate, adjustable assumptions.</p>
+            </details>
             <div class="status-banner warn" style="margin-top:18px">
               <strong>Verified Forensic Audit (182 Gujarat ACs):</strong> ECI's JSON endpoint returned byte-identical SHA-256 hashes for 2024 and 2026 in all 182 assemblies, serving 2026 booth labels against 2024 part numbers. Recovering 673 KB of covers wasted 98.6% bandwidth (48.56 MB downloaded).
             </div>

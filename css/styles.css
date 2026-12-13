@@ -2401,3 +2401,101 @@ h3 {
   .tax-matrix span { animation:tile-in .28s ease-out; }
   @keyframes tile-in { from {opacity:.25;transform:scale(.6)} }
 }
+
+/* Field maps */
+#atlas { padding-top: 24px; }
+.atlas-panel { isolation: isolate; background:var(--surface); border:1px solid var(--border-strong);border-radius:20px;overflow:hidden; }
+.map-tools, .map-actions, .map-choices, #map-legend, #map-legend span {display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+.map-tools {justify-content:space-between; padding:14px 20px;border-bottom:1px solid var(--border);}
+.map-actions {gap:18px; font-size:.86rem;}
+.map-actions input {accent-color:var(--cyan); vertical-align:middle;}
+.atlas-panel button {color:var(--text);background:var(--surface-elevated);border:1px solid var(--border);border-radius:8px;padding:9px 12px;font:600 .84rem var(--font-sans);cursor:pointer;}
+.atlas-panel button:hover {border-color:var(--cyan);}
+.atlas-panel button[aria-pressed=true] {background:var(--cyan);color:var(--bg);}
+.map-grid {display:grid;grid-template-columns: 1.85fr 1fr;}
+.map-frame {display:flex;flex-direction:column;min-width:0;}
+#field-map {flex:1;min-height:460px;background:#e2ebee;z-index:0;}
+#field-map:focus-visible {outline-offset:-3px;}
+#field-map .leaflet-control a {color:#152542;}
+#field-map .leaflet-control-attribution {background:#ffffffed;color:#152542;}
+#map-legend {justify-content:center;gap:9px 14px;padding:12px 6px;font-size:.8rem;}
+#map-legend i {display:inline-block;width:17px;height:13px;border-radius:3px;}
+.map-side {min-width:0;display:grid;align-content:center;gap:15px;padding:24px;background:var(--bg-alt);}
+#map-state:empty, #map-years:empty {display:none;}
+#map-state {font-size:.82rem;color:var(--gold);}
+.map-side h3 {font-size:1.62rem;line-height:1.17;}
+.map-side .map-choices {gap:5px;}
+.map-side button {flex:auto;font-size:.8rem;padding:9px 6px;}
+.map-select {font-size:.83rem;color:var(--text-secondary);min-width:0;}
+#map-area {display:block; font:600 .91rem var(--font-sans); color:var(--text);margin-top:6px;background:var(--surface);padding:10px;width:100%;border:1px solid var(--border-strong);border-radius:8px;}
+#map-result {color:var(--text-secondary);font-size:.89rem;line-height:1.65;}
+#map-result strong {color:var(--text);font-size:1.5rem;font-family:var(--font-serif);margin-right:4px;}
+#map-years {display:grid;grid-template-columns:repeat(8,1fr);gap:3px;}
+#map-years button {padding:6px 0;background:transparent;color:var(--text);font-size:clamp(.64rem,1vw,.74rem);display:flex;flex-direction:column;justify-content:end;align-items:center;height:101px;gap:6px;}
+#map-years button span {width:62%;background:var(--cyan);border-radius:3px 3px 0 0;}
+#map-years button[aria-pressed=true] {background:var(--cyan-soft);border-color:var(--cyan);}
+#map-years button[aria-pressed=true] span {background:var(--gold);}
+#map-note,.map-credit {margin:0;font-size:.85rem;line-height:1.6;color:var(--text-secondary);}
+.map-credit {border-top:1px solid var(--border);padding:12px 20px;}
+@media(max-width:1070px){.map-grid{grid-template-columns:1.45fr 1fr;}.map-side{padding:16px;}}
+@media(max-width:810px){
+ .map-grid {display:flex;flex-direction:column;}
+ #field-map {min-height:clamp(290px,44svh,430px);}
+ .map-tools,.map-credit {padding:10px 12px;}
+ .map-side {gap:12px;}
+ .map-actions {width:100%;justify-content:space-between;}
+ .map-tools .map-choices {width:100%;flex-wrap:nowrap;}
+ .map-tools button {flex:auto;padding:9px 4px;font-size:.77rem;}
+ .map-actions button {flex:none;padding:6px 10px;}
+ #map-legend {gap:4px 7px;font-size:.72rem;}
+ #map-legend i {width:12px;}
+ #map-legend span {gap:2px;}
+ #map-years button {font-size:.62rem;}
+}
+
+.hero-grid > div:first-child {container-type:inline-size;}
+.hero-title {font-size:clamp(2.15rem,7.4cqw,3.4rem);text-wrap:balance;}
+.hero-title .accent {display:block;}
+.hero-title br {display:none;}
+.hero-stage-caption a {color:var(--text);}
+.hero-stage-caption a:hover {color:var(--cyan);}
+.layer-example {border-left:3px solid var(--cyan);padding-left:14px;}
+.layer-reading,.profile-sources {margin-top:18px;}
+.layer-reading summary,.profile-sources summary,.timeline-item summary {cursor:pointer;color:var(--cyan);font-size:.9rem;font-weight:600;width:fit-content;max-width:100%;}
+.timeline-item details {margin:10px 0;}
+.timeline-item > a {font-size:.86rem;}
+.catalog-toolbar {display:grid;grid-template-columns:1fr;margin-bottom:12px;}
+.catalog-search {width:min(100%,520px);max-width:none;min-width:0;font-family:var(--font-sans);padding:12px;}
+.catalog-meta-row {display:flex;align-items:center;gap:16px;min-height:34px;margin-bottom:15px;color:var(--text-secondary);font-size:.9rem;}
+#work-reset {background:none;color:var(--cyan);border:none;cursor:pointer;font:inherit;font-weight:600;text-decoration:underline;}
+.catalog-card:target,.timeline-item:target,.arch-card:target {border-color:var(--cyan);box-shadow:0 0 0 3px var(--cyan-soft);}
+.catalog-card h3 {font-family:var(--font-serif);font-size:1.4rem;line-height:1.2;margin:6px 0 0;}
+.catalog-card .catalog-proof {font:500 .87rem/1.6 var(--font-sans);color:var(--text);}
+.catalog-card .catalog-links {border-top:1px solid var(--border);padding-top:14px;}
+.catalog-meta {flex-wrap:wrap;}
+.cmd-input {min-width:0;}
+#cmd-close {flex-shrink:0;}
+.cmd-item-title,.cmd-item-sub {overflow-wrap:anywhere;}
+@media(max-width:680px){
+ .hero {padding:34px 0;}
+ .hero-cta-row .btn {font-size:.81rem;padding:10px 12px;}
+ .layer-detail-card {padding:17px;}
+ .layer-btn {gap:6px;padding:12px;}
+ .layer-action {font-size:.67rem;}
+ .timeline-item {padding:16px;}
+ .filter-tab {font-size:.76rem;padding:8px 10px;}
+ .catalog-search {font-size:1rem;width:100%;}
+}
+@media(max-width:680px){
+ #atlas .section-header {margin-bottom:18px;}
+ #atlas .eyebrow {letter-spacing:.05em;font-size:.63rem;}
+ #atlas .lead {font-size:.94rem;line-height:1.55;}
+ #atlas .map-side h3 {font-size:1.38rem;}
+ #atlas .map-side {gap:8px;}
+ #field-map {min-height:clamp(265px,39svh,360px);}
+}
+#map-years small {font:inherit;line-height:1.1;white-space:nowrap;}
+@media(max-width:380px){
+ #map-years small {width:2.2em;white-space:normal;}
+ #map-years button {height:110px;}
+}

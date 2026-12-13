@@ -13,7 +13,7 @@
   <!-- OpenGraph & Twitter Cards -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="Amit Kumar — Before Machines That Fly, Systems That Smash Cages">
-  <meta property="og:description" content="First-principles science, frugal zero-hallucination AI, geospatial ecology, and open democratic infrastructure for the 21st century.">
+  <meta property="og:description" content="Explore election records, proposed boundaries and the water that connects villages through interactive maps and open research.">
   <meta property="og:url" content="https://amitportal.github.io/">
   <meta property="og:image" content="https://amitportal.github.io/assets/og-card.svg">
   <meta name="twitter:card" content="summary_large_image">
@@ -24,6 +24,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
+  <link rel="stylesheet" href="./assets/vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="./css/styles.css">
 
   <!-- Structured Schema.org Metadata -->
@@ -61,7 +62,8 @@
       </a>
       <nav class="nav-links" aria-label="Primary menu">
         <a class="nav-link" href="#epistemology">How I Think</a>
-        <a class="nav-link" href="#labs">Interactive Labs</a>
+        <a class="nav-link" href="#labs">Labs</a>
+        <a class="nav-link" href="#atlas">Maps</a>
         <a class="nav-link" href="#social-architecture">Living Rights</a>
         <a class="nav-link" href="#catalog">Public Works</a>
         <a class="nav-link" href="#journey">Journey</a>
@@ -84,7 +86,8 @@
     <nav class="mobile-nav-drawer" id="mobile-nav-drawer" aria-label="Mobile menu" hidden>
       <div class="container mobile-nav-list">
         <a class="mobile-nav-link" href="#epistemology">How I Think</a>
-        <a class="mobile-nav-link" href="#labs">Interactive Labs</a>
+        <a class="mobile-nav-link" href="#labs">Labs</a>
+        <a class="mobile-nav-link" href="#atlas">Maps</a>
         <a class="mobile-nav-link" href="#social-architecture">Living Rights</a>
         <a class="mobile-nav-link" href="#catalog">Public Works</a>
         <a class="mobile-nav-link" href="#journey">Journey</a>
@@ -99,7 +102,7 @@
       <div class="container">
         <div class="hero-grid">
           <div>
-            <div class="eyebrow">Social Architecture · Open Science · Verified Democratic Systems</div>
+            <div class="eyebrow">Open science · Maps · Democracy</div>
             <h1 class="hero-title">
               Before Machines That Fly,<br>
               <span class="accent">Systems That Smash Cages.</span>
@@ -119,26 +122,28 @@
               "Though trained as an Aerospace Engineer, my later self-study made me realize that before making machines that fly, we need to enable 'caged-birds' to fly, by building systems that smash the age-old cages, and by enabling the rustic wings to flap again."
             </blockquote>
             <p class="hero-thesis">
-              Scientific rationalism without human emancipation builds sharper cages. Moral passion without physical, cognitive, and institutional engineering breaks on contact with reality. My work builds the bridge between both through open code, auditable math, national datasets, and frugal public AI.
+              I build tools that let people check public decisions for themselves. You can trace a vote total back to a scanned page, move a constituency boundary or follow the rain through a catchment in Gujarat.
             </p>
             <div class="hero-cta-row">
-              <a class="btn btn-primary" href="#labs">Launch Interactive Labs ▶</a>
-              <a class="btn btn-secondary" href="#catalog">Explore All Public Works</a>
-              <a class="btn btn-secondary" href="https://india-open-delimitation.vercel.app" target="_blank" rel="noopener noreferrer">36-State Delimitation Portal ↗</a>
+              <a class="btn btn-primary" href="#labs">Try the five labs →</a>
+              <a class="btn btn-secondary" href="#atlas">Explore field maps</a>
+              <a class="btn btn-secondary" href="https://india-open-delimitation.vercel.app" target="_blank" rel="noopener noreferrer">Delimitation portal ↗</a>
             </div>
           </div>
 
           <div class="hero-stage-card">
             <canvas class="hero-canvas" id="hero-canvas" aria-label="Four connected layers of a public project, from physical limits to justice"></canvas>
             <div class="hero-stage-caption">
-              <span>Four questions I ask</span>
+              <a href="#epistemology">Four questions I ask ↓</a>
               <button class="motion-btn" type="button" id="hero-play">Pause</button>
             </div>
           </div>
         </div>
 
-        <!-- Verified Public Ecosystem Anchors -->
-        <div class="anchor-bar" aria-label="Verified public profiles and research archives">
+        <!-- Public profiles and archives -->
+        <details class="profile-sources">
+          <summary>Contact, research profiles and archives</summary>
+          <div class="anchor-bar" aria-label="Public profiles and research archives">
           <a class="anchor-pill" href="https://orcid.org/0009-0002-7329-5412" target="_blank" rel="noopener noreferrer"><span class="anchor-dot emerald"></span>ORCID 0009-0002-7329-5412</a>
           <a class="anchor-pill" href="https://github.com/amitportal" target="_blank" rel="noopener noreferrer"><span class="anchor-dot"></span>github.com/amitportal</a>
           <a class="anchor-pill" href="https://github.com/amit-spatial" target="_blank" rel="noopener noreferrer"><span class="anchor-dot emerald"></span>github.com/amit-spatial</a>
@@ -150,7 +155,8 @@
           <a class="anchor-pill" href="https://substack.com/@amitportal" target="_blank" rel="noopener noreferrer"><span class="anchor-dot"></span>Substack</a>
           <a class="anchor-pill" href="https://www.linkedin.com/in/amitlinks/" target="_blank" rel="noopener noreferrer"><span class="anchor-dot"></span>LinkedIn</a>
           <a class="anchor-pill" href="mailto:k.a.m.i.t@protonmail.com"><span class="anchor-dot gold"></span>k.a.m.i.t@protonmail.com</a>
-        </div>
+          </div>
+        </details>
       </div>
     </section>
 
@@ -158,14 +164,14 @@
     <section class="section section-alt" id="epistemology">
       <div class="container">
         <div class="section-header">
-          <div class="eyebrow">How I Think · First-Principles Synthesis</div>
-          <h2>The Four-Layer Epistemological Stack</h2>
+          <div class="eyebrow">How I think · Four layers</div>
+          <h2>Four questions behind my work</h2>
           <p class="lead">
-            Between 2014 and 2019, I completed a deliberate curriculum of 600+ foundational books and ~10,000 hours of open university courses. Every engineering architecture starts from these four stacked layers.
+            I came to these questions through aerospace engineering, independent study and fieldwork. Here’s how I use them when I’m building something people will have to live with.
           </p>
         </div>
 
-        <p class="interactive-hint">Click any layer button below to inspect its thinkers and engineering impact:</p>
+        <p class="interactive-hint">Choose a question to see where it leads.</p>
 
         <div class="epist-grid">
           <div class="layer-stack" id="epist-stack" role="tablist" aria-label="Epistemological layers"></div>
@@ -264,14 +270,54 @@
       </div>
     </section>
 
+    <section class="section" id="atlas" aria-labelledby="atlas-heading">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">Field maps · Gujarat and Himachal Pradesh</div>
+          <h2 id="atlas-heading">What changes when you look closer?</h2>
+          <p class="lead">Follow eight years of water through Bhavnagar’s catchments, or compare two ways of drawing Assembly seats in Himachal Pradesh.</p>
+        </div>
+        <div class="atlas-panel">
+          <div class="map-tools">
+            <div class="map-choices" role="group" aria-label="Choose a field map">
+              <button type="button" data-region="bhavnagar" aria-pressed="true">Bhavnagar · Water</button>
+              <button type="button" data-region="himachal" aria-pressed="false" id="himachal">Himachal · Seats</button>
+            </div>
+            <div class="map-actions">
+              <label><input type="checkbox" id="map-roads" checked> Basemap</label>
+              <button type="button" id="map-reset">Reset view</button>
+            </div>
+          </div>
+          <div class="map-grid">
+            <div class="map-frame">
+              <div id="field-map" role="region" aria-label="Interactive field map. You can also use the area list to select a shape."></div>
+              <div id="map-legend"></div>
+            </div>
+            <div class="map-side">
+              <div id="map-state" role="status">Loading the field map…</div>
+              <h3 id="map-question"></h3>
+              <div class="map-choices" id="map-mode" role="group" aria-label="Map layer"></div>
+              <label class="map-select"><span id="map-area-label">Select an area</span>
+                <select id="map-area"></select>
+              </label>
+              <div id="map-result" aria-live="polite"></div>
+              <div id="map-years" role="group" aria-label="Choose a year"></div>
+              <p id="map-note"></p>
+            </div>
+          </div>
+          <div class="map-credit" id="map-source"></div>
+        </div>
+      </div>
+    </section>
+
     <!-- SECTION 4: SOCIAL ARCHITECTURE & EXPANDED HUMAN RIGHTS -->
     <section class="section section-alt" id="social-architecture">
       <div class="container">
         <div class="section-header">
-          <div class="eyebrow">Political Philosophy &amp; Material Infrastructure</div>
-          <h2>Expanded Human Rights &amp; Emancipation by Design</h2>
+          <div class="eyebrow">Living Rights · A book in progress</div>
+          <h2>What would it take to make a right real?</h2>
           <p class="lead">
-            Human rights stay paper slogans until embodied in physical, digital, and economic systems. My book in development (<em>Expanded Human Rights</em>) pairs this living preamble with concrete mechanism designs that turn expanding human capability into universal guarantees.
+            A right to food raises a practical question. Who gets a meal from the kitchen to the door? In <em>Expanded Human Rights</em>, I work through proposals for food, movement, information and political power. Read the preamble or <a href="#social-arch-grid">try the six examples</a>.
           </p>
         </div>
 
@@ -372,15 +418,15 @@
     <section class="section" id="catalog">
       <div class="container">
         <div class="section-header">
-          <div class="eyebrow">Complete Verified Public Ecosystem</div>
-          <h2>Repositories, Models, Datasets, Upstream PRs &amp; Essays</h2>
+          <div class="eyebrow">Public works · Code, data and writing</div>
+          <h2>Find a project and follow its sources</h2>
           <p class="lead">
-            Filter or search across my entire public catalog on GitHub (<code>@amitportal</code> and <code>@amit-spatial</code>), Hugging Face, Harvard Dataverse, SocArXiv, CoRE Stack, and WordPress.
+            Search by subject, place, tool or repository name. Follow a link to the code or data.
           </p>
         </div>
 
         <div class="catalog-toolbar">
-          <div class="filter-tabs" role="tablist" aria-label="Filter public works by domain">
+          <div class="filter-tabs" role="group" aria-label="Filter public works by domain">
             <button type="button" class="filter-tab active" data-cat="all">All Works</button>
             <button type="button" class="filter-tab" data-cat="democratic">Democratic Systems</button>
             <button type="button" class="filter-tab" data-cat="frugal-ai">Frugal AI</button>
@@ -389,9 +435,10 @@
             <button type="button" class="filter-tab" data-cat="tools">Gender &amp; Civic Tools</button>
             <button type="button" class="filter-tab" data-cat="essays">Treatises &amp; Essays</button>
           </div>
-          <input type="search" class="catalog-search" id="catalog-search" placeholder="Filter works (e.g. Delimitation, ONNX, DPI, GeoLibre)…" aria-label="Filter public works">
+          <input type="search" class="catalog-search" id="catalog-search" placeholder="Try Gujarat, CSV, GeoLibre or migration" aria-label="Filter public works">
         </div>
 
+        <div class="catalog-meta-row"><span id="work-count" role="status"></span><button type="button" id="work-reset" hidden>Clear filters</button></div>
         <div class="catalog-grid" id="catalog-grid"></div>
       </div>
     </section>
@@ -401,9 +448,9 @@
       <div class="container">
         <div class="section-header">
           <div class="eyebrow">Praxis &amp; Trajectory · 2009–2026</div>
-          <h2>From IIT Kanpur Flight Mechanics to Sovereign Democratic Infrastructure</h2>
+          <h2>From flight mechanics to public infrastructure</h2>
           <p class="lead">
-            Every technical skill grew from testing first-principles models inside real institutions: aerospace labs, gig-economy dark stores, public school coalitions, national election war rooms, and rural watershed engineering.
+            I started by studying how aircraft fly. Since then I’ve worked in classrooms, delivery hubs, election teams and rural landscapes. Open a chapter for the details.
           </p>
         </div>
 
@@ -444,8 +491,8 @@
     <div class="cmd-dialog">
       <div class="cmd-input-row">
         <span class="mono" style="color:var(--cyan)">/</span>
-        <input type="search" class="cmd-input" id="cmd-input" placeholder="Search labs, repos, models, Antyodaya, CoRE Stack, essays…" autocomplete="off">
-        <span class="kbd">ESC</span>
+        <input type="search" class="cmd-input" id="cmd-input" aria-label="Search the portfolio" placeholder="Find a map, project, essay or milestone" autocomplete="off">
+        <button type="button" class="icon-btn" id="cmd-close">Close</button>
       </div>
       <div class="cmd-results" id="cmd-results"></div>
     </div>

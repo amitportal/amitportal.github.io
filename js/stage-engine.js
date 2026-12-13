@@ -140,8 +140,10 @@ export class StageController {
       const a = document.createElement("a");
       a.className = "mini-link";
       a.href = link.url;
-      a.target = "_blank";
-      a.rel = "noopener noreferrer";
+      if (!link.url.startsWith("#")) {
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+      }
       a.textContent = link.label;
       this.linksEl.appendChild(a);
     }

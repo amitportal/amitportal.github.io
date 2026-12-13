@@ -1,3 +1,4 @@
+import { initAtlas } from "./atlas.js";
 /**
  * Main portfolio application bootstrapper:
  * - Hero 4-Layer Epistemological Coupling Canvas
@@ -75,8 +76,10 @@ function initEpistemology() {
       <span class="layer-tag">${layer.tag}</span>
       <h3>${layer.title}</h3>
       <p style="margin:10px 0 12px;color:var(--text-secondary)">${layer.summary}</p>
-      <div class="status-banner pass"><strong>Direct Engineering Impact:</strong> ${layer.impact}</div>
-      <div class="chip-list">${layer.anchors.map((a) => `<span class="chip">${a}</span>`).join("")}</div>
+      <p class="layer-example">${layer.example}</p>
+      <a class="mini-link" href="${layer.href}">${layer.action} →</a>
+      <details class="layer-reading"><summary>Thinkers and courses</summary>
+      <div class="chip-list">${layer.anchors.map((a) => `<span class="chip">${a}</span>`).join("")}</div></details>
     `;
   };
 
@@ -89,16 +92,16 @@ function initEpistemology() {
     btn.innerHTML = `
       <span class="layer-btn-main">
         <span class="layer-tag">${layer.tag}</span>
-        <span class="layer-title">${layer.title}</span>
+        <span class="layer-title">${layer.question}</span>
       </span>
-      <span class="layer-action">${idx === 0 ? "Viewing ✓" : "Inspect →"}</span>
+      <span class="layer-action">${idx === 0 ? "Viewing ✓" : "Explore →"}</span>
     `;
     btn.addEventListener("click", () => {
       stackEl.querySelectorAll(".layer-btn").forEach((b) => {
         b.classList.remove("active");
         b.setAttribute("aria-selected", "false");
         const act = b.querySelector(".layer-action");
-        if (act) act.textContent = "Inspect →";
+        if (act) act.textContent = "Explore →";
       });
       btn.classList.add("active");
       btn.setAttribute("aria-selected", "true");
@@ -115,7 +118,7 @@ function initSocialArchitectureAndTimeline() {
   const archEl = document.getElementById("social-arch-grid");
   archEl.innerHTML = SOCIAL_ARCHITECTURE_CARDS.map(
     (c) => `
-      <article class="arch-card">
+      <article class="arch-card" id="right-${c.animId}">
         <div class="arch-stage">
           <canvas class="arch-canvas" data-rights-anim="${c.animId}" aria-label="${c.animCaption}"></canvas>
         </div>
@@ -123,44 +126,70 @@ function initSocialArchitectureAndTimeline() {
         <p>${c.body}</p>
         <div class="arch-metric">${c.metric}</div>
       </article>
-    `
+    `,
   ).join("");
   initLivingRightsAnimations();
 
+  const related = [
+    ["#lab-discourse", "Read the debate records"],
+    ["#atlas", "Explore the water map"],
+    ["#work-DIU-Mapping", "See the mapping tools"],
+    ["#social-architecture", "Read Living Rights"],
+    ["./musings.html#writings", "Browse the reading lists"],
+  ];
   const tlEl = document.getElementById("timeline-list");
   tlEl.innerHTML = TIMELINE_ENTRIES.map(
-    (item) => `
-      <article class="timeline-item">
+    (item, i) => `
+      <article class="timeline-item" id="journey-${i}">
         <div class="timeline-period">${item.period}</div>
         <h3 class="timeline-role">${item.role}</h3>
         <div class="timeline-org">${item.org}</div>
         ${item.dropoutNote ? `<div class="dropout-badge">${item.dropoutNote}</div>` : ""}
         <p class="timeline-summary">${item.summary}</p>
-        <ul class="timeline-points">${item.points.map((pt) => `<li>${pt}</li>`).join("")}</ul>
+        <details><summary>Work and milestones</summary><ul class="timeline-points">${item.points.map((pt) => `<li>${pt}</li>`).join("")}</ul></details>
+        ${related[i] ? `<a href="${related[i][0]}">${related[i][1]} →</a>` : ""}
       </article>
-    `
+    `,
   ).join("");
 }
 
+function searchable(item) {
+  return [
+    item.id,
+    item.title,
+    item.proof,
+    item.badge,
+    item.summary,
+    ...item.links.flatMap((l) => [l.label, l.url]),
+  ].join(" ");
+}
+function matches(query, text) {
+  const normalized = text.toLowerCase().replace(/[-_]/g, " ");
+  return query
+    .toLowerCase()
+    .trim()
+    .split(/[\s_-]+/)
+    .every((word) => normalized.includes(word));
+}
 function initCatalog(switchTheatre) {
   const grid = document.getElementById("catalog-grid");
   const tabs = document.querySelectorAll(".filter-tab");
   const search = document.getElementById("catalog-search");
+  const reset = document.getElementById("work-reset");
+  const count = document.getElementById("work-count");
   let activeCategory = "all";
-
   const render = () => {
-    const q = search.value.trim().toLowerCase();
-    const list = CATALOG_ITEMS.filter((item) => {
-      const catOk = activeCategory === "all" || item.category === activeCategory;
-      const qOk =
-        !q ||
-        item.title.toLowerCase().includes(q) ||
-        item.summary.toLowerCase().includes(q) ||
-        item.proof.toLowerCase().includes(q) ||
-        item.badge.toLowerCase().includes(q);
-      return catOk && qOk;
+    const q = search.value.trim();
+    const list = CATALOG_ITEMS.filter(
+      (item) => (activeCategory === "all" || item.category === activeCategory) && matches(q, searchable(item)),
+    );
+    tabs.forEach((tab) => {
+      const active = tab.dataset.cat === activeCategory;
+      tab.classList.toggle("active", active);
+      tab.setAttribute("aria-pressed", String(active));
     });
-
+    count.textContent = list.length + " of " + CATALOG_ITEMS.length + " works";
+    reset.hidden = !q && activeCategory === "all";
     if (list.length === 0) {
       grid.innerHTML = `<p style="color:var(--text-muted)">No matching public projects found. Clear the search query to inspect all ${CATALOG_ITEMS.length} works.</p>`;
       return;
@@ -169,24 +198,27 @@ function initCatalog(switchTheatre) {
     grid.innerHTML = list
       .map(
         (item) => `
-          <article class="catalog-card">
+          <article class="catalog-card" id="work-${item.id}" tabindex="-1">
             <div class="catalog-meta">
               <span class="badge ${item.badgeTone}">${item.badge}</span>
-              ${item.theatreId ? `<button type="button" class="toggle-pill" data-open-lab="${item.theatreId}">Watch Lab ▶</button>` : ""}
+              ${item.theatreId ? `<button type="button" class="toggle-pill" data-open-lab="${item.theatreId}">Try lab →</button>` : ""}
             </div>
             <h3>${item.title}</h3>
             <p>${item.summary}</p>
             <div class="catalog-proof">${item.proof}</div>
             <div class="catalog-links">
+              ${item.theatreId === "delimitation" ? '<a class="mini-link" href="#himachal">Seat map →</a>' : ""}
+              ${item.theatreId === "corestack" ? '<a class="mini-link" href="#atlas">Water map →</a>' : ""}
+              ${item.id === "gender-inequality-research" ? '<a class="mini-link" href="#right-feminist-dpi">Try the example →</a>' : ""}
               ${item.links
                 .map(
                   (l) =>
-                    `<a class="mini-link" href="${l.url}" target="_blank" rel="noopener noreferrer">${l.label}</a>`
+                    `<a class="mini-link" href="${l.url}" target="_blank" rel="noopener noreferrer">${l.label}</a>`,
                 )
                 .join("")}
             </div>
           </article>
-        `
+        `,
       )
       .join("");
 
@@ -200,49 +232,139 @@ function initCatalog(switchTheatre) {
 
   tabs.forEach((tab) => {
     tab.addEventListener("click", () => {
-      tabs.forEach((t) => t.classList.remove("active"));
-      tab.classList.add("active");
       activeCategory = tab.dataset.cat;
       render();
     });
   });
+  const clear = () => {
+    activeCategory = "all";
+    search.value = "";
+    render();
+  };
+  reset.onclick = () => {
+    clear();
+    search.focus();
+  };
+  const reveal = () => {
+    const id = location.hash.slice(1);
+    if (!id.startsWith("work-")) return;
+    if (!document.getElementById(id)) clear();
+    document.getElementById(id)?.focus({ preventScroll: true });
+    document.getElementById(id)?.scrollIntoView();
+  };
+  window.addEventListener("hashchange", reveal);
   search.addEventListener("input", render);
   render();
+  reveal();
+  return clear;
 }
 
-function initCommandPalette(switchTheatre) {
+function initCommandPalette(switchTheatre, clearFilters) {
   const backdrop = document.getElementById("cmd-backdrop");
   const input = document.getElementById("cmd-input");
   const results = document.getElementById("cmd-results");
   const openBtn = document.getElementById("cmd-open-btn");
 
+  function jump(hash) {
+    // Make filtered-out targets available before the browser resolves the fragment.
+    if (hash.startsWith("#work-") && !document.getElementById(hash.slice(1))) clearFilters();
+    if (location.hash !== hash) location.hash = hash;
+    else document.getElementById(hash.slice(1))?.scrollIntoView();
+  }
   const entries = [
-    { title: "Lab 1: India Open Delimitation (8 Acts)", sub: "Two villages, a shared market and a map of Himachal Pradesh", action: () => { switchTheatre("delimitation"); document.getElementById("lab-viewer").scrollIntoView(); } },
-    { title: "Lab 2: Discourse Audit (3.28M Records)", sub: "Compare language, seats and representation in public debates", action: () => { switchTheatre("discourse"); document.getElementById("lab-viewer").scrollIntoView(); } },
-    { title: "Lab 3: Form20Former v2 (india-boothresults)", sub: "Check a real booth total and try changing the sample votes", action: () => { switchTheatre("form20"); document.getElementById("lab-viewer").scrollIntoView(); } },
-    { title: "Lab 4: india-erolls-unroll", sub: "Read electoral roll cover sheets in English, Hindi and Gujarati", action: () => { switchTheatre("unroll"); document.getElementById("lab-viewer").scrollIntoView(); } },
-    { title: "Lab 5: CoRE Stack Village Atlas (5 Acts)", sub: "Follow water, compare services and explore Mission Antyodaya and livestock data", action: () => { switchTheatre("corestack"); document.getElementById("lab-viewer").scrollIntoView(); } },
-    { title: "Musings & Side Notes: Right to Information & Public Information Tax", sub: "Opens separate Musings page with National Waste Estimator, 182-AC SHA-256 audit, and essays", action: () => { window.location.href = "./musings.html"; } },
-    { title: "Expanded Human Rights: Full Preamble & 7 Living-Rights Animations", sub: "Book in development — full verbatim Preamble, 5 principles, eRTM/eRTI/eRTF/eRTV, NYAY & DPI", action: () => { location.hash = "#social-architecture"; } },
+    {
+      title: "Bhavnagar water map",
+      sub: "Gujarat · Compare eight years of rainfall, runoff and evapotranspiration",
+      action: () => jump("#atlas"),
+    },
+    {
+      title: "Himachal Pradesh Assembly map",
+      sub: "Compare the baseline and proposed constituencies",
+      action: () => jump("#himachal"),
+    },
+    {
+      title: "Lab 1: India Open Delimitation (8 Acts)",
+      sub: "Two villages, a shared market and a map of Himachal Pradesh",
+      action: () => {
+        switchTheatre("delimitation");
+        document.getElementById("lab-viewer").scrollIntoView();
+      },
+    },
+    {
+      title: "Lab 2: Discourse Audit (3.28M Records)",
+      sub: "Compare language, seats and representation in public debates",
+      action: () => {
+        switchTheatre("discourse");
+        document.getElementById("lab-viewer").scrollIntoView();
+      },
+    },
+    {
+      title: "Lab 3: Form20Former v2 (india-boothresults)",
+      sub: "Check a real booth total and try changing the sample votes",
+      action: () => {
+        switchTheatre("form20");
+        document.getElementById("lab-viewer").scrollIntoView();
+      },
+    },
+    {
+      title: "Lab 4: india-erolls-unroll",
+      sub: "Read electoral roll cover sheets in English, Hindi and Gujarati",
+      action: () => {
+        switchTheatre("unroll");
+        document.getElementById("lab-viewer").scrollIntoView();
+      },
+    },
+    {
+      title: "Lab 5: CoRE Stack Village Atlas (5 Acts)",
+      sub: "Follow water, compare services and explore Mission Antyodaya and livestock data",
+      action: () => {
+        switchTheatre("corestack");
+        document.getElementById("lab-viewer").scrollIntoView();
+      },
+    },
+    {
+      title: "Musings & Side Notes: Right to Information & Public Information Tax",
+      sub: "Estimate the cost of reading the same pages twice, or browse writing and reading logs",
+      action: () => {
+        window.location.href = "./musings.html";
+      },
+    },
+    {
+      title: "Expanded Human Rights: Full Preamble & 7 Living-Rights Animations",
+      sub: "Book in development — full verbatim Preamble, 5 principles, eRTM/eRTI/eRTF/eRTV, NYAY & DPI",
+      action: () => {
+        location.hash = "#social-architecture";
+      },
+    },
+    ...SOCIAL_ARCHITECTURE_CARDS.map((c) => ({
+      title: c.title,
+      sub: c.body,
+      action: () => jump("#right-" + c.animId),
+    })),
     ...CATALOG_ITEMS.map((item) => ({
       title: item.title,
       sub: `${item.badge} · ${item.proof}`,
-      action: () => window.open(item.links[0].url, "_blank", "noopener,noreferrer"),
+      keywords: searchable(item),
+      action: () => jump("#work-" + item.id),
     })),
-    ...TIMELINE_ENTRIES.map((t) => ({
+    ...TIMELINE_ENTRIES.map((t, i) => ({
       title: `${t.period} · ${t.role}`,
       sub: t.org,
-      action: () => { location.hash = "#journey"; },
+      keywords: t.points.join(" "),
+      action: () => {
+        document.querySelector("#journey-" + i + " details").open = true;
+        jump("#journey-" + i);
+      },
     })),
   ];
 
   const renderList = (query) => {
     const q = (query || "").trim().toLowerCase();
-    const hits = entries.filter(
-      (e) => !q || e.title.toLowerCase().includes(q) || e.sub.toLowerCase().includes(q)
-    );
+    const hits = entries.filter((e) => matches(q, [e.title, e.sub, e.keywords].join(" ")));
     results.innerHTML = "";
-    hits.slice(0, 12).forEach((hit) => {
+    if (!hits.length) results.textContent = "No matches. Try a place, subject or project name.";
+    results.scrollTop = 0;
+    hits.forEach((hit) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "cmd-item";
@@ -255,13 +377,42 @@ function initCommandPalette(switchTheatre) {
     });
   };
 
+  let opener;
   const open = () => {
+    opener = document.activeElement;
     backdrop.classList.add("open");
     input.value = "";
     renderList("");
-    setTimeout(() => input.focus(), 20);
+    input.focus();
   };
-  const close = () => backdrop.classList.remove("open");
+  const close = () => {
+    backdrop.classList.remove("open");
+    opener?.focus({ preventScroll: true });
+  };
+  document.getElementById("cmd-close").onclick = close;
+  backdrop.addEventListener("keydown", (e) => {
+    const items = [...results.querySelectorAll("button")];
+    if (e.key === "Enter" && e.target === input) {
+      e.preventDefault();
+      items[0]?.click();
+    }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const targets = [input, ...items];
+      const next = targets.indexOf(e.target) + (e.key === "ArrowDown" ? 1 : -1);
+      targets[(next + targets.length) % targets.length].focus();
+    }
+    if (e.key === "Tab") {
+      const last = items.at(-1) || document.getElementById("cmd-close");
+      if (e.shiftKey && e.target === input) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && e.target === last) {
+        e.preventDefault();
+        input.focus();
+      }
+    }
+  });
 
   openBtn.addEventListener("click", open);
   backdrop.addEventListener("click", (e) => {
@@ -321,9 +472,7 @@ function initLightbox() {
 
 function initActiveNavObserver() {
   const links = [...document.querySelectorAll('.nav-link[href^="#"]')];
-  const sections = links
-    .map((l) => document.querySelector(l.getAttribute("href")))
-    .filter(Boolean);
+  const sections = links.map((l) => document.querySelector(l.getAttribute("href"))).filter(Boolean);
   if (!("IntersectionObserver" in window)) return;
   const io = new IntersectionObserver(
     (entries) => {
@@ -333,7 +482,7 @@ function initActiveNavObserver() {
         }
       }
     },
-    { rootMargin: "-35% 0px -55% 0px" }
+    { rootMargin: "-35% 0px -55% 0px" },
   );
   sections.forEach((s) => io.observe(s));
 }
@@ -342,10 +491,24 @@ async function boot() {
   initTheme();
   initMobileMenu();
   initHeroCanvas();
+  initAtlas();
   initEpistemology();
   initLightbox();
   initSocialArchitectureAndTimeline();
   initActiveNavObserver();
+  document.querySelectorAll('[role="tablist"]').forEach(group=>{
+    group.addEventListener("keydown", e=>{
+      const tabs = [...group.querySelectorAll('[role="tab"]')];
+      const i = tabs.indexOf(e.target);
+      if (i < 0) return;
+      const next = {ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:tabs.length-1}[e.key];
+      if (typeof next !== "number") return;
+      e.preventDefault();
+      const tab = tabs[(next+tabs.length)%tabs.length];
+      tab.focus();
+      tab.click();
+    });
+  });
 
   const res = await fetch("./data/portfolio_benchmarks.json");
   if (!res.ok) throw new Error(`Failed to load portfolio benchmarks (${res.status})`);
@@ -396,14 +559,20 @@ async function boot() {
     btn.addEventListener("click", () => switchTheatre(btn.dataset.theatre));
   });
 
-  const hashMatch = location.hash.match(/^#lab-(delimitation|discourse|form20|unroll|corestack)$/);
-  switchTheatre(hashMatch ? hashMatch[1] : "delimitation", false);
-  if (hashMatch) {
-    const labsEl = document.getElementById("lab-viewer");
-    labsEl.scrollIntoView();
+  function routeLab() {
+    const match = location.hash.match(/^#lab-(delimitation|discourse|form20|unroll|corestack)$/);
+    if (!match) return false;
+    switchTheatre(match[1], false);
+    document.getElementById("lab-viewer").scrollIntoView();
+    return true;
   }
-  initCatalog(switchTheatre);
-  initCommandPalette(switchTheatre);
+  if (!routeLab()) switchTheatre("delimitation", false);
+  window.addEventListener("hashchange", routeLab);
+  const clearFilters = initCatalog(switchTheatre);
+  initCommandPalette(switchTheatre, clearFilters);
+  if (!location.hash.startsWith("#lab-") && location.hash) {
+    document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  }
 }
 
 boot().catch((err) => {

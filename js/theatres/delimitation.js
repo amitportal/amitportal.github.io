@@ -662,6 +662,7 @@ export function createDelimitationTheatre({ delimitation: data }) {
     title: "India Open Delimitation",
     subtitle: "An experiment in drawing constituencies with public rules",
     links: [
+      { label: "Himachal map ↓", url: "#himachal" },
       { label: "How it works ↗", url: "https://india-open-delimitation.vercel.app/how-it-works" },
       { label: "Explore maps ↗", url: "https://india-open-delimitation.vercel.app" },
       { label: "Code ↗", url: "https://github.com/amitportal/india-open-delimitation" },

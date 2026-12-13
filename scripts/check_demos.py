@@ -80,6 +80,29 @@ def check_demos(page, base):
         group.locator(".motion-btn").evaluate("el => el.click()")
     assert page.locator(".motion-btn[aria-pressed=false]").count() == 8
 
+    # Avoid fetching third-party tiles in the automated regression check.
+    page.locator("#map-roads").evaluate("el => { if (el.checked) el.click() }")
+    page.evaluate("location.hash = '#atlas'")
+    page.wait_for_function("document.querySelector('#map-area').options.length === 116")
+    for layer in range(3):
+        click("#map-mode button", layer)
+        for year in range(8):
+            click("#map-years button", year)
+            assert "mm" in page.locator("#map-result").inner_text()
+    click("#himachal")
+    page.wait_for_function("document.querySelector('#map-area').options.length === 68")
+    click("#map-mode button", 1)
+    assert page.locator("#map-area option").count() == 36
+    assert "31,564" in page.locator("#map-result").inner_text()
+
+    page.locator("#catalog-search").fill("zznomatch")
+    assert page.locator(".catalog-card").count() == 0
+    click("#cmd-open-btn")
+    page.locator("#cmd-input").fill("migration flows")
+    page.keyboard.press("Enter")
+    page.wait_for_selector("#work-india_internal_migration_mapping:target")
+    print("Field maps and portfolio navigation passed.")
+
     page.goto(urljoin(base, "musings.html"), wait_until="domcontentloaded")
     page.wait_for_selector("#tax-matrix span")
     for teams in (1, 10, 20):

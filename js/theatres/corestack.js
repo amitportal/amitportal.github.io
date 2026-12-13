@@ -462,6 +462,7 @@ export function createCoreStackTheatre({ corestack: d }) {
       viewer.canvas.remove();
     },
     links: [
+      { label: "Bhavnagar map ↓", url: "#atlas" },
       { label: "GeoLibre ↗", url: "https://www.explorer.core-stack.org/explore_data" },
       { label: "Backend ↗", url: "https://github.com/core-stack-org/core-stack-backend" },
       { label: "Explorer code ↗", url: "https://github.com/core-stack-org/landscape-explorer" },

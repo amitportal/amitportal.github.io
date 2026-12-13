@@ -150,6 +150,20 @@ def check_assets_json_and_dom(errors: list[str]) -> None:
         errors.append("Expected exactly 36 states/UTs in delimitation.states")
 
     hp = data["delimitation"]["himachal"]
+    water = json.loads((ROOT / "data/bhavnagar.json").read_text(encoding="utf-8"))
+    if len(water) != 116 or len({f["properties"]["uid"] for f in water}) != 116:
+        errors.append("Expected 116 distinct Bhavnagar catchments")
+    for feature in water:
+        props = feature["properties"]
+        for field in ("Precipitation", "RunOff", "ET"):
+            if len(props[field]) != 8 or not all(0 <= v < float("inf") for v in props[field]):
+                errors.append(f"Invalid water series for {props['uid']} {field}")
+    shapes = json.loads((ROOT / "data/himachal.json").read_text(encoding="utf-8"))
+    seats = {row["properties"]["id"]: row["properties"]["population"]
+             for row in shapes if "id" in row["properties"]}
+    if len(shapes) != 104 or seats != {row["id"]: row["pop"] for row in hp["assembly"]}:
+        errors.append("Himachal maps must match the 68-seat baseline and 36-seat lab scenario")
+
     for seat in hp["parliament"]:
         members = [row for row in hp["assembly"] if row["pc_id"] == seat["id"]]
         if len(members) != seat["ac_count"] or sum(row["pop"] for row in members) != seat["pop"]:
