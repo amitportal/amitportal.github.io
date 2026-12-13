@@ -9,10 +9,12 @@ This site brings together Amit Kumar's open-source engineering systems, scientif
 It features five interactive visual labs built on verified public data:
 
 1. [**India Open Delimitation**](https://amitportal.github.io/#lab-delimitation) follows two fictional villages to a shared market in a Three.js valley. Try closing the bridge, moving a boundary and balancing two seats. Explore the Himachal Pradesh research map and compare proposals for all 36 states and union territories. Public report examples run locally with a keyword check.
-2. **India Delimitation Discourse Audit:** Audits 3.28M parliamentary and 8-language press records, exposing the 65x Cross-Silo Collapse. Includes the 1971–2051 malapportionment ledger and a live in-browser linear CIIS classifier.
-3. **india-boothresults (Form20Former v2):** Shows Returning Officer `=SUM()` forensics and 7.03 MB pure-NumPy 2D Axial Attention. Includes a live Split-Conformal fault-injection table.
-4. **india-erolls-unroll:** Demonstrates elastic 10/11-rule layout locking, zero-OCR visual anchors, and 9-script ONNX CPU readers. Includes live deformation stress controls across 48,211 Gujarat covers.
-5. **CoRE Stack (Pan-India Village Mapping & Analysis):** Connects Pan-India village boundaries (`630,898` polygons) with public facilities proximity across 11 categorical needs (`4.21M` points). Combines Mission Antyodaya cluster analysis (~250 categories squashed into 21 indicators across `631,249` villages) with 20th Livestock Census village mapping (`513,599` villages). Links directly to `core-stack-backend` and `landscape-explorer` (`/explore_data` GeoLibre).
+2. [**Discourse Audit**](https://amitportal.github.io/#lab-discourse) compares parliamentary questions and Assembly debates. Explore the 543-seat and 824-seat scenarios and test the compact English text model locally.
+3. [**Form20Former v2**](https://amitportal.github.io/#lab-form20) shows the Abdasa source row and a sideways Daskroi scan. Editing sample cells tests arithmetic and missing values. The model evaluation is reported separately.
+4. [**india-erolls-unroll**](https://amitportal.github.io/#lab-unroll) uses illustrated electoral roll covers in Gujarati, Hindi and English. Move the divider, stretch a section and check the voter count.
+5. [**CoRE Stack Village Atlas**](https://amitportal.github.io/#lab-corestack) follows water through the valley. Explore illustrative facility distances, Mission Antyodaya survey groups, national livestock counts and field questions.
+
+Each Living Rights animation includes an interactive example and individual playback control. The Musings estimator compares independent processing with one shared pass per revision.
 
 ## Repository Structure
 
@@ -35,6 +37,7 @@ It features five interactive visual labs built on verified public data:
 └── scripts/
     ├── build_image_assets.py         # Builds optimized web portrait and forensic WebP plates
     ├── build_portfolio_data.py       # Compiles public JSON benchmarks (Python 3.12 stdlib)
+    ├── check_demos.py                # Optional Chromium interaction and layout checks
     └── verify_portfolio.py           # Checks privacy isolation, assets, and module integrity
 ```
 
@@ -54,6 +57,15 @@ Run the verification script before committing changes:
 
 ```bash
 python3 scripts/verify_portfolio.py
+```
+
+With the local preview running, exercise all 25 chapters, the Living Rights examples and the Musings estimator in Chromium.
+These optional tests use Playwright and can also target a published URL.
+
+```bash
+uv run --no-project --with playwright playwright install chromium
+uv run --no-project --with playwright python scripts/check_demos.py
+uv run --no-project --with playwright python scripts/check_demos.py --no-webgl
 ```
 
 ## License

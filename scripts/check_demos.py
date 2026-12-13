@@ -1,0 +1,104 @@
+"""Exercise a running portfolio with the optional Playwright Python package."""
+
+import argparse
+from urllib.parse import urljoin
+
+from playwright.sync_api import sync_playwright
+
+
+def check_demos(page, base):
+    errors = []
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+    page.goto(urljoin(base, "#lab-delimitation"), wait_until="domcontentloaded")
+    page.wait_for_selector(".act-pill")
+
+    def click(selector, index=0):
+        page.locator(selector).nth(index).evaluate("button => button.click()")
+
+    def set_value(selector, value):
+        page.locator(selector).evaluate(
+            """(el, value) => {
+                el.value = value;
+                el.dispatchEvent(new Event('input', { bubbles: true }));
+            }""", value
+        )
+
+    def outcome():
+        return page.locator(".outcome").inner_text()
+
+    # Seek through every chapter even when the canvas is below the fold.
+    labs = {"delimitation": 8, "corestack": 5, "unroll": 4, "form20": 4, "discourse": 4}
+    for width in (320, 390, 768, 1180, 1440):
+        page.set_viewport_size({"width": width, "height": 950})
+        for lab, chapters in labs.items():
+            click(f'[data-theatre="{lab}"]')
+            assert page.locator(".act-pill").count() == chapters, lab
+            for index in range(chapters):
+                click(".act-pill", index)
+                set_value("#theatre-scrubber", 63)
+                assert not errors, (lab, index, errors)
+                overflow = page.evaluate("""() => [...document.querySelectorAll(
+                    'body,.theatre-shell,.theatre-controls-bar,.theatre-sandbox,.choices,.vote-grid,.mini-controls'
+                )].filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.className || el.tagName)""")
+                assert not overflow, (width, lab, index, overflow)
+        print(f"Checked all chapters at {width}px")
+
+    assert page.locator("#theatre-play").inner_text() == "Play"
+    click(".act-pill", 2)
+    before = outcome()
+    click(".options .choices button", 5)
+    assert outcome() != before
+    click(".act-pill", 3)
+    page.locator("textarea").fill("constructor")
+    page.locator("textarea").fill("")
+    assert "No matching" in outcome()
+
+    click('[data-theatre="form20"]')
+    for candidates, total in [(3, "131"), (6, "503")]:
+        set_value(".story-slider input", candidates)
+        assert total in outcome()
+    click(".act-pill", 3)
+    for index in range(24):
+        click(".vote-grid button", index)
+        assert "review" in outcome()
+        click(".vote-grid button", index)
+        assert "match" in outcome()
+    click(".options .choices button", 2)
+    assert "blank" in outcome()
+
+    click('[data-theatre="unroll"]')
+    click(".act-pill", 2)
+    click(".options .choices button")
+    set_value(".story-slider input", 32)
+    assert "clipped" in outcome()
+    click(".options .choices button", 1)
+    assert "follows" in outcome()
+
+    for group in page.locator(".mini-controls").all():
+        for button in group.locator("button").all():
+            button.evaluate("el => el.click()")
+        group.locator(".motion-btn").evaluate("el => el.click()")
+    assert page.locator(".motion-btn[aria-pressed=false]").count() == 8
+
+    page.goto(urljoin(base, "musings.html"), wait_until="domcontentloaded")
+    page.wait_for_selector("#tax-matrix span")
+    for teams in (1, 10, 20):
+        set_value("#tax-teams", teams)
+        assert page.locator("#tax-matrix span").count() == teams * 5
+        assert f"{(teams - 1) * 5} avoidable" in page.locator("#tax-counts").inner_text()
+    assert not errors, errors
+    print("Lab controls, Living Rights and Musings passed.")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("base", nargs="?", default="http://localhost:8000/")
+    parser.add_argument("--chromium", help="Use an existing Chromium executable")
+    parser.add_argument("--no-webgl", action="store_true", help="Exercise the overhead map fallback")
+    args = parser.parse_args()
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(
+            executable_path=args.chromium, args=["--disable-webgl"] if args.no_webgl else []
+        )
+        check_demos(browser.new_page(reduced_motion="reduce"), args.base)
+        browser.close()

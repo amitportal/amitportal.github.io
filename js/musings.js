@@ -62,33 +62,40 @@ function initPublicInfoTaxCalculator() {
   const update = () => {
     const revs = Number(revEl.value);
     const teams = Number(teamsEl.value);
-    revVal.textContent = `${revs} national revisions`;
-    teamsVal.textContent = `${teams} siloed teams`;
-
-    const pagesBillions = (revs * teams * 0.2).toFixed(1);
-    const flashCroreLow = Math.round(revs * teams * 0.4);
-    const flashCroreHigh = Math.round(revs * teams * 1.6);
-    const gwhLow = (revs * teams * 0.04).toFixed(1);
-    const gwhHigh = (revs * teams * 0.12).toFixed(1);
-    const co2Tonnes = Math.round(revs * teams * 56);
-    const pdfTb = Math.round(revs * teams * 8);
-
+    revVal.textContent = revs + (revs === 1 ? " revision" : " revisions");
+    teamsVal.textContent = teams + (teams === 1 ? " team" : " teams");
+    const total = revs * teams;
+    const extra = total - revs;
+    document.getElementById("tax-counts").textContent =
+      total + " independent " + (total === 1 ? "pass" : "passes") + " · " + revs +
+      " shared · " + extra + " avoidable";
+    const matrix = document.getElementById("tax-matrix");
+    matrix.style.gridTemplateColumns = "repeat(20, 1fr)";
+    matrix.replaceChildren(...Array.from({length:total}, (_, i) => {
+      const tile = document.createElement("span");
+      tile.style.gridColumn = String(1 + i % teams);
+      tile.style.gridRow = String(1 + Math.floor(i / teams));
+      if (i % teams === 0) tile.className = "shared";
+      return tile;
+    }));
+    const amount = n => Number(n.toFixed(2)).toLocaleString("en-IN");
+    const range = (low, high) => extra ? amount(extra*low) + "–" + amount(extra*high) : "0";
     outEl.innerHTML = `
       <div class="tax-stat">
-        <div class="val">₹${flashCroreLow}–${flashCroreHigh} Cr</div>
-        <div class="lbl">Redundant Flash-class VLM fees (${pagesBillions}B page parses)</div>
+        <div class="val">${amount(extra * 20)} crore</div>
+        <div class="lbl">Repeated page reads</div>
       </div>
       <div class="tax-stat">
-        <div class="val">${gwhLow}–${gwhHigh} GWh</div>
-        <div class="lbl">Avoidable electricity (~${co2Tonnes.toLocaleString()} tonnes CO₂)</div>
+        <div class="val">₹${range(.4,1.6)} Cr</div>
+        <div class="lbl">Extra processing fees</div>
       </div>
       <div class="tax-stat">
-        <div class="val">${pdfTb} TB</div>
-        <div class="lbl">Duplicated scanned image-PDF bloat across silos</div>
+        <div class="val">${range(.04,.12)} GWh</div>
+        <div class="lbl">Extra electricity · about ${amount(extra * 56)} tonnes of CO₂</div>
       </div>
-      <div class="tax-stat good">
-        <div class="val">&lt;50 GB</div>
-        <div class="lbl">Clean native Parquet/CSV export (99.9% savings)</div>
+      <div class="tax-stat">
+        <div class="val">${amount(extra * 8)} TB</div>
+        <div class="lbl">Extra PDF copies if every team stores its own scans</div>
       </div>
     `;
   };

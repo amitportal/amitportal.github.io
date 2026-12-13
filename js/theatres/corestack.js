@@ -1,576 +1,471 @@
-/**
- * Theatre 5: CoRE Stack (IIT Delhi) — Pan-India Village-Level Data & Cross-Layer Analysis
- * Grounded directly in core-stack-backend and landscape-explorer (Know Your Landscape
- * & /explore_data GeoLibre):
- *   1. Pan-India Village Geometry Backbone (cs_admin_standard.gpkg, 630,898 villages)
- *   2. Facilities Proximity (4,209,378 points -> 25 L3 classes -> 11 L2 categorical needs)
- *   3. Mission Antyodaya 2020 Cluster Analysis (~250 raw -> 121 params -> 64 features -> 21 indicators)
- *   4. 20th Livestock Census Village Mapping (513,599 villages; Large vs Small animal economies)
- *   5. Live Cross-Layer Decision Synthesis in KYL & GeoLibre (85 layers: 41 WMS + 44 lazy WFS)
- */
+import { lerp } from "../stage-engine.js";
+import { viewer, river, sites, roads } from "./valley.js";
+import { story, chapter, text, box, line, dot, fmt, ink, dim, mint, gold, red, blue, purple } from "./story.js";
 
-import {
-  PALETTE,
-  drawArrow,
-  drawGlowCircle,
-  drawPill,
-  drawPolygon,
-  drawRoundRect,
-  laggedStart,
-  lerp,
-  smooth,
-} from "../stage-engine.js";
-
-const CROSS_LAYER_SCENARIOS = [
-  {
-    id: "water",
-    label: "1. Water-Security Triage",
-    headline: "111,658 Villages (17.7% of India) at Water-Security Risk",
-    layers: ["MWS Hydrology", "Antyodaya: Irrigation (Low) + Farm Emp. (High)", "Livestock Water Budget"],
-    verdict:
-      "Overlaying Antyodaya Farm Employment (High) and Irrigation (Low) with stressed Micro-Watersheds and livestock water demand pinpoints villages needing urgent rainwater harvesting and watershed works.",
-    targetVillage: 1,
-    accent: "#FF6B6B",
-  },
-  {
-    id: "dairy",
-    label: "2. Dairy & Vet Siting",
-    headline: "High Dairy Herd + Pastures + Distant Veterinary Support",
-    layers: ["Livestock: High Female Cattle/Buffalo", "Antyodaya: High Common Pastures", "Facilities: Dairy/Vet > 11 km"],
-    verdict:
-      "Pairing large female dairy herds and common pastures with distant Livestock Support Access identifies concrete candidate villages for milk chilling routes and mobile veterinary outreach.",
-    targetVillage: 2,
-    accent: "#F4C430",
-  },
-  {
-    id: "credit",
-    label: "3. SHG Credit vs Bank Access",
-    headline: "42,744 Villages With Strong SHGs Yet Low Credit Uptake",
-    layers: ["Facilities: Financial Inclusion < 2.2 km", "Antyodaya: High SHG Fed. + Low SHG Credit"],
-    verdict:
-      "Crossing physical bank/CSC distance with Antyodaya SHG credit separates 'no bank nearby' from 'bank is close, institutional credit linkage is blocked.'",
-    targetVillage: 0,
-    accent: "#58C4DD",
-  },
-  {
-    id: "school",
-    label: "4. Full Schooling Ladder",
-    headline: "Baseline Bundle (max) Catches Hidden Secondary-School Gaps",
-    layers: ["Facilities L2: Essential Education (max rollup)", "Primary 1.2 km vs Secondary 9.4 km"],
-    verdict:
-      "Using the farthest required school tier (max) instead of average distance exposes where a close primary school hides a 9.4 km secondary-school dropout cliff.",
-    targetVillage: 3,
-    accent: "#5CD68D",
-  },
+// Illustrative distances, in the same order as the facility categories.
+const journeys = [
+  [
+    ["Primary school", 1.2],
+    ["Upper primary", 3.6],
+    ["Secondary school", 9.4],
+  ],
+  [
+    ["Higher secondary", 6],
+    ["College", 11.2],
+    ["University", 18],
+  ],
+  [
+    ["Sub-centre", 2.4],
+    ["Primary health centre", 7.8],
+  ],
+  [
+    ["Community health centre", 14],
+    ["District hospital", 21],
+    ["Tertiary hospital", 38],
+  ],
+  [["Fair price shop", 1.5]],
+  [
+    ["Service centre", 1.7],
+    ["Bank agent", 2],
+    ["Bank branch", 6],
+    ["ATM", 4.6],
+  ],
+  [
+    ["APMC mandi", 7.2],
+    ["Regulated market", 2.6],
+  ],
+  [
+    ["Warehouse", 8],
+    ["Cold storage", 11.2],
+    ["Processing unit", 14],
+  ],
+  [["Cooperative", 4.3]],
+  [["Livestock service", 11.4]],
+  [["Farm support", 5.1]],
 ];
-
-export function createCoreStackTheatre(benchmarks) {
-  const cs = benchmarks.corestack;
-  const state = {
-    scenarioId: "water",
-    selectedNeedIdx: 0,
-    selectedAntyodayaIdx: 17, // Irrigation & Watershed
-  };
-
-  const acts = [
-    {
-      shortLabel: "Act I",
-      title: "Pan-India Village Anchor: Bridging Micro-Watersheds to Villages",
-      durationSec: 12.5,
-      latex: "983,551\\; \\text{raw inputs} \\to 630,898\\; \\text{standard villages } (\\text{cs\\_admin\\_standard.gpkg})",
-      formulaFallback: "cs_admin_standard.gpkg: 630,898 repaired villages joining MWS hydrology to rural planning",
-      narration:
-        "Rural life unfolds at village and Gram Panchayat scale, while ecology flows along micro-watersheds. One SQLite-indexed village backbone unites both on demand in seconds.",
-    },
-    {
-      shortLabel: "Act II",
-      title: "4.21M Public Facilities -> 11 Categorical Village Needs",
-      durationSec: 14.0,
-      latex: "d_{\\text{bundle}} = \\max_{k} d_k\\;(\\text{Edu, Health, Fin}),\\quad d_{\\text{gateway}} = \\min_{j} d_j\\;(\\text{Mandi, Adv. Health})",
-      formulaFallback: "4,209,378 points -> 25 L3 classes -> 11 L2 categorical needs (max bundles vs min gateways)",
-      narration:
-        "Cross-border R-tree and KD-tree routing measures true distance from every village to 11 categorical needs, exposing bottlenecks like distant secondary schools.",
-    },
-    {
-      shortLabel: "Act III",
-      title: "Mission Antyodaya: ~250 Survey Fields -> 21 Actionable Indicators",
-      durationSec: 14.5,
-      latex: "\\sim 250\\; \\text{raw cols} \\to 121\\; \\text{params} \\to 64\\; \\text{features} \\xrightarrow{\\text{K-Means}} 21\\; \\text{Low/Med/High indicators}",
-      formulaFallback: "631,249 villages: ~250 raw survey columns squashed cleanly into 21 clustered Low/Med/High indicators",
-      narration:
-        "Squashing ~250 raw Mission Antyodaya columns into 21 clean Low/Medium/High indicators lets block planners spot multi-sector bottlenecks while keeping 109 raw fields inspectable.",
-    },
-    {
-      shortLabel: "Act IV",
-      title: "Village Livestock Mapping: Large Dairy Capital vs Small-Animal Buffer",
-      durationSec: 13.0,
-      latex: "513,599\\; \\text{villages } (86.81\\%\\text{ matched}):\\; \\text{Large (Cattle+Buffalo)} \\;\\&\\; \\text{Small (Goat+Sheep+Pig)}",
-      formulaFallback: "513,599 villages (536.76M national headcount): Large dairy/water demand vs Small landless resilience",
-      narration:
-        "Child-village name-set overlap resolves uncoded Livestock Census rows. Separating large dairy animals from small liquid herds links fodder, water budgets, and landless livelihoods.",
-    },
-    {
-      shortLabel: "Act V",
-      title: "Interconnected Synthesis in Know Your Landscape & GeoLibre",
-      durationSec: 14.5,
-      latex: "\\text{Facilities}_{11} \\;\\oplus\\; \\text{Antyodaya}_{21} \\;\\oplus\\; \\text{Livestock}_{5} \\;\\oplus\\; \\text{MWS} \\xrightarrow{/\\text{explore\\_data}} 85\\; \\text{live layers}",
-      formulaFallback: "Facilities + Antyodaya + Livestock + Watersheds -> 85 lazy-hydrated GeoLibre layers (7.5–43.9s compute)",
-      narration:
-        "In Know Your Landscape and GeoLibre (/explore_data), all three village layers combine with watersheds and IMD SPI-6 drought to turn raw maps into clear field decisions.",
-    },
-  ];
-
-  // Representative 4-village block mosaic for clear 3B1B visual storytelling
-  function getVillagePolys(mx, my, mw, mh) {
-    return [
-      {
-        name: "V1 · North Bank",
-        pts: [[mx + 22, my + 48], [mx + mw * 0.48, my + 38], [mx + mw * 0.50, my + mh * 0.48], [mx + 20, my + mh * 0.50]],
-        center: [mx + mw * 0.27, my + mh * 0.30],
-        tier: "HIGH",
-        large: 420,
-        small: 180,
-      },
-      {
-        name: "V2 · Dryland Basin",
-        pts: [[mx + mw * 0.48, my + 38], [mx + mw - 20, my + 46], [mx + mw - 24, my + mh * 0.52], [mx + mw * 0.50, my + mh * 0.48]],
-        center: [mx + mw * 0.72, my + mh * 0.31],
-        tier: "LOW",
-        large: 610,
-        small: 340,
-      },
-      {
-        name: "V3 · Pasture Belt",
-        pts: [[mx + 20, my + mh * 0.50], [mx + mw * 0.50, my + mh * 0.48], [mx + mw * 0.46, my + mh - 36], [mx + 26, my + mh - 42]],
-        center: [mx + mw * 0.26, my + mh * 0.72],
-        tier: "MEDIUM",
-        large: 890,
-        small: 290,
-      },
-      {
-        name: "V4 · Border Hamlet",
-        pts: [[mx + mw * 0.50, my + mh * 0.48], [mx + mw - 24, my + mh * 0.52], [mx + mw - 26, my + mh - 34], [mx + mw * 0.46, my + mh - 36]],
-        center: [mx + mw * 0.71, my + mh * 0.72],
-        tier: "LOW",
-        large: 210,
-        small: 760,
-      },
-    ];
+const plans = [
+  [
+    "Water",
+    "Fields",
+    "River",
+    "A farming village reports little irrigation. Which fields lose access to water first, and in what season?",
+    "Compare irrigation and cultivation with the local water balance and livestock demand before choosing a site.",
+  ],
+  [
+    "Dairy",
+    "Herds",
+    "Dairy service",
+    "Where would a mobile veterinary visit help?",
+    "Check the herd counts, pasture access and actual travel time to the closest livestock service.",
+  ],
+  [
+    "Credit",
+    "Village",
+    "Bank",
+    "A bank is nearby, but self-help groups report low access to credit. What stands in the way?",
+    "Ask about opening hours, eligibility and paperwork before assuming the village needs a new branch.",
+  ],
+  [
+    "School",
+    "Village",
+    "Secondary school",
+    "Can a pupil reach secondary school as easily as primary school?",
+    "Walk the route with families. Check seasonal crossings, bus schedules and safety before proposing transport.",
+  ],
+];
+function pin(c, pt, name, col, w, lift) {
+  const [x, y] = pt;
+  const size = w < 520 ? 11 : 13;
+  c.font = "600 " + size + 'px "Plus Jakarta Sans",system-ui,sans-serif';
+  const width = c.measureText(name).width + 20;
+  const cx = Math.min(w - width / 2 - 5, Math.max(width / 2 + 5, x));
+  line(c, [pt, [cx, y - lift]], col, 2);
+  dot(c, x, y, 4, col);
+  box(c, cx - width / 2, y - lift - 14, width, 28, "#091b2eed", 6);
+  text(c, name, cx, y - lift, size, col);
+}
+function terrain(c, { w, h, t, visible, small }, view, plan) {
+  if (visible) viewer.load();
+  const gl = viewer.scene;
+  viewer.canvas.hidden = !gl;
+  const scale = Math.min(w / 17, (h - 96) / 10);
+  if (!gl && viewer.poster.naturalWidth)
+    c.drawImage(viewer.poster, w / 2 - 8 * scale, h / 2 - 5 * scale, 16 * scale, 10 * scale);
+  const project = gl
+    ? gl.render({ w, h, pitch: view === 1 ? 1.36 : 0.86, yaw: 0.09 * Math.sin(t * 6.28) + 0.14, closed: false })
+    : (x, z) => [w / 2 + x * scale, h / 2 + z * scale];
+  const at = (pt) => project(...pt, 0.42);
+  const path = Array.from({ length: 81 }, (_, i) => {
+    const z = i / 8 - 5;
+    return project(river(z), z, 0.16);
+  });
+  text(c, "Illustrative valley", 16, 24, 13, dim, w - 32, "left");
+  if (view === 1 || view === 2) {
+    // Schematic drainage, independent of village boundaries.
+    for (let i = 0; i < 14; i++) {
+      const z = (i % 7) - 4,
+        x = i < 7 ? -6 : 6;
+      const pts = Array.from({ length: 24 }, (_, j) => {
+        const q = j / 23,
+          zz = z + q * 1.5;
+        return project(lerp(x, river(zz), q), zz, 0.14);
+      });
+      line(c, pts, "#a2e9fb8f", 1.5);
+      dot(c, ...pts[Math.floor(((t * 5 + i * 0.31) % 1) * 24)], 2.2, "#ebfeff");
+    }
+    line(c, path, "#123853", 6);
+    line(c, path, blue, 3.5);
+    for (let j = 0; j < 7; j++) dot(c, ...path[Math.floor(((t * 3 + j / 7) % 1) * 80)], 3, ink);
   }
+  if (view === 0 || view === 2) {
+    c.lineDashOffset = -t * 125;
+    const edge = path.map((_, i) => project(-0.58 + Math.sin(i / 13) * 0.51, i / 8 - 5, 0.24));
+    line(c, edge, "#453627", 5, [6, 6]);
+    line(c, edge, gold, 3, [6, 6]);
+    c.lineDashOffset = 0;
+  }
+  if (view !== 3) {
+    pin(c, at(sites[0]), "Rampur", ink, w, 36);
+    pin(c, at(sites[2]), "Devpur", ink, w, 36);
+    text(
+      c,
+      ["Dashed line · village boundary", "Blue lines · water flow", "Two villages share one catchment"][view],
+      w / 2,
+      h - 23,
+      small ? 13 : 16,
+      view === 0 ? gold : blue,
+      w - 22,
+    );
+  } else {
+    const route =
+      plan === 0
+        ? [
+            [-4, 3.5],
+            [-2.2, 3],
+            [river(2.7), 2.7],
+          ]
+        : plan === 2
+          ? roads[0]
+          : [...roads[0], ...roads[1].slice(0, -1).reverse()];
+    const pts = route.map(at);
+    const col = [blue, gold, mint, purple][plan];
+    line(c, pts, "#08182ca6", 7);
+    c.lineDashOffset = -t * 150;
+    line(c, pts, col, 3, [7, 4]);
+    c.lineDashOffset = 0;
+    pin(c, pts[0], plans[plan][1], ink, w, small ? 29 : 44);
+    pin(c, pts.at(-1), plans[plan][2], col, w, plan === 2 ? 69 : 35);
+    text(c, "Field question   /   " + plans[plan][0], w / 2, h - 23, 15, col);
+  }
+}
 
-  function render(ctx, { w, h, actIndex, t }) {
-    drawPill(ctx, "CORE STACK (IIT DELHI) · PAN-INDIA VILLAGE DATA & KYL / GEOLIBRE SYNTHESIS", 18, 20, PALETTE.emerald);
-
-    const mx = 22;
-    const my = 50;
-    const mw = Math.min(w * 0.54, 400);
-    const mh = h - 74;
-    const rx = mx + mw + 18;
-    const rw = Math.max(155, w - rx - 18);
-
-    if (actIndex === 2) {
-      // Act III: Dramatic 3B1B Funnel: ~250 Raw Antyodaya Cols -> 121 -> 64 -> 21 Indicators -> 4 Profiles
-      const fw = w - 48;
-      const stages = [
-        { x: 24, w: fw * 0.21, title: "~250 RAW FIELDS", sub: "32 State/UT CSVs\n631,249 villages", col: PALETTE.coral },
-        { x: 24 + fw * 0.25, w: fw * 0.20, title: "121 -> 64 FEATURES", sub: "Ratios, binary,\nordinal scores", col: PALETTE.gold },
-        { x: 24 + fw * 0.49, w: fw * 0.22, title: "21 INDICATORS", sub: "MiniBatch K-Means\nLow / Med / High", col: PALETTE.cyan },
-        { x: 24 + fw * 0.75, w: fw * 0.25, title: "DECISION PROFILES", sub: "109 raw fields kept\nin KYL for drill-down", col: PALETTE.emerald },
-      ];
-      stages.forEach((st, i) => {
-        const p = laggedStart(t, i, 4, 0.2);
-        const sh = lerp(164, 96, i / 3);
-        const sy = 70 + (164 - sh) / 2;
-        drawRoundRect(ctx, st.x, sy, st.w, sh, 10);
-        ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
-        ctx.fill();
-        ctx.strokeStyle = p > 0.2 ? st.col : PALETTE.slate;
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
-        ctx.fillStyle = st.col;
-        ctx.font = '700 10px "JetBrains Mono", monospace';
-        ctx.fillText(st.title, st.x + 10, sy + 26);
-        st.sub.split("\n").forEach((ln, li) => {
-          ctx.fillStyle = PALETTE.ink;
-          ctx.font = '10px "Plus Jakarta Sans", sans-serif';
-          ctx.fillText(ln, st.x + 10, sy + 50 + li * 16);
-        });
-        if (i < 3) {
-          drawArrow(ctx, st.x + st.w + 2, 152, stages[i + 1].x - 3, 152, st.col, p, 2);
+export function createCoreStackTheatre({ corestack: d }) {
+  let view = 2,
+    need = 0,
+    category = 17,
+    profile = 0,
+    herd = 0,
+    plan = 0;
+  const categories = d.antyodaya_21_categories;
+  const animals = d.livestock_species;
+  const needs = d.facility_needs_11;
+  function target() {
+    const ds = journeys[need].map((r) => r[1]);
+    return needs[need].rollup === "max" ? Math.max(...ds) : Math.min(...ds);
+  }
+  const chapters = [
+    chapter(
+      "Water",
+      "Where does rainwater go?",
+      "Back in Rampur and Devpur, rain runs downhill from both villages into one river. The land that drains to the same outlet forms a catchment. Its edge can cross a village boundary.",
+      "Compare the layers",
+      "This is the fictional valley from the first lab. CoRE Stack connects village boundaries with smaller catchments, called micro-watersheds, so communities can study shared water.",
+      ({ buttons, say, detail }) => {
+        function update() {
+          say(
+            ["Village boundary", "Water flow", "One river, two villages"][view],
+            [
+              "The dashed line separates two administrative areas.",
+              "Follow the drops from the slopes towards the river.",
+              "A project upstream can affect water downstream. Both villages have a reason to plan together.",
+            ][view],
+          );
         }
-      });
-
-      // Bottom: 4 Verified National Cross-Category Village Profiles
-      const py = 252;
-      const cardW = (fw - 18) / 2;
-      cs.antyodaya_profiles.forEach((prof, i) => {
-        const cx = 24 + (i % 2) * (cardW + 18);
-        const cy = py + Math.floor(i / 2) * 84;
-        const p = laggedStart(t, i + 1, 5, 0.14);
-        const col = i === 0 ? PALETTE.coral : i === 1 ? PALETTE.gold : i === 2 ? PALETTE.cyan : PALETTE.emerald;
-        drawRoundRect(ctx, cx, cy, cardW, 74, 9);
-        ctx.fillStyle = "rgba(12, 19, 36, 0.92)";
-        ctx.fill();
-        ctx.strokeStyle = p > 0.2 ? col : PALETTE.slate;
-        ctx.stroke();
-        ctx.fillStyle = col;
-        ctx.font = '700 11px "JetBrains Mono", monospace';
-        ctx.fillText(`${prof.title} · ${prof.villages.toLocaleString()} villages`, cx + 10, cy + 22, cardW - 20);
-        ctx.fillStyle = PALETTE.muted;
-        ctx.font = '10px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText(prof.rule, cx + 10, cy + 44, cardW - 20);
-        drawRoundRect(ctx, cx + 10, cy + 56, Math.max(10, (cardW - 20) * (prof.pct / 20) * p), 6, 3);
-        ctx.fillStyle = col;
-        ctx.fill();
-      });
-      return;
-    }
-
-    if (actIndex === 3) {
-      // Act IV: Village Livestock Economies (Large Dairy Capital vs Small-Animal Landless Buffer)
-      const bx = 26;
-      const by = 56;
-      const bw = w - 52;
-      ctx.fillStyle = PALETTE.gold;
-      ctx.font = '700 11px "JetBrains Mono", monospace';
-      ctx.fillText("20TH LIVESTOCK CENSUS · 513,599 MATCHED LGD VILLAGES (536.76M NATIONAL HEADCOUNT)", bx, by + 12);
-
-      cs.livestock_species.forEach((sp, i) => {
-        const p = laggedStart(t, i, 5, 0.14);
-        const y = by + 32 + i * 54;
-        const isLarge = sp.group.startsWith("Large");
-        const col = isLarge ? PALETTE.gold : PALETTE.emerald;
-
-        ctx.fillStyle = PALETTE.ink;
-        ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText(`${sp.name} (${sp.group})`, bx, y + 14);
-        ctx.fillStyle = col;
-        ctx.font = '700 11px "JetBrains Mono", monospace';
-        ctx.textAlign = "right";
-        ctx.fillText(`${sp.millions.toFixed(1)}M (${sp.share_pct}%)`, bx + bw, y + 14);
-        ctx.textAlign = "left";
-
-        drawRoundRect(ctx, bx, y + 22, bw, 14, 7);
-        ctx.fillStyle = PALETTE.slate;
-        ctx.fill();
-        drawRoundRect(ctx, bx, y + 22, Math.max(8, bw * (sp.share_pct / 40) * p), 14, 7);
-        ctx.fillStyle = col;
-        ctx.fill();
-      });
-
-      // Two-economy summary cards at bottom
-      const cy = by + 308;
-      const cw = (bw - 16) / 2;
-      drawRoundRect(ctx, bx, cy, cw, 68, 9);
-      ctx.fillStyle = PALETTE.goldFill;
-      ctx.fill();
-      ctx.strokeStyle = PALETTE.gold;
-      ctx.stroke();
-      ctx.fillStyle = PALETTE.gold;
-      ctx.font = '700 10px "JetBrains Mono", monospace';
-      ctx.fillText("LARGE ANIMALS (CATTLE + BUFFALO)", bx + 10, cy + 22);
-      ctx.fillStyle = PALETTE.ink;
-      ctx.font = '10px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText("Dairy capital (female share), fodder & water budget", bx + 10, cy + 44);
-
-      drawRoundRect(ctx, bx + cw + 16, cy, cw, 68, 9);
-      ctx.fillStyle = PALETTE.emeraldFill;
-      ctx.fill();
-      ctx.strokeStyle = PALETTE.emerald;
-      ctx.stroke();
-      ctx.fillStyle = PALETTE.emerald;
-      ctx.font = '700 10px "JetBrains Mono", monospace';
-      ctx.fillText("SMALL ANIMALS (GOAT + SHEEP + PIG)", bx + cw + 26, cy + 22);
-      ctx.fillStyle = PALETTE.ink;
-      ctx.font = '10px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText("Liquid livelihood cushion for landless households", bx + cw + 26, cy + 44);
-      return;
-    }
-
-    // Acts I, II, V: Live Village Mosaic Canvas + Right Telemetry / Cross-Layer Card
-    drawRoundRect(ctx, mx, my, mw, mh, 12);
-    ctx.fillStyle = "rgba(10, 17, 32, 0.94)";
-    ctx.fill();
-    ctx.strokeStyle = PALETTE.gridStrong;
-    ctx.stroke();
-
-    const villages = getVillagePolys(mx, my, mw, mh);
-    const scen = CROSS_LAYER_SCENARIOS.find((s) => s.id === state.scenarioId) || CROSS_LAYER_SCENARIOS[0];
-
-    // Draw 4 village polygons styled by Antyodaya rdbu / scenario focus
-    villages.forEach((v, idx) => {
-      const p = laggedStart(t, idx, 4, 0.12);
-      const isTarget = actIndex === 4 && idx === scen.targetVillage;
-      let fill =
-        v.tier === "HIGH"
-          ? "rgba(88, 196, 221, 0.16)"
-          : v.tier === "MEDIUM"
-          ? "rgba(244, 196, 48, 0.14)"
-          : "rgba(255, 107, 107, 0.16)";
-      let stroke =
-        isTarget ? scen.accent : v.tier === "HIGH" ? PALETTE.cyan : v.tier === "MEDIUM" ? PALETTE.gold : PALETTE.coral;
-      if (actIndex === 0) {
-        fill = "rgba(88, 196, 221, 0.10)";
-        stroke = PALETTE.cyan;
-      }
-      drawPolygon(ctx, v.pts, fill, stroke, isTarget ? 2.6 : 1.3, p);
-    });
-
-    // Micro-Watershed organic overlay crossing village boundaries
-    const mwsPts = [
-      [mx + 38, my + 66],
-      [mx + mw * 0.56, my + 44],
-      [mx + mw * 0.88, my + 128],
-      [mx + mw * 0.72, my + mh - 52],
-      [mx + 48, my + mh * 0.68],
-    ];
-    drawPolygon(ctx, mwsPts, "transparent", PALETTE.cyan, 2.0, smooth(t));
-    ctx.fillStyle = PALETTE.cyan;
-    ctx.font = '9px "JetBrains Mono", monospace';
-    ctx.fillText("MICRO-WATERSHED BOUNDARY (mws WFS)", mx + 26, my + 24);
-
-    // Facility rays in Act II or Act V
-    if (actIndex === 1 || actIndex === 4) {
-      const srcV = villages[actIndex === 4 ? scen.targetVillage : 3];
-      const targets = [
-        { x: mx + mw * 0.18, y: my + mh * 0.18, label: "Primary (1.2 km)", col: PALETTE.emerald },
-        { x: mx + mw * 0.88, y: my + mh * 0.16, label: "Secondary (9.4 km · MAX)", col: PALETTE.gold },
-        { x: mx + mw * 0.90, y: my + mh * 0.84, label: "Cross-Tehsil Mandi (2.6 km · MIN)", col: PALETTE.cyan },
-      ];
-      targets.forEach((tg, i) => {
-        const p = laggedStart(t, i, 3, 0.2);
-        drawGlowCircle(ctx, tg.x, tg.y, 5, tg.col, 1);
-        drawArrow(ctx, srcV.center[0], srcV.center[1], tg.x, tg.y, tg.col, p, 2);
-        ctx.fillStyle = tg.col;
-        ctx.font = '9px "JetBrains Mono", monospace';
-        ctx.fillText(tg.label, Math.min(tg.x - 16, mx + mw - ctx.measureText(tg.label).width - 10), tg.y - 8);
-      });
-    }
-
-    // Draw labels last so route lines stay behind the text.
-    villages.forEach(v => {
-      const [x,y] = v.center;
-      drawRoundRect(ctx, x-75, y-14, 150, 31, 5);
-      ctx.fillStyle = "#081426ed";
-      ctx.fill();
-      ctx.textAlign = "center";
-      ctx.fillStyle = PALETTE.ink;
-      ctx.font = '700 10px "JetBrains Mono", monospace';
-      ctx.fillText(v.name, x, y-2, 142);
-      ctx.fillStyle = "#c1d3df";
-      ctx.font = '9px "JetBrains Mono", monospace';
-      ctx.fillText(`Tier: ${v.tier} · Herd: ${v.large}L/${v.small}S`, x, y+10, 142);
-      ctx.textAlign = "left";
-    });
-
-    // Right panel
-    drawRoundRect(ctx, rx, my, rw, mh, 12);
-    ctx.fillStyle = "rgba(15, 23, 42, 0.94)";
-    ctx.fill();
-    ctx.strokeStyle = actIndex === 4 ? scen.accent : PALETTE.emerald;
-    ctx.lineWidth = 1.4;
-    ctx.stroke();
-
-    if (actIndex === 0) {
-      ctx.fillStyle = PALETTE.emerald;
-      ctx.font = '700 11px "JetBrains Mono", monospace';
-      ctx.fillText("SUB-MINUTE ON-DEMAND ENGINE", rx + 12, my + 26);
-      cs.tehsil_validation.forEach((row, i) => {
-        const y = my + 52 + i * 76;
-        drawRoundRect(ctx, rx + 12, y, rw - 24, 64, 8);
-        ctx.fillStyle = "rgba(8, 14, 28, 0.92)";
-        ctx.fill();
-        ctx.strokeStyle = PALETTE.gridStrong;
-        ctx.stroke();
-        ctx.fillStyle = PALETTE.ink;
-        ctx.font = '600 10px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText(row.pipeline, rx + 20, y + 20);
-        ctx.fillStyle = PALETTE.cyan;
-        ctx.font = '700 11px "JetBrains Mono", monospace';
-        ctx.fillText(`440/440 tehsils · Median ${row.median_s}s`, rx + 20, y + 40);
-      });
-      drawPill(ctx, "EXPLICIT STATUS FLAGS: NO FAKE ZEROS", rx + 12, my + mh - 24, PALETTE.gold);
-    } else if (actIndex === 1) {
-      const need = cs.facility_needs_11[state.selectedNeedIdx] || cs.facility_needs_11[0];
-      ctx.fillStyle = PALETTE.cyan;
-      ctx.font = '700 11px "JetBrains Mono", monospace';
-      ctx.fillText("11 CATEGORICAL NEEDS (4.21M PTS)", rx + 12, my + 26);
-      drawRoundRect(ctx, rx + 12, my + 44, rw - 24, 118, 8);
-      ctx.fillStyle = "rgba(8, 14, 28, 0.92)";
-      ctx.fill();
-      ctx.strokeStyle = PALETTE.gold;
-      ctx.stroke();
-      ctx.fillStyle = PALETTE.gold;
-      ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText(need.name, rx + 20, my + 68);
-      ctx.fillStyle = PALETTE.cyan;
-      ctx.font = '700 10px "JetBrains Mono", monospace';
-      ctx.fillText(`Domain: ${need.domain} · Rollup: ${need.rollup.toUpperCase()}`, rx + 20, my + 90);
-      ctx.fillStyle = PALETTE.muted;
-      ctx.font = '10px "Plus Jakarta Sans", sans-serif';
-      const words = need.rule.split(" ");
-      let firstLine = words.shift();
-      while (words.length && ctx.measureText(firstLine + " " + words[0]).width < rw - 40) {
-        firstLine += " " + words.shift();
-      }
-      ctx.fillText(firstLine, rx + 20, my + 114);
-      ctx.fillText(words.join(" "), rx + 20, my + 130, rw - 40);
-
-      const logic = [
-        ["max (3 bundles)", "Farthest required tier (bottleneck)", PALETTE.gold],
-        ["min (4 gateways)", "Nearest qualifying option", PALETTE.cyan],
-        ["direct (4 single)", "1-to-1 PDS, Dairy, Coop, Agri", PALETTE.emerald],
-      ];
-      logic.forEach(([k, v, col], i) => {
-        const y = my + 184 + i * 54;
-        ctx.fillStyle = col;
-        ctx.font = '700 11px "JetBrains Mono", monospace';
-        ctx.fillText(k, rx + 14, y);
-        ctx.fillStyle = PALETTE.muted;
-        ctx.font = '10px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText(v, rx + 14, y + 18);
-      });
-    } else {
-      // Act V: Live Cross-Layer Decision Synthesis Card
-      ctx.fillStyle = scen.accent;
-      ctx.font = '700 11px "JetBrains Mono", monospace';
-      ctx.fillText("LIVE KYL + GEOLIBRE (/explore_data)", rx + 12, my + 26);
-      ctx.fillStyle = PALETTE.ink;
-      ctx.font = '700 12px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText(scen.label, rx + 12, my + 52);
-
-      scen.layers.forEach((lyr, i) => {
-        const y = my + 74 + i * 44;
-        drawRoundRect(ctx, rx + 12, y, rw - 24, 36, 7);
-        ctx.fillStyle = "rgba(8, 14, 28, 0.92)";
-        ctx.fill();
-        ctx.strokeStyle = scen.accent;
-        ctx.stroke();
-        ctx.fillStyle = PALETTE.ink;
-        ctx.font = '600 10px "JetBrains Mono", monospace';
-        ctx.fillText(`+ ${lyr}`, rx + 20, y + 22, rw - 40);
-      });
-
-      const fy = my + 226;
-      ctx.fillStyle = PALETTE.emerald;
-      ctx.font = '700 10px "JetBrains Mono", monospace';
-      ctx.fillText("LIVE STACK ARCHITECTURE", rx + 12, fy);
-      const stack = [
-        "• 85 GeoLibre layers (41 WMS + 44 lazy WFS)",
-        "• 3 merged PRs in opengeos/GeoLibre",
-        "• IMD SPI-6 drought kept separate",
-        "• Excel + COG + STAC + 5 Colab notebooks",
-      ];
-      stack.forEach((ln, idx) => {
-        ctx.fillStyle = PALETTE.muted;
-        ctx.font = '10px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText(ln, rx + 12, fy + 20 + idx * 20);
-      });
-    }
-  }
-
-  function buildSandbox(container, api) {
-    // 1. Cross-Layer Village Planning Scenarios
-    const scenGroup = document.createElement("div");
-    scenGroup.className = "sandbox-group";
-    scenGroup.innerHTML = `
-      <div class="sandbox-label"><span>Cross-Layer Decision Scenarios</span><span>Act V</span></div>
-      <div class="pill-row" id="cs-scen-pills"></div>
-      <div class="status-banner pass" id="cs-scen-msg" style="margin-top:10px"></div>
-    `;
-    const pills = scenGroup.querySelector("#cs-scen-pills");
-    const msg = scenGroup.querySelector("#cs-scen-msg");
-
-    const renderScen = (s) => {
-      state.scenarioId = s.id;
-      msg.innerHTML = `<strong>${s.headline}</strong><br>${s.verdict}`;
-      api.redraw();
-    };
-    CROSS_LAYER_SCENARIOS.forEach((s, idx) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = `toggle-pill${idx === 0 ? " active" : ""}`;
-      btn.textContent = s.label;
-      btn.addEventListener("click", () => {
-        pills.querySelectorAll(".toggle-pill").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        renderScen(s);
-        api.goToAct(4, 0.9);
-      });
-      pills.appendChild(btn);
-    });
-    renderScen(CROSS_LAYER_SCENARIOS[0]);
-    container.appendChild(scenGroup);
-
-    // 2. 11 Facility Categorical Needs Inspector
-    const facGroup = document.createElement("div");
-    facGroup.className = "sandbox-group";
-    facGroup.innerHTML = `
-      <div class="sandbox-label"><span>11 Facility Categorical Needs</span><span>Act II</span></div>
-      <select class="sandbox-select" id="cs-need-sel" aria-label="Select facility categorical need"></select>
-      <div class="status-banner warn" id="cs-need-out" style="margin-top:8px"></div>
-    `;
-    const nSel = facGroup.querySelector("#cs-need-sel");
-    const nOut = facGroup.querySelector("#cs-need-out");
-    cs.facility_needs_11.forEach((n, idx) => {
-      const opt = document.createElement("option");
-      opt.value = String(idx);
-      opt.textContent = `${idx + 1}. ${n.name} (${n.rollup})`;
-      nSel.appendChild(opt);
-    });
-    const showNeed = (jump = false) => {
-      state.selectedNeedIdx = Number(nSel.value);
-      const n = cs.facility_needs_11[state.selectedNeedIdx];
-      nOut.innerHTML = `<strong>${n.domain} · Rollup: <code>${n.rollup}</code></strong><br>${n.rule}`;
-      if (jump) api.goToAct(1, 0.9);
-    };
-    nSel.addEventListener("change", () => showNeed(true));
-    showNeed(false);
-    container.appendChild(facGroup);
-
-    // 3. 21 Mission Antyodaya Indicators Inspector
-    const antGroup = document.createElement("div");
-    antGroup.className = "sandbox-group";
-    antGroup.innerHTML = `
-      <div class="sandbox-label"><span>21 Antyodaya Clustered Indicators</span><span>631,249 Villages</span></div>
-      <select class="sandbox-select" id="cs-ant-sel" aria-label="Select Mission Antyodaya indicator"></select>
-      <div class="kv-grid" id="cs-ant-kv" style="margin-top:8px"></div>
-    `;
-    const aSel = antGroup.querySelector("#cs-ant-sel");
-    const aKv = antGroup.querySelector("#cs-ant-kv");
-    cs.antyodaya_21_categories.forEach((cat, idx) => {
-      const opt = document.createElement("option");
-      opt.value = String(idx);
-      opt.textContent = `${idx + 1}. ${cat.name}`;
-      if (idx === state.selectedAntyodayaIdx) opt.selected = true;
-      aSel.appendChild(opt);
-    });
-    const showAnt = (jump = false) => {
-      state.selectedAntyodayaIdx = Number(aSel.value);
-      const c = cs.antyodaya_21_categories[state.selectedAntyodayaIdx];
-      aKv.innerHTML = `
-        <div class="kv-box"><span class="kv-k">Low / Medium Tier</span><span class="kv-v">${c.low_pct}% / ${c.med_pct}%</span></div>
-        <div class="kv-box"><span class="kv-k">High Tier Share</span><span class="kv-v">${c.high_pct}%</span></div>
-      `;
-      if (jump) api.goToAct(2, 0.9);
-    };
-    aSel.addEventListener("change", () => showAnt(true));
-    showAnt(false);
-    container.appendChild(antGroup);
-  }
-
-  return {
+        buttons(["Villages", "Drainage", "Both"], view, (v) => {
+          view = v;
+          update();
+        });
+        update();
+        detail(
+          "Map coverage",
+          fmt(d.admin_standard_villages) +
+            " village polygons form the geographic base. GeoLibre includes " +
+            d.geolibre_rasters +
+            " raster layers and " +
+            d.geolibre_vectors +
+            " vector layers in the project snapshot.",
+        );
+      },
+      (c, f) => terrain(c, f, view),
+    ),
+    chapter(
+      "Access",
+      "Is one nearby school enough?",
+      "A child may live close to primary school but travel much farther for secondary school. Some needs require every service in a set. Others can be met by the nearest available option.",
+      "Choose a service",
+      "The distances here are examples. The project groups " +
+        fmt(d.facilities_points) +
+        " public facilities into 11 needs. Distance alone says little about opening hours, quality or seasonal access.",
+      ({ select, say, detail }) => {
+        function update() {
+          const n = needs[need];
+          say(
+            target().toFixed(1) +
+              " km · " +
+              { max: "farthest required service", min: "nearest alternative", direct: "nearest service" }[
+                n.rollup
+              ],
+            n.rule,
+          );
+        }
+        select(
+          "Public service",
+          needs.map((n) => n.name),
+          need,
+          (i) => {
+            need = i;
+            update();
+          },
+        );
+        update();
+        detail(
+          "How the distances are combined",
+          "For a required set, take the maximum of the nearest distances to each service type. For alternatives, take the minimum. A direct measure uses one type.",
+        );
+      },
+      (c, { w, h, small, p }) => {
+        text(c, needs[need].name, w / 2, 32, small ? 15 : 19, ink, w - 26);
+        const rows = journeys[need],
+          max = Math.max(...rows.map((r) => r[1]));
+        rows.forEach(([name, dist], i) => {
+          const y = h * (0.145 + ((i + 0.5) * 0.6) / rows.length),
+            x = w * 0.08,
+            end = x + ((w * 0.81 * dist) / max) * p;
+          const col = dist === target() ? gold : blue;
+          text(c, name, x, y - 16, small ? 12 : 16, ink, w * 0.62, "left");
+          text(c, dist.toFixed(1) + " km", w * 0.92, y - 16, small ? 12 : 16, col, w * 0.22, "right");
+          line(
+            c,
+            [
+              [x, y + 6],
+              [w * 0.89, y + 6],
+            ],
+            "#28485e",
+            5,
+          );
+          line(
+            c,
+            [
+              [x, y + 6],
+              [end, y + 6],
+            ],
+            col,
+            5,
+          );
+          dot(c, end, y + 6, 7, col);
+          dot(c, end, y + 6, 3, "#082233");
+        });
+        text(c, target().toFixed(1) + " km", w / 2, h * 0.818, small ? 24 : 29, gold);
+        text(c, "Illustrative distances", w / 2, h * 0.92, 13, dim);
+      },
+    ),
+    chapter(
+      "Survey",
+      "What can a village survey tell us?",
+      "Mission Antyodaya records conditions in villages. The project groups responses into 21 indicators. Compare the share of villages in each group, then explore combinations that raise a question.",
+      "Choose an indicator and a separate profile",
+      "The chart shows national shares for one indicator. The profile combines several indicators. Changing one does not recalculate the other.",
+      ({ select, say, detail }) => {
+        function update() {
+          const a = d.antyodaya_profiles[profile];
+          say(fmt(a.villages) + " villages · " + a.pct + "%", a.rule);
+        }
+        select(
+          "Mission Antyodaya indicator",
+          categories.map((c) => c.name),
+          category,
+          (i) => {
+            category = i;
+            update();
+          },
+        );
+        select(
+          "Multi-indicator profile",
+          d.antyodaya_profiles.map((a) => a.title),
+          profile,
+          (i) => {
+            profile = i;
+            update();
+          },
+        );
+        update();
+        detail(
+          "Behind the chart",
+          "The project grouped roughly 250 survey fields into 21 indicators across " +
+            fmt(d.villages_antyodaya) +
+            " villages. Low, medium and high are clusters within an indicator. Displayed percentages are rounded.",
+        );
+      },
+      (c, { w, h, p, small }) => {
+        const a = categories[category],
+          values = [a.low_pct, a.med_pct, a.high_pct],
+          cols = [red, gold, mint];
+        text(c, "Mission Antyodaya   /   2020", w / 2, 26, 13, dim);
+        text(c, a.name, w / 2, h * 0.19, small ? 19 : 25, ink, w - 20);
+        let start = -Math.PI * 0.5;
+        const r = Math.min(h * 0.24, w * 0.19),
+          cx = w * 0.295;
+        values.forEach((n, i) => {
+          const angle = (2 * Math.PI * n) / values.reduce((a, b) => a + b, 0);
+          c.beginPath();
+          c.arc(cx, h * 0.55, r, start, start + angle * p);
+          c.strokeStyle = cols[i];
+          c.lineWidth = r * 0.3;
+          c.lineCap = "butt";
+          c.stroke();
+          start += angle;
+          text(
+            c,
+            ["Low", "Medium", "High"][i],
+            w * 0.58,
+            h * (0.41 + i * 0.14),
+            small ? 12 : 16,
+            ink,
+            w * 0.16,
+            "left",
+          );
+          text(
+            c,
+            n.toFixed(1) + "%",
+            w * 0.93,
+            h * (0.41 + i * 0.14),
+            small ? 14 : 19,
+            cols[i],
+            w * 0.17,
+            "right",
+          );
+        });
+        text(c, "Villages", cx, h * 0.55, small ? 13 : 17, dim);
+        text(c, "Share of surveyed villages", w / 2, h * 0.91, 14, dim);
+      },
+    ),
+    chapter(
+      "Herds",
+      "Which animals do households keep?",
+      "A count of all livestock can hide very different needs. A village with mostly goats may need different fodder, water and veterinary services from one with a large cattle herd.",
+      "Explore livestock groups",
+      "These are national counts from the 20th Livestock Census. The project matched " +
+        fmt(d.livestock_villages) +
+        " villages to its map. National shares include species outside the five shown.",
+      ({ buttons, say, detail }) => {
+        function update() {
+          const rows = herd === 0 ? animals : herd === 1 ? animals.slice(0, 2) : animals.slice(2);
+          say(
+            rows.reduce((s, a) => s + a.millions, 0).toFixed(2) + " million animals",
+            rows.map((a) => a.name).join(", ") +
+              " together represent about " +
+              rows.reduce((s, a) => s + a.share_pct, 0).toFixed(1) +
+              "% of the national total.",
+          );
+        }
+        buttons(["All five", "Large", "Small"], herd, (v) => {
+          herd = v;
+          update();
+        });
+        update();
+        detail(
+          "How to read the bars",
+          "Each length shows millions of animals on the same scale. Each percentage uses all " +
+            d.livestock_national_m +
+            " million animals as the denominator.",
+        );
+      },
+      (c, { w, h, small, p }) => {
+        text(c, "National livestock   /   Millions", w / 2, 24, small ? 14 : 17, dim);
+        animals.forEach((a, i) => {
+          const y = h * (0.18 + i * 0.15),
+            x = w * 0.075;
+          const col = i < 2 ? gold : mint;
+          c.globalAlpha = herd === 0 || herd === (i < 2 ? 1 : 2) ? 1 : 0.42;
+          text(c, a.name, x, y, small ? 13 : 16, ink, w * 0.33, "left");
+          text(
+            c,
+            a.millions.toFixed(2) + " m   ·   " + a.share_pct + "%",
+            w - x,
+            y,
+            small ? 12 : 15,
+            col,
+            w * 0.5,
+            "right",
+          );
+          box(c, x, y + 14, w * 0.85, 10, "#284659");
+          box(c, x, y + 14, (w * 0.85 * p * a.millions) / 200, 10, col);
+        });
+        c.globalAlpha = 1;
+        text(c, "Large animals", w * 0.28, h * 0.935, 13, gold);
+        text(c, "Small animals", w * 0.72, h * 0.935, 13, mint);
+      },
+    ),
+    chapter(
+      "Plan",
+      "What would you check on the ground?",
+      "Choose a local decision. A map can suggest where to look. Residents can tell you whether the service works, who uses it and what is missing.",
+      "Explore a planning question",
+      "These examples combine geographic layers with survey and livestock information. The routes are sketches. Confirm local conditions before making a siting decision.",
+      ({ buttons, say, detail }) => {
+        function update() {
+          say(plans[plan][3], plans[plan][4]);
+        }
+        buttons(
+          plans.map((a) => a[0]),
+          plan,
+          (i) => {
+            plan = i;
+            update();
+          },
+        );
+        update();
+        detail(
+          "Processing benchmarks",
+          d.tehsil_validation
+            .map((r) => r.pipeline + " — " + r.scopes + " tehsils, median " + r.median_s + " s.")
+            .join(" "),
+        );
+      },
+      (c, f) => terrain(c, f, 3, plan),
+    ),
+  ];
+  return story({
     id: "corestack",
-    title: "CoRE Stack — Pan-India Village Data & Cross-Layer Synthesis",
-    subtitle: "Interconnecting 4.21M public facilities (11 needs), 631K Mission Antyodaya villages (21 clustered indicators), and 514K livestock villages inside KYL & GeoLibre.",
+    title: "CoRE Stack Village Atlas",
+    subtitle: "Water, services and livelihoods across rural India",
+    chapters,
+    mount(api) {
+      viewer.mount(api);
+      viewer.canvas.style.pointerEvents = "none";
+    },
+    enter(i) {
+      if (i !== 0 && i !== 4) viewer.canvas.hidden = true;
+    },
+    unmount() {
+      viewer.canvas.style.pointerEvents = "";
+      viewer.canvas.remove();
+    },
     links: [
-      { label: "core-stack-backend ↗", url: "https://github.com/core-stack-org/core-stack-backend" },
-      { label: "landscape-explorer ↗", url: "https://github.com/core-stack-org/landscape-explorer" },
-      { label: "GeoLibre /explore_data ↗", url: "https://www.explorer.core-stack.org/explore_data" },
-      { label: "Official Docs ↗", url: "https://docs.core-stack.org/" },
+      { label: "GeoLibre ↗", url: "https://www.explorer.core-stack.org/explore_data" },
+      { label: "Backend ↗", url: "https://github.com/core-stack-org/core-stack-backend" },
+      { label: "Explorer code ↗", url: "https://github.com/core-stack-org/landscape-explorer" },
+      { label: "Docs ↗", url: "https://docs.core-stack.org/" },
     ],
-    acts,
-    render,
-    buildSandbox,
-  };
+  });
 }

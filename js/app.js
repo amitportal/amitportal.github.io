@@ -2,7 +2,7 @@
  * Main portfolio application bootstrapper:
  * - Hero 4-Layer Epistemological Coupling Canvas
  * - Dual Theme Toggle (Dark Obsidian default + Archival Light) + Mobile Menu Drawer
- * - 5 Flagship 3Blue1Brown Interactive Labs (with real ECI scans embedded in Form20Former)
+ * - 5 Flagship Interactive Labs (with real ECI scans embedded in Form20Former)
  * - 7 Living-Rights Animations & Full Preamble
  * - Filterable & Searchable Public Works Catalog + Cmd+K Command Palette
  */
@@ -13,8 +13,8 @@ import {
   SOCIAL_ARCHITECTURE_CARDS,
   TIMELINE_ENTRIES,
 } from "./catalog-data.js";
-import { initLivingRightsAnimations } from "./living-rights-animations.js";
-import { PALETTE, StageController, drawGlowCircle, drawGrid } from "./stage-engine.js";
+import { initHeroCanvas, initLivingRightsAnimations } from "./living-rights-animations.js";
+import { StageController } from "./stage-engine.js";
 import { createCoreStackTheatre } from "./theatres/corestack.js";
 import { createDelimitationTheatre } from "./theatres/delimitation.js";
 import { createDiscourseTheatre } from "./theatres/discourse.js";
@@ -64,113 +64,6 @@ function initMobileMenu() {
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !drawer.hidden) close();
   });
-}
-
-function initHeroCanvas() {
-  const canvas = document.getElementById("hero-canvas");
-  if (!canvas) return;
-  const ctx = canvas.getContext("2d");
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  const layers = [
-    { name: "IV · Normative Non-Domination", color: PALETTE.emerald, yFrac: 0.18 },
-    { name: "III · Political Economy & Commons", color: PALETTE.gold, yFrac: 0.40 },
-    { name: "II · Cognitive Architecture", color: PALETTE.violet, yFrac: 0.62 },
-    { name: "I · Physics & Conservation Laws", color: PALETTE.cyan, yFrac: 0.84 },
-  ];
-
-  const nodes = [];
-  layers.forEach((l, li) => {
-    for (let i = 0; i < 6; i += 1) {
-      nodes.push({
-        li,
-        baseX: 0.12 + i * 0.152,
-        baseY: l.yFrac,
-        phase: li * 1.4 + i * 0.9,
-        color: l.color,
-      });
-    }
-  });
-
-  let w = 480;
-  let h = 360;
-  const resize = () => {
-    const rect = canvas.parentElement.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    w = Math.max(260, rect.width);
-    h = canvas.clientHeight || 360;
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  };
-  let visible = true;
-
-  let t = 0;
-  const render = () => {
-    drawGrid(ctx, w, h, 32);
-
-    // Subtle airfoil curve morphing across the four epistemological bands
-    ctx.save();
-    ctx.strokeStyle = "rgba(88, 196, 221, 0.25)";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    for (let i = 0; i <= 48; i += 1) {
-      const u = i / 48;
-      const x = 24 + u * (w - 48);
-      const lift = Math.sin(u * Math.PI) * 34 * Math.cos(t * 0.7);
-      const y = h * 0.52 - lift - u * 48 + 24;
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.stroke();
-    ctx.restore();
-
-    const coords = nodes.map((n) => ({
-      ...n,
-      x: n.baseX * w + Math.sin(t * 0.9 + n.phase) * 9,
-      y: n.baseY * h + Math.cos(t * 1.1 + n.phase) * 6,
-    }));
-
-    // Cross-layer causal couplings
-    ctx.save();
-    for (let i = 0; i < coords.length; i += 1) {
-      for (let j = i + 1; j < coords.length; j += 1) {
-        const a = coords[i];
-        const b = coords[j];
-        const d = Math.hypot(a.x - b.x, a.y - b.y);
-        if (d < 105 && Math.abs(a.li - b.li) <= 1) {
-          ctx.strokeStyle = a.li === b.li ? "rgba(148,163,184,0.22)" : "rgba(88,196,221,0.28)";
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(a.x, a.y);
-          ctx.lineTo(b.x, b.y);
-          ctx.stroke();
-        }
-      }
-    }
-    ctx.restore();
-
-    // Draw nodes and layer labels
-    coords.forEach((n) => drawGlowCircle(ctx, n.x, n.y, 4.2, n.color, 0.95));
-    layers.forEach((l) => {
-      ctx.fillStyle = l.color;
-      ctx.font = '700 10px "JetBrains Mono", monospace';
-      ctx.fillText(l.name, 14, l.yFrac * h - 14);
-    });
-  };
-  new ResizeObserver(() => { resize(); render(); }).observe(canvas);
-  if (reduced) return;
-  new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; }).observe(canvas);
-  let last = performance.now();
-  function tick(now) {
-    if (visible) {
-      t += Math.min(0.08, (now - last) / 1000);
-      render();
-    }
-    last = now;
-    requestAnimationFrame(tick);
-  }
-  requestAnimationFrame(tick);
 }
 
 function initEpistemology() {
@@ -324,11 +217,11 @@ function initCommandPalette(switchTheatre) {
   const openBtn = document.getElementById("cmd-open-btn");
 
   const entries = [
-    { title: "Lab 1: India Open Delimitation (8 Acts)", sub: "Two villages, a shared market and a map of Himachal Pradesh", action: () => { switchTheatre("delimitation"); location.hash = "#labs"; } },
-    { title: "Lab 2: Discourse Audit (3.28M Records)", sub: "65x Cross-Silo Collapse, 1971–2051 ledger, live CIIS classifier", action: () => { switchTheatre("discourse"); location.hash = "#labs"; } },
-    { title: "Lab 3: Form20Former v2 (india-boothresults)", sub: "7.03 MB pure-NumPy 2D Axial Attention, real ECI Form 20 scans, Split-Conformal fault table", action: () => { switchTheatre("form20"); location.hash = "#labs"; } },
-    { title: "Lab 4: india-erolls-unroll", sub: "1.2 ms elastic lattice, zero-OCR anchors, 9-script ONNX CPU parser", action: () => { switchTheatre("unroll"); location.hash = "#labs"; } },
-    { title: "Lab 5: CoRE Stack Village Atlas (5 Acts)", sub: "4.21M facilities (11 needs), 631K Antyodaya (21 indicators), 514K livestock villages, KYL & GeoLibre", action: () => { switchTheatre("corestack"); location.hash = "#labs"; } },
+    { title: "Lab 1: India Open Delimitation (8 Acts)", sub: "Two villages, a shared market and a map of Himachal Pradesh", action: () => { switchTheatre("delimitation"); document.getElementById("lab-viewer").scrollIntoView(); } },
+    { title: "Lab 2: Discourse Audit (3.28M Records)", sub: "Compare language, seats and representation in public debates", action: () => { switchTheatre("discourse"); document.getElementById("lab-viewer").scrollIntoView(); } },
+    { title: "Lab 3: Form20Former v2 (india-boothresults)", sub: "Check a real booth total and try changing the sample votes", action: () => { switchTheatre("form20"); document.getElementById("lab-viewer").scrollIntoView(); } },
+    { title: "Lab 4: india-erolls-unroll", sub: "Read electoral roll cover sheets in English, Hindi and Gujarati", action: () => { switchTheatre("unroll"); document.getElementById("lab-viewer").scrollIntoView(); } },
+    { title: "Lab 5: CoRE Stack Village Atlas (5 Acts)", sub: "Follow water, compare services and explore Mission Antyodaya and livestock data", action: () => { switchTheatre("corestack"); document.getElementById("lab-viewer").scrollIntoView(); } },
     { title: "Musings & Side Notes: Right to Information & Public Information Tax", sub: "Opens separate Musings page with National Waste Estimator, 182-AC SHA-256 audit, and essays", action: () => { window.location.href = "./musings.html"; } },
     { title: "Expanded Human Rights: Full Preamble & 7 Living-Rights Animations", sub: "Book in development — full verbatim Preamble, 5 principles, eRTM/eRTI/eRTF/eRTV, NYAY & DPI", action: () => { location.hash = "#social-architecture"; } },
     ...CATALOG_ITEMS.map((item) => ({
@@ -398,7 +291,9 @@ function initLightbox() {
   const closeBtn = document.getElementById("lightbox-close");
   if (!backdrop || !img || !title || !caption || !closeBtn) return;
 
+  let opener;
   const open = (btn) => {
+    opener = btn;
     img.src = btn.dataset.lightboxSrc || "";
     img.alt = btn.dataset.lightboxTitle || "Forensic evidence plate";
     title.textContent = btn.dataset.lightboxTitle || "Forensic Evidence Plate";
@@ -406,7 +301,10 @@ function initLightbox() {
     backdrop.classList.add("open");
     closeBtn.focus();
   };
-  const close = () => backdrop.classList.remove("open");
+  const close = () => {
+    backdrop.classList.remove("open");
+    opener?.focus({ preventScroll: true });
+  };
 
   document.addEventListener("click", (e) => {
     const trigger = e.target && e.target.closest ? e.target.closest("[data-lightbox-src]") : null;
@@ -481,7 +379,7 @@ async function boot() {
   document.getElementById("theatre-next").addEventListener("click", () => controller.stepAct(1));
 
   const tabBtns = document.querySelectorAll(".theatre-tab");
-  const switchTheatre = (id) => {
+  const switchTheatre = (id, updateHash = true) => {
     const target = theatres[id] ? id : "delimitation";
     tabBtns.forEach((btn) => {
       const isAct = btn.dataset.theatre === target;
@@ -491,6 +389,7 @@ async function boot() {
       if (actionEl) actionEl.textContent = isAct ? "● Active" : "Open ▶";
     });
     controller.mount(theatres[target]);
+    if (updateHash) history.replaceState(null, "", "#lab-" + target);
   };
 
   tabBtns.forEach((btn) => {
@@ -498,7 +397,7 @@ async function boot() {
   });
 
   const hashMatch = location.hash.match(/^#lab-(delimitation|discourse|form20|unroll|corestack)$/);
-  switchTheatre(hashMatch ? hashMatch[1] : "delimitation");
+  switchTheatre(hashMatch ? hashMatch[1] : "delimitation", false);
   if (hashMatch) {
     const labsEl = document.getElementById("lab-viewer");
     labsEl.scrollIntoView();

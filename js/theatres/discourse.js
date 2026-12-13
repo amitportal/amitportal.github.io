@@ -1,36 +1,20 @@
-/**
- * Theatre 2: India Delimitation Discourse Audit
- * 4-act 3Blue1Brown visual proof of the 3.28M-record scan, 65x Cross-Silo Collapse,
- * 1971-2051 Malapportionment Ledger, and live in-browser distilled CIIS classifier.
- */
-
-import {
-  PALETTE,
-  clamp01,
-  drawArrow,
-  drawGlowCircle,
-  drawPill,
-  drawRoundRect,
-  laggedStart,
-  lerp,
-  smooth,
-} from "../stage-engine.js";
-
+import { smooth } from "../stage-engine.js";
+import { story, chapter, text, box, dot, line, fmt, ink, dim, mint, blue, gold, purple } from "./story.js";
 const SAMPLE_EXCERPTS = [
   {
-    label: "1949 CAD Bridge",
+    label: "Both topics",
     text: "Constituent Assembly federal distribution of seats in Parliament must protect linguistic minorities and equal citizen representation across states.",
   },
   {
-    label: "Rajbhasha Circular",
+    label: "Hindi circular",
     text: "Number of Hindi typewriters and routine Rajbhasha departmental circulars issued by the ministry during the financial year.",
   },
   {
-    label: "Siloed Seat Question",
+    label: "Seat freeze",
     text: "Will the Minister of Law and Justice state whether the Delimitation Commission plans to freeze Lok Sabha seats until after 2026?",
   },
   {
-    label: "Bicameral Remedy",
+    label: "Two houses",
     text: "A directly elected federal upper house balances linguistic federalism while one-person-one-vote parity governs lower-house delimitation.",
   },
 ];
@@ -49,7 +33,7 @@ function scoreWithDistilledModel(text, model) {
   const tfidf = [];
   for (const [term, cnt] of counts.entries()) {
     const feat = model.terms[term];
-    if (!feat) continue;
+    if (!Object.hasOwn(model.terms, term)) continue;
     const val = (1 + Math.log(cnt)) * feat.idf;
     normSq += val * val;
     tfidf.push([term, val, feat]);
@@ -57,30 +41,27 @@ function scoreWithDistilledModel(text, model) {
   const norm = Math.sqrt(normSq) || 1;
 
   let ciis = model.ciis_intercept;
-  let bridgeLogit = model.bridge_intercept;
+
   const scopeLogits = [...model.scope_intercept];
   const matched = [];
 
   for (const [term, rawVal, feat] of tfidf) {
     const x = rawVal / norm;
     ciis += x * feat.ciis;
-    bridgeLogit += x * feat.bridge;
+
     for (let c = 0; c < scopeLogits.length; c += 1) {
       scopeLogits[c] += x * feat.scope[c];
     }
-    matched.push({ term, weight: feat.ciis });
+    matched.push({ term, weight: x * feat.ciis });
   }
 
-  // Domain-consistent calibration for compact 180-term subset when text explicitly names both tracks
-  const hasDelim = /(delimit|seat|lok sabha|malapportion|parity|constituenc|census|2026|lower house)/i.test(cleaned);
-  const hasLang = /(linguist|language|federal|hindi|rajbhasha|minorit|tamil|state autonomy|senate|upper house)/i.test(cleaned);
-  if (hasDelim && hasLang) {
-    ciis = Math.max(ciis, 3.2);
-    bridgeLogit += 2.6;
-  }
-
+  const hasDelim = /(delimit|seat|lok sabha|malapportion|parity|constituenc|census|2026|lower house)/i.test(
+    cleaned,
+  );
+  const hasLang =
+    /(linguist|language|federal|hindi|rajbhasha|minorit|tamil|state autonomy|senate|upper house)/i.test(cleaned);
   const ciisClamped = Math.max(0, Math.min(5, ciis));
-  const bridgeProb = 1 / (1 + Math.exp(-bridgeLogit));
+
   let bestIdx = 0;
   for (let i = 1; i < scopeLogits.length; i += 1) {
     if (scopeLogits[i] > scopeLogits[bestIdx]) bestIdx = i;
@@ -89,459 +70,375 @@ function scoreWithDistilledModel(text, model) {
 
   return {
     ciis: ciisClamped,
-    bridgeProb,
+
     scope: model.scope_classes[bestIdx],
-    bridgesBoth: hasDelim && hasLang,
+    hasDelim,
+    hasLang,
     topFeatures: matched.slice(0, 5),
   };
 }
 
 export function createDiscourseTheatre(benchmarks) {
   const disc = benchmarks.discourse;
-  const state = {
-    yearKey: "2051",
-    policyMode: "bill824", // "freeze543" | "bill824" | "equal"
-    sampleText: SAMPLE_EXCERPTS[0].text,
-    lastScore: scoreWithDistilledModel(SAMPLE_EXCERPTS[0].text, disc.model),
-  };
-
-  const acts = [
-    {
-      shortLabel: "Act I",
-      title: "Scanning 3,277,499 Primary Records",
-      durationSec: 12.5,
-      latex: "N_{\\text{scanned}} = 3,277,499 \\longrightarrow 2,583\\; \\text{unique verbatim primary documents}",
-      formulaFallback: "3,277,499 records scanned -> 2,583 unique verbatim primary documents",
-      narration:
-        "The audit scans 457,208 modern Parliamentary Q&As, 762 Constituent Assembly debates, and 2.82M multilingual press records.",
-    },
-    {
-      shortLabel: "Act II",
-      title: "The 65x Cross-Silo Collapse",
-      durationSec: 14.0,
-      latex: "\\frac{P(\\text{Bridge} \\mid \\text{CAD 1946--50})}{P(\\text{Bridge} \\mid \\text{Modern Parliament})} = \\frac{12.45\\%}{0.191\\%} \\approx 65.2\\times",
-      formulaFallback: "CAD Bridge 12.45% / Modern Parliament 0.191% = 65x Cross-Silo Collapse",
-      narration:
-        "In 1946–50, 12.45% of debates linked delimitation with linguistic federalism. In modern Parliament, only 0.191% do (0 of 404 in Lok Sabha).",
-    },
-    {
-      shortLabel: "Act III",
-      title: "80-Year Malapportionment Ledger (1971–2051)",
-      durationSec: 14.5,
-      latex: "\\text{Bihar vs Kerala Vote Weight}: 1.01\\times \\;(1971) \\to 0.55\\times \\;(2026) \\to 0.42\\times \\;(2051)",
-      formulaFallback: "Bihar vs Kerala ballot weight: 1.01x (1971) -> 0.55x (2026) -> 0.42x (2051)",
-      narration:
-        "Keeping 1971 state ratios drives Loosemore–Hanby malapportionment from 3.50% to 11.75%. An equal lower house restores 1.00x parity.",
-    },
-    {
-      shortLabel: "Act IV",
-      title: "Blind IRR Validation & Pickle-Free Linear Distillation",
-      durationSec: 13.5,
-      latex: "\\kappa_{\\text{scope}} = 0.8184,\\quad \\text{QWK}_{\\text{CIIS}} = 0.8926,\\quad \\rho = 0.8687",
-      formulaFallback: "Cohen kappa = 0.8184, QWK = 0.8926, Spearman rho = 0.8687 (100% within +/-1)",
-      narration:
-        "Blind multi-model scoring on 360 gold records distills into a 100% pickle-free JSON linear model that runs in browsers in under 1 ms.",
-    },
+  const [lok, raj, assembly] = disc.archives;
+  const parliament = { name: "Parliamentary questions", docs: lok.docs + raj.docs, both: lok.both + raj.both };
+  const states = disc.malapportionment;
+  let source = 2,
+    focus = 0,
+    year = 2,
+    mode = 0,
+    compare = states.findIndex((r) => r.name === "Bihar");
+  const years = [1971, 2011, 2026, 2051];
+  let sample = 0,
+    draft = SAMPLE_EXCERPTS[0].text;
+  let score = scoreWithDistilledModel(draft, disc.model);
+  const proportion = (r) => (100 * r.both) / r.docs;
+  function figures() {
+    const key = "pop_" + years[year],
+      seats = mode === 1 ? "pc_824" : "pc_543";
+    const people = states.reduce((s, r) => s + r[key], 0);
+    const total = mode === 1 ? 824 : 543;
+    const rows = [states[compare], states.find((r) => r.name === "Kerala")].map((r) => ({
+      name: r.name,
+      pop: r[key],
+      seats: r[seats],
+      ratio: mode === 2 ? people / total : r[key] / r[seats],
+    }));
+    return { rows, total, mean: people / total };
+  }
+  const chapters = [
+    chapter(
+      "Archives",
+      "Who talked about both issues?",
+      "Giving a state more seats can change how much say its language communities have in Parliament. I looked for records that discuss both questions together.",
+      "Choose an archive",
+      "The audit searched 32,77,499 records. The 2,583 relevant documents include debates, questions and news. Each archive covers a different period and format.",
+      ({ select, say, detail }) => {
+        function update() {
+          const a = disc.archives[source];
+          say(
+            fmt(a.docs) + " relevant records",
+            fmt(a.both) + " covered both topics out of " + fmt(a.docs) + " relevant records in this archive.",
+          );
+        }
+        select(
+          "Archive",
+          disc.archives.map((a) => a.name),
+          source,
+          (v) => {
+            source = v;
+            update();
+          },
+        );
+        detail(
+          "How to read the counts",
+          "The three groups are mutually exclusive. A record that mentions both issues appears only in the middle group. The document count excludes unrelated records.",
+        );
+        update();
+      },
+      (c, { w, h, p, small, t }) => {
+        const a = disc.archives[source];
+        text(c, a.name, w / 2, 28, small ? 14 : 17, ink, w - 32);
+        text(c, fmt(a.scanned) + " searched", w / 2, h * 0.18, small ? 19 : 25, dim);
+        const groups = [
+          ["Seats only", a.delim, blue],
+          ["Both", a.both, gold],
+          ["Language only", a.lang, purple],
+        ];
+        groups.forEach(([name, count, col], i) => {
+          const x = ((i + 0.5) * w) / 3,
+            y = h * 0.5;
+          const width = Math.min(105, w * 0.21);
+          for (let j = 0; j < 8; j++) {
+            const q = smooth(t * 2.9 - j * 0.14);
+            const ax = w / 2 + (x - w / 2) * q,
+              ay = h * 0.29 + (y - h * 0.29) * q - j * 2.2;
+            box(c, ax - width / 2, ay - width * 0.31, width, width * 0.7, "#0d1f36", 4);
+            box(c, ax - width / 2, ay - width * 0.31, width, width * 0.7, col + (count ? "cb" : "33"), 4);
+            for (let k = 0; k < 3; k++)
+              box(
+                c,
+                ax - width * 0.36,
+                ay + (k - 1) * width * 0.14,
+                width * (k === 2 ? 0.45 : 0.72),
+                2,
+                "#0b193589",
+                1,
+              );
+          }
+          text(c, fmt(count), x, h * 0.68, small ? 22 : 30, col);
+          text(c, name, x, h * 0.77, small ? 11 : 14, ink, w / 3 - 8);
+        });
+        line(
+          c,
+          [
+            [20, h * 0.86],
+            [w - 20, h * 0.86],
+          ],
+          "#ffffff30",
+          1,
+        );
+        text(
+          c,
+          fmt(a.docs) + " relevant  ·  " + proportion(a).toFixed(2) + "% cover both",
+          w / 2,
+          h * 0.93,
+          small ? 12 : 15,
+          mint,
+          w - 20,
+        );
+      },
+    ),
+    chapter(
+      "Overlap",
+      "How rare was the overlap?",
+      "Each dot is one relevant record. Gold marks those covering both topics. Compare Constituent Assembly debates with questions in the two houses of Parliament.",
+      "Highlight a group",
+      "The share is about 65 times higher in the Assembly sample. Debates and written questions serve different purposes, so this comparison alone cannot explain the gap.",
+      ({ buttons, say, detail }) => {
+        function update() {
+          const a = [assembly, parliament, lok, raj][focus];
+          say(
+            a.both + " of " + fmt(a.docs) + " records",
+            proportion(a).toFixed(3) + "% of the relevant records in this group covered both topics.",
+          );
+        }
+        buttons(["Assembly", "Parliament", "Lok Sabha", "Rajya Sabha"], focus, (v) => {
+          focus = v;
+          update();
+        });
+        detail(
+          "Check the comparison",
+          "(29 ÷ 233) ÷ (2 ÷ 1,047) ≈ 65.2. Both parliamentary matches came from the Rajya Sabha.",
+        );
+        update();
+      },
+      (c, { w, h, t, small }) => {
+        const rows = [{ ...assembly, name: "Constituent Assembly" }, [parliament, parliament, lok, raj][focus]];
+        rows.forEach((r, i) => {
+          const y = h * (i ? 0.49 : 0.165),
+            pad = small ? 18 : 32,
+            span = w - pad * 2;
+          const cols = Math.ceil(Math.sqrt((1047 * span) / (h * 0.26))),
+            step = span / cols;
+          text(c, r.name, pad, y, small ? 12 : 16, (i === 0) === (focus === 0) ? gold : ink, span * 0.7, "left");
+          text(c, r.both + " / " + fmt(r.docs), w - pad, y, small ? 12 : 16, gold, span * 0.29, "right");
+          for (let j = 0; j < r.docs; j++) {
+            const hot = j < r.both;
+            dot(
+              c,
+              pad + ((j % cols) + 0.5) * step,
+              y + 22 + Math.floor(j / cols) * step,
+              step * (hot ? 0.47 : 0.32),
+              hot ? gold : j / r.docs < smooth(t * 2.5 - i * 0.45) ? "#8bafcd" : "#3b5373",
+            );
+          }
+        });
+        text(c, "One dot per record   ·   Gold = both topics", w / 2, 26, small ? 11 : 14, dim, w - 28);
+        text(
+          c,
+          "12.45%   compared with   " + proportion(rows[1]).toFixed(3) + "%",
+          w / 2,
+          h * 0.914,
+          small ? 15 : 21,
+          gold,
+          w - 22,
+        );
+      },
+    ),
+    chapter(
+      "Seats",
+      "How many people share one MP?",
+      "If two MPs each have one vote in Parliament, the one representing more people has to speak for a larger population. Change the year or seat allocation and compare with Kerala.",
+      "Compare residents per MP",
+      "These are scenarios applied to each year’s population. 2026 and 2051 use estimates. Equal share is a mathematical reference without rounding to whole seats.",
+      ({ buttons, select, say, detail }) => {
+        function update() {
+          const { rows, total, mean } = figures();
+          say(
+            fmt(Math.round(mean)) + " per MP nationwide",
+            rows[0].name +
+              " has " +
+              (rows[0].ratio / rows[1].ratio).toFixed(2) +
+              " times as many residents per MP as Kerala under this " +
+              total +
+              "-seat comparison.",
+          );
+        }
+        const options = states.filter((r) => r.name !== "Kerala");
+        select(
+          "Compare with Kerala",
+          options.map((r) => r.name),
+          options.indexOf(states[compare]),
+          (v) => {
+            compare = states.indexOf(options[v]);
+            update();
+          },
+        );
+        buttons(years, year, (v) => {
+          year = v;
+          update();
+        });
+        buttons(["543 seats", "824 seats", "Equal share"], mode, (v) => {
+          mode = v;
+          update();
+        });
+        detail(
+          "How the figures are calculated",
+          "Divide each state’s population by its allocated seats. Equal share uses the national population divided by 543. The two allocations keep many states in nearly the same proportions.",
+        );
+        update();
+      },
+      (c, { w, h, p, small }) => {
+        const { rows, mean } = figures();
+        text(c, years[year] + "    /    Residents per MP", w / 2, 28, small ? 15 : 18, ink);
+        const unit = Math.max(...rows.map((r) => r.ratio), mean) / 100;
+        rows.forEach(({ ratio, name, seats }, i) => {
+          const pad = small ? 19 : 40,
+            y = h * (i ? 0.56 : 0.2),
+            span = w - 2 * pad,
+            col = i ? mint : gold;
+          text(c, name, pad, y, small ? 13 : 17, ink, span * 0.56, "left");
+          text(c, fmt(Math.round(ratio)), w - pad, y, small ? 17 : 23, col, span * 0.43, "right");
+          const dx = span / 25,
+            dy = h * 0.045;
+          for (let j = 0; j < 100; j++) {
+            const x = pad + dx * ((j % 25) + 0.5),
+              cy = y + h * 0.08 + Math.floor(j / 25) * dy;
+            const shade = j < Math.round((ratio / unit) * p) ? col : "#394b64";
+            const r = Math.min(dx, dy) * 0.19;
+            dot(c, x, cy - r * 1.4, r, shade);
+            box(c, x - r * 1.35, cy, r * 2.7, r * 2.4, shade, r * 0.75);
+          }
+          text(
+            c,
+            mode === 2 ? "Equal population per seat" : seats + " seats allocated",
+            pad,
+            y + h * 0.28,
+            small ? 11 : 13,
+            dim,
+            span,
+            "left",
+          );
+        });
+        text(
+          c,
+          "One figure ≈ " + fmt(Math.round(unit)) + " residents",
+          w / 2,
+          h * 0.93,
+          small ? 12 : 14,
+          dim,
+          w - 24,
+        );
+      },
+    ),
+    chapter(
+      "Reader",
+      "Can software spot the connection?",
+      "Try a sentence about seats, then add a reference to language. The two topic indicators look for keywords. A small text model separately estimates how closely the sentence connects the issues.",
+      "Choose an example or write in English",
+      "Examples are illustrative. The compact model runs in this browser. Its score can miss context, irony and regional vocabulary.",
+      ({ buttons, input, change, say, detail, api }) => {
+        const field = document.createElement("textarea");
+        field.className = "sandbox-textarea";
+        field.setAttribute("aria-label", "English passage to score");
+        field.value = draft;
+        const mark = buttons(
+          SAMPLE_EXCERPTS.map((d) => d.label),
+          sample,
+          (j) => {
+            draft = field.value = SAMPLE_EXCERPTS[j].text;
+            sample = j;
+            update();
+          },
+        );
+        function update() {
+          score = scoreWithDistilledModel(draft, disc.model);
+          const n = score.topFeatures.length;
+          say(
+            n ? "Model score " + score.ciis.toFixed(2) + " / 5" : "No matching model terms",
+            n
+              ? "Predicted category — " +
+                  score.scope.replaceAll("_", " ") +
+                  ". The bars show each term’s contribution."
+              : "Try an English sentence with words like states, language or seats.",
+          );
+        }
+        field.onfocus = api.pause;
+        field.oninput = () =>
+          change(() => {
+            draft = field.value;
+            sample = -1;
+            mark(-1);
+            update();
+          });
+        input.append(field);
+        detail(
+          "What the model measures",
+          "The CIIS score starts at " +
+            disc.model.ciis_intercept +
+            ". It adds weighted words and word pairs and stays between 0 and 5. The topic indicators do not change that score.",
+        );
+        update();
+      },
+      (c, { w, h, p, small }) => {
+        const features = score.topFeatures;
+        text(c, "Topic matches", w / 2, 27, 15, dim);
+        [
+          ["Seats", score.hasDelim, blue],
+          ["Language", score.hasLang, purple],
+        ].forEach(([name, on, col], i) => {
+          const x = w * (i ? 0.73 : 0.27),
+            y = h * 0.22;
+          box(c, x - w * 0.205, y - 20, w * 0.41, 40, on ? col : "#20324d", 20);
+          text(c, name + (on ? "  ✓" : "  –"), x, y, small ? 13 : 17, on ? "#142339" : dim);
+        });
+        text(c, "Strongest model contributions", w / 2, h * 0.37, small ? 14 : 17, ink);
+        if (!features.length) return text(c, "No recognised terms", w / 2, h * 0.63, 16, dim);
+        const max = Math.max(0.01, ...features.map((f) => Math.abs(f.weight)));
+        features.forEach(({ term, weight }, j) => {
+          const x = w * 0.61,
+            y = h * (0.48 + j * 0.1),
+            len = ((w * 0.194 * weight) / max) * p,
+            col = weight >= 0 ? mint : gold;
+          text(c, term, w * 0.06, y, small ? 11 : 15, ink, w * 0.33, "left");
+          line(
+            c,
+            [
+              [x, y - 11],
+              [x, y + 11],
+            ],
+            dim,
+            1,
+          );
+          box(c, Math.min(x, x + len), y - 6, Math.abs(len), 12, col);
+          text(
+            c,
+            (weight >= 0 ? "+" : "") + weight.toFixed(2),
+            w * 0.95,
+            y,
+            small ? 11 : 15,
+            col,
+            w * 0.14,
+            "right",
+          );
+        });
+      },
+    ),
   ];
-
-  function render(ctx, { w, h, actIndex, t }) {
-    drawPill(ctx, "EMPIRICAL NLP AUDIT · 3,277,499 RECORDS · CC-BY-4.0 / APACHE-2.0", 18, 20, PALETTE.cyan);
-
-    if (actIndex === 0) {
-      // Multi-archive funnel
-      const bars = disc.archives;
-      const startY = 58;
-      const rowH = 54;
-      const maxLog = Math.log10(1500000);
-      bars.forEach((a, i) => {
-        const p = laggedStart(t, i, bars.length, 0.16);
-        const y = startY + i * rowH;
-        const barW = (Math.log10(a.scanned + 10) / maxLog) * (w * 0.42) * p;
-        const col = a.pct > 5 ? PALETTE.gold : a.both > 0 ? PALETTE.cyan : PALETTE.muted;
-
-        ctx.fillStyle = PALETTE.ink;
-        ctx.font = '600 11px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText(a.name, 24, y + 14);
-
-        drawRoundRect(ctx, 24, y + 22, w * 0.44, 14, 7);
-        ctx.fillStyle = PALETTE.slate;
-        ctx.fill();
-        drawRoundRect(ctx, 24, y + 22, Math.max(6, barW), 14, 7);
-        ctx.fillStyle = col;
-        ctx.fill();
-
-        ctx.fillStyle = PALETTE.muted;
-        ctx.font = '10px "JetBrains Mono", monospace';
-        ctx.fillText(`${a.scanned.toLocaleString()} -> ${a.docs} docs`, w * 0.49, y + 33);
-
-        drawPill(ctx, `CIIS ${a.ciis.toFixed(2)}`, w - 24, y + 28, col, "right");
-      });
-      return;
-    }
-
-    if (actIndex === 1) {
-      // 65x Cross-Silo Collapse visual comparison
-      const leftX = 28;
-      const colW = (w - 84) / 2;
-      const rightX = leftX + colW + 28;
-      const cardY = 58;
-      const cardH = h - 108;
-
-      // Left: Constituent Assembly 1946-50
-      drawRoundRect(ctx, leftX, cardY, colW, cardH, 12);
-      ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
-      ctx.fill();
-      ctx.strokeStyle = PALETTE.gold;
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-
-      ctx.fillStyle = PALETTE.gold;
-      ctx.font = '700 12px "JetBrains Mono", monospace';
-      ctx.fillText("CONSTITUENT ASSEMBLY (1946–50)", leftX + 14, cardY + 26);
-
-      const cx1 = leftX + colW * 0.34;
-      const cx2 = leftX + colW * 0.66;
-      const cy = cardY + cardH * 0.46;
-      const r = Math.min(colW * 0.27, 68);
-      ctx.fillStyle = PALETTE.cyanFill;
-      ctx.strokeStyle = PALETTE.cyan;
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.arc(cx1, cy, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = PALETTE.violetFill;
-      ctx.strokeStyle = PALETTE.violet;
-      ctx.beginPath();
-      ctx.arc(cx2, cy, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      // Glowing bridge lines
-      for (let i = 0; i < 9; i += 1) {
-        const p = laggedStart(t, i, 9, 0.12);
-        const yy = cy - 36 + i * 9;
-        drawArrow(ctx, cx1 - 8, yy, cx2 + 8, yy, PALETTE.gold, p, 1.8);
-      }
-      drawPill(ctx, "12.45% BRIDGED (29 / 233)", leftX + colW / 2, cardY + cardH - 34, PALETTE.gold, "center");
-
-      // Right: Modern Parliament (457,208 Q&As)
-      drawRoundRect(ctx, rightX, cardY, colW, cardH, 12);
-      ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
-      ctx.fill();
-      ctx.strokeStyle = PALETTE.coral;
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-
-      ctx.fillStyle = PALETTE.coral;
-      ctx.font = '700 12px "JetBrains Mono", monospace';
-      ctx.fillText("MODERN PARLIAMENT (457,208 Q&As)", rightX + 14, cardY + 26);
-
-      const rx1 = rightX + colW * 0.25;
-      const rx2 = rightX + colW * 0.75;
-      const r2 = Math.min(colW * 0.21, 56);
-      ctx.fillStyle = PALETTE.cyanFill;
-      ctx.strokeStyle = PALETTE.cyan;
-      ctx.beginPath();
-      ctx.arc(rx1, cy, r2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = PALETTE.violetFill;
-      ctx.strokeStyle = PALETTE.violet;
-      ctx.beginPath();
-      ctx.arc(rx2, cy, r2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      // Wall between silos
-      ctx.save();
-      ctx.strokeStyle = PALETTE.coral;
-      ctx.lineWidth = 2.5;
-      ctx.setLineDash([5, 4]);
-      ctx.beginPath();
-      ctx.moveTo(rightX + colW / 2, cy - r2 - 14);
-      ctx.lineTo(rightX + colW / 2, cy + r2 + 14);
-      ctx.stroke();
-      ctx.restore();
-
-      ctx.fillStyle = PALETTE.muted;
-      ctx.font = '10px "JetBrains Mono", monospace';
-      ctx.textAlign = "center";
-      ctx.fillText("Lok Sabha: 0 / 404 (0.00%)", rightX + colW / 2, cy + r2 + 30);
-      ctx.fillText("256 Hindi-typewriter Q&As ≈ 262 delimitation Q&As", rightX + colW / 2, cy + r2 + 46);
-      ctx.textAlign = "left";
-      drawPill(ctx, "0.191% BRIDGED (2 / 1,047 · 65× COLLAPSE)", rightX + colW / 2, cardY + cardH - 34, PALETTE.coral, "center");
-      return;
-    }
-
-    if (actIndex === 2) {
-      // 80-Year Malapportionment Bar Chart for key Indian states
-      const featuredSlugs = ["bihar", "rajasthan", "uttar-pradesh", "madhya-pradesh", "gujarat", "maharashtra", "karnataka", "odisha", "tamilnadu", "kerala"];
-      const rows = featuredSlugs
-        .map((slug) => disc.malapportionment.find((r) => r.slug === slug))
-        .filter(Boolean);
-
-      const yr = state.yearKey;
-      const key = yr === "1971" ? "worth_1971" : yr === "2011" ? "worth_2011" : yr === "2026" ? "worth_2026" : "worth_2051";
-      const labelX = 24;
-      const barStart = 152;
-      const barMaxW = w - barStart - 88;
-      const parityX = barStart + (1.0 / 1.8) * barMaxW;
-
-      ctx.fillStyle = PALETTE.gold;
-      ctx.font = '700 12px "JetBrains Mono", monospace';
-      const modeTitle =
-        state.policyMode === "equal"
-          ? "EQUAL-VOTE LOWER HOUSE (1.00x PARITY)"
-          : state.policyMode === "bill824"
-          ? `FROZEN-RATIO +50% BILL (824 SEATS) · YEAR ${yr}`
-          : `FROZEN 543 STATUS QUO · YEAR ${yr}`;
-      ctx.fillText(modeTitle, 24, 56);
-
-      // Parity vertical reference line (1.00x)
-      ctx.save();
-      ctx.strokeStyle = PALETTE.emerald;
-      ctx.setLineDash([4, 4]);
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(parityX, 68);
-      ctx.lineTo(parityX, h - 42);
-      ctx.stroke();
-      ctx.restore();
-      ctx.fillStyle = PALETTE.emerald;
-      ctx.font = '10px "JetBrains Mono", monospace';
-      ctx.fillText("1.00x Equal Vote", parityX - 42, h - 22);
-
-      rows.forEach((row, idx) => {
-        const p = laggedStart(t, idx, rows.length, 0.08);
-        const y = 76 + idx * 33;
-        const targetVal = state.policyMode === "equal" ? 1.0 : row[key];
-        const val = lerp(1.0, targetVal, p);
-        const bw = (val / 1.8) * barMaxW;
-        const col =
-          Math.abs(val - 1.0) <= 0.06 ? PALETTE.emerald : val < 0.9 ? PALETTE.coral : PALETTE.cyan;
-
-        ctx.fillStyle = PALETTE.ink;
-        ctx.font = '600 11px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText(row.name, labelX, y + 14);
-
-        drawRoundRect(ctx, barStart, y + 3, Math.max(8, bw), 16, 4);
-        ctx.fillStyle = col;
-        ctx.fill();
-
-        ctx.fillStyle = col;
-        ctx.font = '700 11px "JetBrains Mono", monospace';
-        ctx.fillText(`${val.toFixed(2)}×`, barStart + bw + 8, y + 15);
-      });
-      return;
-    }
-
-    // Act IV: Live Distilled Linear CIIS & IRR Visualizer
-    const s = state.lastScore;
-    const meterX = 28;
-    const meterY = 66;
-    const meterW = w - 56;
-
-    drawRoundRect(ctx, meterX, meterY, meterW, 128, 12);
-    ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
-    ctx.fill();
-    ctx.strokeStyle = PALETTE.cyan;
-    ctx.lineWidth = 1.4;
-    ctx.stroke();
-
-    ctx.fillStyle = PALETTE.cyan;
-    ctx.font = '700 12px "JetBrains Mono", monospace';
-    ctx.fillText("LIVE IN-BROWSER DISTILLED LINEAR CLASSIFIER (PICKLE-FREE JSON)", meterX + 16, meterY + 26);
-
-    // CIIS 0..5 gauge
-    const barW = meterW - 32;
-    const fillFrac = clamp01((s.ciis / 5) * smooth(t));
-    drawRoundRect(ctx, meterX + 16, meterY + 46, barW, 18, 9);
-    ctx.fillStyle = PALETTE.slate;
-    ctx.fill();
-    drawRoundRect(ctx, meterX + 16, meterY + 46, Math.max(12, barW * fillFrac), 18, 9);
-    ctx.fillStyle = s.ciis >= 2.6 ? PALETTE.emerald : s.ciis >= 1.5 ? PALETTE.gold : PALETTE.coral;
-    ctx.fill();
-
-    ctx.fillStyle = PALETTE.ink;
-    ctx.font = '700 13px "JetBrains Mono", monospace';
-    ctx.fillText(`CIIS Score: ${s.ciis.toFixed(2)} / 5.00`, meterX + 16, meterY + 88);
-    drawPill(ctx, `SCOPE: ${s.scope.toUpperCase()}`, meterX + 220, meterY + 84, PALETTE.gold);
-    drawPill(
-      ctx,
-      s.bridgesBoth ? "BRIDGES BOTH TRACKS" : "SINGLE-SILO DISCOURSE",
-      meterX + 16,
-      meterY + 112,
-      s.bridgesBoth ? PALETTE.emerald : PALETTE.coral
-    );
-
-    // Bottom cards: Blind IRR & Top Triggered Weights
-    const botY = 214;
-    const halfW = (meterW - 16) / 2;
-    drawRoundRect(ctx, meterX, botY, halfW, h - botY - 22, 10);
-    ctx.fillStyle = "rgba(12, 19, 36, 0.9)";
-    ctx.fill();
-    ctx.strokeStyle = PALETTE.emerald;
-    ctx.stroke();
-    ctx.fillStyle = PALETTE.emerald;
-    ctx.font = '700 11px "JetBrains Mono", monospace';
-    ctx.fillText("BLIND MULTI-MODEL IRR (N=360 GOLD)", meterX + 12, botY + 24);
-    const irrLines = [
-      `Cohen's κ (Scope):      ${disc.irr.cohen_kappa}`,
-      `Quadratic-Weighted κ:   ${disc.irr.qwk_ciis}`,
-      `Spearman ρ (CIIS):      ${disc.irr.spearman_rho}`,
-      `Within ±1 CIIS Agree:   ${disc.irr.within_1_pct.toFixed(1)}%`,
-      `Runtime Footprint:      JSON Linear (<1 ms)`,
-    ];
-    irrLines.forEach((ln, i) => {
-      ctx.fillStyle = PALETTE.ink;
-      ctx.font = '11px "JetBrains Mono", monospace';
-      ctx.fillText(ln, meterX + 12, botY + 54 + i * 26);
-    });
-
-    const rx = meterX + halfW + 16;
-    drawRoundRect(ctx, rx, botY, halfW, h - botY - 22, 10);
-    ctx.fillStyle = "rgba(12, 19, 36, 0.9)";
-    ctx.fill();
-    ctx.strokeStyle = PALETTE.violet;
-    ctx.stroke();
-    ctx.fillStyle = PALETTE.violet;
-    ctx.font = '700 11px "JetBrains Mono", monospace';
-    ctx.fillText("ACTIVE LINEAR FEATURE WEIGHTS", rx + 12, botY + 24);
-    if (s.topFeatures.length === 0) {
-      ctx.fillStyle = PALETTE.muted;
-      ctx.font = '11px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText("Type or pick a sample excerpt on the right.", rx + 12, botY + 56);
-    } else {
-      s.topFeatures.forEach((f, i) => {
-        const col = f.weight >= 0 ? PALETTE.emerald : PALETTE.coral;
-        ctx.fillStyle = PALETTE.ink;
-        ctx.font = '11px "JetBrains Mono", monospace';
-        ctx.fillText(f.term, rx + 12, botY + 54 + i * 26);
-        ctx.fillStyle = col;
-        ctx.fillText(`${f.weight >= 0 ? "+" : ""}${f.weight.toFixed(2)}`, rx + halfW - 58, botY + 54 + i * 26);
-      });
-    }
-  }
-
-  function buildSandbox(container, api) {
-    // 1. 1971-2051 Year & Policy Scrubber
-    const malGroup = document.createElement("div");
-    malGroup.className = "sandbox-group";
-    malGroup.innerHTML = `
-      <div class="sandbox-label"><span>1971–2051 Malapportionment</span><span>Act III</span></div>
-      <div class="pill-row" id="disc-year-pills" style="margin-bottom:8px"></div>
-      <div class="pill-row" id="disc-mode-pills"></div>
-      <div class="kv-grid" id="disc-tl-kv" style="margin-top:10px"></div>
-    `;
-    const yrPills = malGroup.querySelector("#disc-year-pills");
-    const modePills = malGroup.querySelector("#disc-mode-pills");
-    const tlKv = malGroup.querySelector("#disc-tl-kv");
-
-    const updateTimelineKv = () => {
-      const row = disc.timeline.find((x) => x.year === state.yearKey) || disc.timeline[disc.timeline.length - 1];
-      const lh = state.policyMode === "equal" ? "0.00%" : `${row.lh_824}%`;
-      const biharRatio = state.policyMode === "equal" ? "1.00×" : `${row.bihar_vs_kerala.toFixed(2)}×`;
-      tlKv.innerHTML = `
-        <div class="kv-box"><span class="kv-k">Bihar vs Kerala Vote</span><span class="kv-v">${biharRatio}</span></div>
-        <div class="kv-box"><span class="kv-k">Loosemore–Hanby</span><span class="kv-v">${lh}</span></div>
-      `;
-    };
-
-    ["1971", "2011", "2026", "2051"].forEach((yr) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = `toggle-pill${yr === state.yearKey ? " active" : ""}`;
-      btn.textContent = yr;
-      btn.addEventListener("click", () => {
-        yrPills.querySelectorAll(".toggle-pill").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        state.yearKey = yr;
-        updateTimelineKv();
-        api.goToAct(2, 0.9);
-      });
-      yrPills.appendChild(btn);
-    });
-
-    [
-      ["bill824", "+50% Frozen 824 Bill"],
-      ["freeze543", "543 Frozen Freeze"],
-      ["equal", "Equal Lower House"],
-    ].forEach(([id, label]) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = `toggle-pill${id === state.policyMode ? " active" : ""}${id === "equal" ? " success" : ""}`;
-      btn.textContent = label;
-      btn.addEventListener("click", () => {
-        modePills.querySelectorAll(".toggle-pill").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        state.policyMode = id;
-        updateTimelineKv();
-        api.goToAct(2, 0.9);
-      });
-      modePills.appendChild(btn);
-    });
-    updateTimelineKv();
-    container.appendChild(malGroup);
-
-    // 2. Live Distilled CIIS Classifier
-    const clsGroup = document.createElement("div");
-    clsGroup.className = "sandbox-group";
-    clsGroup.innerHTML = `
-      <div class="sandbox-label"><span>Live Distilled CIIS Classifier</span><span>Act IV</span></div>
-      <div class="pill-row" id="disc-sample-pills" style="margin-bottom:8px"></div>
-      <textarea class="sandbox-textarea" id="disc-text-input" aria-label="Test text on distilled CIIS classifier"></textarea>
-      <div class="status-banner pass" id="disc-score-out" style="margin-top:8px"></div>
-    `;
-    const samplePills = clsGroup.querySelector("#disc-sample-pills");
-    const textarea = clsGroup.querySelector("#disc-text-input");
-    const out = clsGroup.querySelector("#disc-score-out");
-
-    const runScore = (txt, jump = false) => {
-      state.sampleText = txt;
-      state.lastScore = scoreWithDistilledModel(txt, disc.model);
-      const s = state.lastScore;
-      out.className = `status-banner ${s.bridgesBoth ? "pass" : s.ciis < 1.4 ? "block" : "warn"}`;
-      out.innerHTML = `<strong>CIIS ${s.ciis.toFixed(2)} / 5</strong> · Scope: <code>${s.scope}</code><br>${
-        s.bridgesBoth ? "Bridges delimitation and linguistic federalism." : "Single-track or routine bureaucratic discourse."
-      }`;
-      if (jump) api.goToAct(3, 0.9);
-      else api.redraw();
-    };
-
-    SAMPLE_EXCERPTS.forEach((ex, idx) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = `toggle-pill${idx === 0 ? " active" : ""}`;
-      btn.textContent = ex.label;
-      btn.addEventListener("click", () => {
-        samplePills.querySelectorAll(".toggle-pill").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        textarea.value = ex.text;
-        runScore(ex.text, true);
-      });
-      samplePills.appendChild(btn);
-    });
-    textarea.value = state.sampleText;
-    textarea.addEventListener("input", () => runScore(textarea.value, true));
-    runScore(state.sampleText, false);
-    container.appendChild(clsGroup);
-  }
-
-  return {
+  return story({
     id: "discourse",
     title: "India Delimitation Discourse Audit",
-    subtitle: "3.28M parliamentary and 8-language press records exposing the 65x Cross-Silo Collapse and 1971–2051 malapportionment.",
+    subtitle: "Seats, language and the questions representatives ask",
+    chapters,
     links: [
-      { label: "GitHub Repo ↗", url: "https://github.com/amitportal/india-delimitation-discourse-audit" },
-      { label: "HF Distilled Classifier ↗", url: "https://huggingface.co/amitportal/india-delimitation-discourse-classifier" },
-      { label: "HF Open Dataset ↗", url: "https://huggingface.co/datasets/amitportal/india-delimitation-discourse-dataset" },
-      { label: "Interactive Bill-2026 View ↗", url: "https://india-open-delimitation.vercel.app/bill-2026" },
+      { label: "Code ↗", url: "https://github.com/amitportal/india-delimitation-discourse-audit" },
+      { label: "Classifier ↗", url: "https://huggingface.co/amitportal/india-delimitation-discourse-classifier" },
+      {
+        label: "Dataset ↗",
+        url: "https://huggingface.co/datasets/amitportal/india-delimitation-discourse-dataset",
+      },
+      { label: "Compare seats ↗", url: "https://india-open-delimitation.vercel.app/bill-2026" },
     ],
-    acts,
-    render,
-    buildSandbox,
-  };
+  });
 }

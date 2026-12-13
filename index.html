@@ -19,12 +19,10 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:creator" content="@amit_portal">
 
-  <!-- Typography & KaTeX (graceful system/Unicode fallback when offline) -->
+  <!-- Typography (graceful system/Unicode fallback when offline) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
 
   <link rel="stylesheet" href="./css/styles.css">
 
@@ -131,10 +129,10 @@
           </div>
 
           <div class="hero-stage-card">
-            <canvas class="hero-canvas" id="hero-canvas" aria-label="Four-layer epistemological coupling animation"></canvas>
+            <canvas class="hero-canvas" id="hero-canvas" aria-label="Four connected layers of a public project, from physical limits to justice"></canvas>
             <div class="hero-stage-caption">
-              <span>FOUR-LAYER SYNTHESIS</span>
-              <span>PHYSICS → MIND → POWER → JUSTICE</span>
+              <span>Four questions I ask</span>
+              <button class="motion-btn" type="button" id="hero-play">Pause</button>
             </div>
           </div>
         </div>
@@ -188,35 +186,35 @@
         <div class="theatre-tabs" role="tablist" aria-label="Flagship interactive project labs">
           <button type="button" class="theatre-tab active" data-theatre="delimitation" role="tab" aria-selected="true">
             <span class="theatre-tab-top">
-              <span class="theatre-tab-code">Lab 01 · 8 Acts</span>
+              <span class="theatre-tab-code">Lab 01 · 8 parts</span>
               <span class="theatre-tab-action">● Active</span>
             </span>
             <span class="theatre-tab-name">India Open Delimitation</span>
           </button>
           <button type="button" class="theatre-tab" data-theatre="discourse" role="tab" aria-selected="false">
             <span class="theatre-tab-top">
-              <span class="theatre-tab-code">Lab 02 · 4 Acts</span>
+              <span class="theatre-tab-code">Lab 02 · 4 parts</span>
               <span class="theatre-tab-action">Open ▶</span>
             </span>
-            <span class="theatre-tab-name">3.28M Discourse Audit</span>
+            <span class="theatre-tab-name">Discourse Audit</span>
           </button>
           <button type="button" class="theatre-tab" data-theatre="form20" role="tab" aria-selected="false">
             <span class="theatre-tab-top">
-              <span class="theatre-tab-code">Lab 03 · 4 Acts</span>
+              <span class="theatre-tab-code">Lab 03 · 4 parts</span>
               <span class="theatre-tab-action">Open ▶</span>
             </span>
             <span class="theatre-tab-name">Form20Former v2</span>
           </button>
           <button type="button" class="theatre-tab" data-theatre="unroll" role="tab" aria-selected="false">
             <span class="theatre-tab-top">
-              <span class="theatre-tab-code">Lab 04 · 4 Acts</span>
+              <span class="theatre-tab-code">Lab 04 · 4 parts</span>
               <span class="theatre-tab-action">Open ▶</span>
             </span>
             <span class="theatre-tab-name">india-erolls-unroll</span>
           </button>
           <button type="button" class="theatre-tab" data-theatre="corestack" role="tab" aria-selected="false">
             <span class="theatre-tab-top">
-              <span class="theatre-tab-code">Lab 05 · 5 Acts</span>
+              <span class="theatre-tab-code">Lab 05 · 5 parts</span>
               <span class="theatre-tab-action">Open ▶</span>
             </span>
             <span class="theatre-tab-name">CoRE Stack Village Atlas</span>
@@ -235,7 +233,6 @@
           <div class="theatre-body">
             <div class="theatre-stage-col">
               <div class="theatre-canvas-wrap">
-                <button type="button" class="ctrl-btn diagram-size" aria-pressed="false">Enlarge</button>
                 <canvas class="theatre-canvas" id="theatre-canvas" aria-describedby="theatre-narration" aria-label="Animated diagram"></canvas>
               </div>
 
@@ -293,10 +290,6 @@
 
             <div class="preamble-stage-card">
               <canvas class="preamble-canvas" id="preamble-canvas" data-rights-anim="preamble" aria-label="Animation showing expanding human knowledge, technology, and social organization pushing the guaranteed human rights horizon outward in lockstep"></canvas>
-              <div class="preamble-stage-caption">
-                <span>DYNAMIC RIGHTS HORIZON</span>
-                <span>STATIC FLOOR → LIVING FOUNDATION</span>
-              </div>
             </div>
           </div>
 
@@ -370,6 +363,7 @@
           </blockquote>
         </article>
 
+        <p class="interactive-hint">Explore six proposals from the book. Change the examples to see how each idea works.</p>
         <div class="cards-3" id="social-arch-grid"></div>
       </div>
     </section>

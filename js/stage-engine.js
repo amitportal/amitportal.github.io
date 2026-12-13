@@ -1,28 +1,4 @@
-/**
- * Shared 3Blue1Brown-style Retina HTML5 Canvas animation & timeline engine.
- * Provides Manim easing functions, vector drawing primitives, KaTeX formula
- * rendering with fallback, and viewport-aware multi-act playback.
- */
-
-export const PALETTE = {
-  bg: "#050811",
-  grid: "rgba(148, 163, 184, 0.08)",
-  gridStrong: "rgba(148, 163, 184, 0.16)",
-  ink: "#f1f5f9",
-  muted: "#94a3b8",
-  cyan: "#58C4DD",
-  cyanFill: "rgba(88, 196, 221, 0.18)",
-  gold: "#F4C430",
-  goldFill: "rgba(244, 196, 48, 0.18)",
-  emerald: "#5CD68D",
-  emeraldFill: "rgba(92, 214, 141, 0.18)",
-  coral: "#FF6B6B",
-  coralFill: "rgba(255, 107, 107, 0.18)",
-  violet: "#A78BFA",
-  violetFill: "rgba(167, 139, 250, 0.18)",
-  slate: "#1e293b",
-};
-
+// Shared timeline, playback and drawing primitives for the five interactive labs.
 export function clamp01(t) {
   return Math.max(0, Math.min(1, t));
 }
@@ -36,47 +12,6 @@ export function smooth(t) {
   return x * x * x * (x * (x * 6 - 15) + 10);
 }
 
-export function rushInto(t) {
-  const x = clamp01(t);
-  return x * x * x;
-}
-
-export function rushFrom(t) {
-  const x = 1 - clamp01(t);
-  return 1 - x * x * x;
-}
-
-export function thereAndBack(t) {
-  const x = clamp01(t);
-  return x < 0.5 ? smooth(x * 2) : smooth((1 - x) * 2);
-}
-
-export function laggedStart(t, index, count, lagRatio = 0.55) {
-  if (count <= 1) return smooth(t);
-  const span = 1 / (1 + (count - 1) * lagRatio);
-  const start = index * lagRatio * span;
-  return smooth((t - start) / span);
-}
-
-export function drawGrid(ctx, w, h, step = 36) {
-  ctx.save();
-  ctx.fillStyle = PALETTE.bg;
-  ctx.fillRect(0, 0, w, h);
-  ctx.strokeStyle = PALETTE.grid;
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (let x = step; x < w; x += step) {
-    ctx.moveTo(x + 0.5, 0);
-    ctx.lineTo(x + 0.5, h);
-  }
-  for (let y = step; y < h; y += step) {
-    ctx.moveTo(0, y + 0.5);
-    ctx.lineTo(w, y + 0.5);
-  }
-  ctx.stroke();
-  ctx.restore();
-}
-
 export function drawRoundRect(ctx, x, y, w, h, r = 8) {
   const rr = Math.min(r, w / 2, h / 2);
   ctx.beginPath();
@@ -88,113 +23,10 @@ export function drawRoundRect(ctx, x, y, w, h, r = 8) {
   ctx.closePath();
 }
 
-export function drawPill(ctx, text, x, y, color = PALETTE.cyan, align = "left") {
-  ctx.save();
-  ctx.font = '600 11px "JetBrains Mono", "Noto Indic", ui-monospace, monospace';
-  const tw = ctx.measureText(text).width;
-  const padX = 9;
-  const bw = tw + padX * 2;
-  const bh = 22;
-  const bx = align === "center" ? x - bw / 2 : align === "right" ? x - bw : x;
-  const by = y - bh / 2;
-  drawRoundRect(ctx, bx, by, bw, bh, 11);
-  ctx.fillStyle = "rgba(8, 14, 28, 0.88)";
-  ctx.fill();
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 1.2;
-  ctx.stroke();
-  ctx.fillStyle = color;
-  ctx.textAlign = "left";
-  ctx.textBaseline = "middle";
-  ctx.fillText(text, bx + padX, y + 0.5);
-  ctx.restore();
-}
-
-export function drawArrow(ctx, x1, y1, x2, y2, color = PALETTE.cyan, progress = 1, lineWidth = 2) {
-  const p = clamp01(progress);
-  if (p <= 0.01) return;
-  const cx = lerp(x1, x2, p);
-  const cy = lerp(y1, y2, p);
-  ctx.save();
-  ctx.strokeStyle = color;
-  ctx.fillStyle = color;
-  ctx.lineWidth = lineWidth;
-  ctx.lineCap = "round";
-  ctx.beginPath();
-  ctx.moveTo(x1, y1);
-  ctx.lineTo(cx, cy);
-  ctx.stroke();
-  if (p > 0.2) {
-    const angle = Math.atan2(y2 - y1, x2 - x1);
-    const head = 8;
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.lineTo(cx - head * Math.cos(angle - 0.42), cy - head * Math.sin(angle - 0.42));
-    ctx.lineTo(cx - head * Math.cos(angle + 0.42), cy - head * Math.sin(angle + 0.42));
-    ctx.closePath();
-    ctx.fill();
-  }
-  ctx.restore();
-}
-
-export function drawGlowCircle(ctx, x, y, r, color, alpha = 1) {
-  ctx.save();
-  ctx.globalAlpha = clamp01(alpha);
-  ctx.shadowColor = color;
-  ctx.shadowBlur = 12;
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-}
-
-export function drawPolygon(ctx, pts, fill, stroke, lineWidth = 1.3, progress = 1) {
-  if (!pts || pts.length < 3 || progress <= 0.01) return;
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(pts[0][0], pts[0][1]);
-  const maxIdx = Math.max(2, Math.floor(pts.length * clamp01(progress)));
-  for (let i = 1; i < maxIdx; i += 1) {
-    ctx.lineTo(pts[i][0], pts[i][1]);
-  }
-  if (progress >= 0.98) ctx.closePath();
-  if (fill) {
-    ctx.fillStyle = fill;
-    ctx.fill();
-  }
-  if (stroke) {
-    ctx.strokeStyle = stroke;
-    ctx.lineWidth = lineWidth;
-    ctx.lineJoin = "round";
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-export function renderMathInto(el, latex, fallback) {
-  if (!el) return;
-  if (window.katex && latex) {
-    try {
-      window.katex.render(latex, el, { throwOnError: false, displayMode: false });
-      return;
-    } catch {
-      // Fall through to plain fallback
-    }
-  }
-  el.textContent = fallback || latex || "";
-}
-
 export class StageController {
   constructor(dom) {
     this.canvas = dom.canvas;
     this.wrap = this.canvas.parentElement;
-    this.zoom = this.wrap.querySelector(".diagram-size");
-    this.zoom.addEventListener("click", () => {
-      const large = this.wrap.classList.toggle("enlarged");
-      this.zoom.textContent = large ? "Fit" : "Enlarge";
-      this.zoom.setAttribute("aria-pressed", String(large));
-    });
     this.ctx = dom.canvas.getContext("2d");
     this.actBadgeEl = dom.actBadge;
     this.formulaEl = dom.formula;
@@ -261,6 +93,7 @@ export class StageController {
       this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       this.renderFrame();
     };
+    document.fonts.ready.then(() => this.renderFrame());
     this.updateSize = updateSize;
     this._resizeObserver = new ResizeObserver(updateSize);
     this._resizeObserver.observe(this.canvas);
@@ -295,10 +128,6 @@ export class StageController {
     }
     this.theatre = theatre;
     this.canvas.closest(".theatre-shell").dataset.lab = theatre.id;
-    this.wrap.classList.remove("enlarged");
-    this.zoom.textContent = "Enlarge";
-    this.zoom.setAttribute("aria-pressed", "false");
-    this.wrap.scrollLeft = 0;
     this.actIndex = 0;
     this.actProgress = this.isPlaying ? 0 : (theatre.preview ?? 0.9);
     this.scrubberEl.value = String(this.actProgress * 100);
@@ -331,7 +160,7 @@ export class StageController {
     this.sandboxEl.innerHTML = "";
     if (typeof theatre.buildSandbox === "function") {
       theatre.buildSandbox(this.sandboxEl, {
-        goToAct: (idx) => this.goToAct(idx),
+        goToAct: (idx, progress) => this.goToAct(idx, progress),
         redraw: () => { if (this.theatre === theatre) this.renderFrame(); },
         pause: () => this.setPlaying(false),
         wrap: this.wrap,
@@ -374,8 +203,8 @@ export class StageController {
     const act = this.theatre.acts[this.actIndex];
     this.theatre.onAct?.(this.actIndex);
     this.canvas.setAttribute("aria-label", act.title);
-    this.actBadgeEl.textContent = this.theatre.onAct ? act.title : `${act.shortLabel} / ${this.theatre.acts.length} · ${act.title}`;
-    renderMathInto(this.formulaEl, act.latex, act.formulaFallback);
+    this.actBadgeEl.textContent = act.title;
+    this.formulaEl.textContent = act.formulaFallback;
     this.narrationEl.textContent = act.narration;
 
     const pills = this.actPillsEl.querySelectorAll(".act-pill");
@@ -388,12 +217,8 @@ export class StageController {
   renderFrame() {
     if (!this.theatre || !this.ctx) return;
     this.ctx.save();
-    // Older diagrams have two fixed columns and a 455px drawing height.
-    const scale = this.theatre.responsive ? 1 : Math.min(1, this.width / 760, this.height / 455);
-    this.ctx.scale(scale, scale);
-    const w = this.width / scale;
-    const h = this.height / scale;
-    if (!this.theatre.responsive) drawGrid(this.ctx, w, h, 34);
+    const w = this.width;
+    const h = this.height;
     this.theatre.render(this.ctx, {
       w, h,
       visible: this.inViewport,

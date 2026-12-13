@@ -74,9 +74,9 @@
 
         <div class="pdf-tax-grid">
           <div class="card">
-            <h3>Interactive National Waste Estimator</h3>
+            <h3>How often do we read the same pages?</h3>
             <p style="font-size:0.9rem;color:var(--text-secondary);margin-bottom:18px">
-              Adjust national electoral roll revisions (~200M pages per pass across ~1.05M polling stations) and independent teams forced to re-parse image PDFs in parallel.
+              Imagine each team has to read the same 20 crore scanned pages every time the national roll is revised. Compare that workload with sharing one extraction per revision.
             </p>
             <div class="slider-row">
               <div class="slider-meta"><span>Electoral Roll Revisions</span><strong class="num" id="tax-revisions-val">5 national revisions</strong></div>
@@ -86,15 +86,26 @@
               <div class="slider-meta"><span>Independent Teams Parsing PDFs</span><strong class="num" id="tax-teams-val">10 siloed teams</strong></div>
               <input type="range" id="tax-teams" min="1" max="20" value="10" aria-label="Independent Teams Parsing PDFs">
             </div>
+            <div class="tax-compare">
+              <h3>Estimated processing workload</h3>
+              <div id="tax-counts" aria-live="polite"></div>
+              <div class="tax-matrix" id="tax-matrix" aria-hidden="true"></div>
+              <p>Each square represents one full pass through a revision. The first column shows the passes needed if teams share their results.</p>
+            </div>
             <div class="status-banner warn" style="margin-top:18px">
               <strong>Verified Forensic Audit (182 Gujarat ACs):</strong> ECI's JSON endpoint returned byte-identical SHA-256 hashes for 2024 and 2026 in all 182 assemblies, serving 2026 booth labels against 2024 part numbers. Recovering 673 KB of covers wasted 98.6% bandwidth (48.56 MB downloaded).
             </div>
           </div>
 
           <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:16px">
+            <h3>What could sharing save?</h3>
             <div class="tax-output-grid" id="tax-outputs"></div>
+            <details class="tax-assumptions">
+              <summary>How these estimates work</summary>
+              <p>Each extra pass assumes 20 crore pages, ₹0.4–1.6 crore in processing fees, 0.04–0.12 GWh of electricity, 56 tonnes of CO₂ and an 8 TB PDF copy. These are illustrative assumptions. Actual fees, storage and emissions depend on the systems used.</p>
+            </details>
             <div class="status-banner pass">
-              <strong>Public-by-Default RTI Remedy:</strong> Publish native Parquet/CSV tables alongside open cryptographic hashes. Until then, <code>Form20Former v2</code>, <code>india-erolls-unroll</code>, and permanent Harvard Dataverse archives eliminate repeat compute costs.
+              Publishing machine-readable tables with checksums would remove the need to read those scans in the first place. See how <a href="./#lab-form20">Form20Former</a> and <a href="./#lab-unroll">india-erolls-unroll</a> handle them today.
             </div>
             <div>
               <a class="btn btn-secondary" href="./index.html#lab-form20">Inspect Real Form 20 Scans in Form20Former v2 Lab ▶</a>

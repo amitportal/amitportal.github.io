@@ -319,3 +319,53 @@ export function createValley(T, canvas) {
   }
   return { render };
 }
+
+// Both geographic stories share a single WebGL context. Only the mounted
+// story receives redraws if the asynchronous import finishes after a tab switch.
+function valleyViewer() {
+  let api, loading, valley;
+  const poster = new Image();
+  poster.onload = () => api.redraw();
+  function fallback() {
+    poster.src = "./assets/valley.webp";
+  }
+  const canvas = document.createElement("canvas");
+  canvas.className = "valley";
+  canvas.setAttribute("aria-hidden", "true");
+  canvas.addEventListener("webglcontextlost", () => {
+    valley = null;
+    fallback();
+    api.redraw();
+  });
+  function load() {
+    if (loading) return;
+    loading = true;
+    import("../../assets/vendor/three.module.min.js")
+      .then((T) => {
+        if (
+          canvas.getContext("webgl2", { alpha: true, antialias: true }) ||
+          canvas.getContext("webgl", { alpha: true, antialias: true })
+        ) {
+          valley = createValley(T, canvas);
+          api.redraw();
+        } else fallback();
+      })
+      .catch(() => {
+        valley = null;
+        fallback();
+      });
+  }
+  return {
+    canvas,
+    poster,
+    load,
+    mount(controls) {
+      api = controls;
+      controls.wrap.prepend(canvas);
+    },
+    get scene() {
+      return valley;
+    },
+  };
+}
+export const viewer = valleyViewer();

@@ -1,5 +1,5 @@
 import { drawRoundRect, smooth, lerp } from "../stage-engine.js";
-import { createValley, sites, river, roads, border } from "./valley.js";
+import { viewer, sites, river, roads, border } from "./valley.js";
 
 const chapters = [
   [
@@ -303,7 +303,7 @@ export function createDelimitationTheatre({ delimitation: data }) {
   let district = hp.esre_audit[0],
     seat = hp.parliament[1];
   let region = data.states.find((r) => r.slug === "himachal");
-  let act, panel, api, cameraButton, hint, valley, loading, drag;
+  let act, panel, api, cameraButton, hint, drag;
   let yaw = -0.24,
     pitch = 0.68,
     overhead = false;
@@ -311,40 +311,11 @@ export function createDelimitationTheatre({ delimitation: data }) {
   const hits = [];
   let option = 0,
     report = reportExamples[0][1];
-  const poster = new Image();
-  poster.onload = () => api.redraw();
-  function fallback() {
-    poster.src = "./assets/valley.webp";
-  }
-  const canvas = document.createElement("canvas");
-  canvas.className = "valley";
-  canvas.setAttribute("aria-hidden", "true");
-  canvas.addEventListener("webglcontextlost", () => {
-    valley = null;
-    fallback();
-    api.redraw();
-  });
-  function load() {
-    if (loading) return;
-    loading = true;
-    import("../../assets/vendor/three.module.min.js")
-      .then((T) => {
-        if (
-          canvas.getContext("webgl2", { alpha: true, antialias: true }) ||
-          canvas.getContext("webgl", { alpha: true, antialias: true })
-        ) {
-          valley = createValley(T, canvas);
-          api.redraw();
-        } else fallback();
-      })
-      .catch(() => {
-        valley = null;
-        fallback();
-      });
-  }
+  const { canvas, poster } = viewer;
   function buildSandbox(el, controls) {
     panel = el;
     api = controls;
+    viewer.mount(api);
     api.wrap.onclick = (e) => {
       if (!hits.length) return;
       const overlay = api.wrap.querySelector(".theatre-canvas");
@@ -587,8 +558,8 @@ export function createDelimitationTheatre({ delimitation: data }) {
       syncChoice();
     }
     const terrain = act < 3 || act === 6;
-    if (terrain && visible) load();
-    const gl = terrain && valley;
+    if (terrain && visible) viewer.load();
+    const gl = terrain && viewer.scene;
     canvas.hidden = cameraButton.hidden = !gl;
     hint.hidden = !gl || overhead;
     ctx.clearRect(0, 0, w, h);
@@ -613,7 +584,7 @@ export function createDelimitationTheatre({ delimitation: data }) {
         : smooth(trip * 1.1) * (closed ? 0.43 : 0.93);
     const progress = [smooth(trip * 1.25) * 0.92, east];
     const project = gl
-      ? valley.render({
+      ? gl.render({
           w,
           h,
           yaw: overhead ? 0 : yaw + 0.046 * Math.sin(t * Math.PI * 2),
@@ -704,6 +675,7 @@ export function createDelimitationTheatre({ delimitation: data }) {
     unmount() {
       api.wrap.onclick = null;
       api.wrap.classList.remove("pick-region");
+      canvas.onpointerdown = canvas.onpointermove = canvas.onlostpointercapture = null;
       canvas.remove();
       cameraButton.remove();
       hint.remove();
