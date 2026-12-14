@@ -170,59 +170,57 @@ function flatValley(ctx, w, h, closed, progress, image) {
   return project;
 }
 
-function population(ctx, w, h, west, t, share, yaw, pitch, overhead) {
+function population(ctx, w, h, west, t, share) {
+  const gap = Math.min(36, w * 0.065);
+  const width = (w - gap * 3) / 2;
   const moved = Math.round(30000 * share);
   const values = [170000 + moved, 230000 - moved];
-  const stage = beginStage3D(ctx, w, h, {
-    yaw: overhead ? 0 : yaw * 0.8 - 0.16,
-    pitch: overhead ? 1.48 : Math.max(0.32, Math.min(1.1, pitch * 0.72)),
-    dist: 12.2,
-    target: [0, 1.05, 0],
-    fov: 35,
+  const y = h * 0.71;
+  const unit = (h * 0.36) / 200000;
+  const lineY = y - 200000 * unit;
+
+  // ±10% constitutional tolerance band (1,80,000 .. 2,20,000)
+  const bandTop = y - 220000 * unit;
+  const bandBot = y - 180000 * unit;
+  ctx.fillStyle = "#68e4c414";
+  ctx.fillRect(10, bandTop, w - 20, bandBot - bandTop);
+
+  values.forEach((n, i) => {
+    const left = gap + i * (width + gap);
+    const height = (i ? 200000 : 170000) * unit;
+    const color = i ? gold : mint;
+    ctx.fillStyle = color + "38";
+    ctx.fillRect(left, y - height, width, height);
+    for (let j = 0; j < height - 4; j += 9) {
+      ctx.fillStyle = color;
+      ctx.fillRect(left, y - j - 4, width, 2);
+    }
+    label(ctx, fmt(n), left + width / 2, h * 0.19, w < 500 ? 22 : 30, color);
+    label(ctx, i ? "East seat" : "West seat", left + width / 2, y + 22, 14.5, ink);
   });
-  stage.floorGrid(8.6, 5.2, 0, "#78daff", 8);
 
-  const unit = 2.5 / 200000;
-  const targetH = 200000 * unit;
-  // Translucent 2,00,000 parity reference plane
-  stage.sheet3D(0, targetH, 0, 7.6, 3.8, ink, { opacity: 0.12 });
-  stage.line3D([[-3.8, targetH, 1.9], [3.8, targetH, 1.9]], ink + "cc", 1.8, [6, 5]);
-  stage.line3D([[-3.8, targetH, -1.9], [3.8, targetH, -1.9]], ink + "55", 1.2, [4, 4]);
+  // Exact pixel-aligned 2,00,000 parity line across both columns
+  stroke(ctx, [[10, lineY], [w - 10, lineY]], ink, 1.8, [6, 5]);
+  label(ctx, "2,00,000 target (±10% band)", w - 14, lineY - 10, w < 500 ? 10 : 11.5, "#bbd6e7", "right");
 
-  // West base (170k) & East base (200k) 3D towers
-  const westBaseH = 170000 * unit;
-  const eastBaseH = 200000 * unit;
-  stage.box3D(-2.0, westBaseH * 0.5, 0, 2.1, westBaseH, 2.0, mint);
-  stage.box3D(2.0, eastBaseH * 0.5, 0, 2.1, eastBaseH, 2.0, gold);
+  // Whole 30,000-resident border village block transferring intact without splitting
+  const x = gap + (1 - share) * (width + gap);
+  const top = y - (230000 - 30000 * share) * unit - Math.sin(share * Math.PI) * h * 0.075;
+  ctx.fillStyle = ink;
+  ctx.fillRect(x, top, width, 30000 * unit);
+  label(ctx, "+ 30,000 village", x + width / 2, top + 15000 * unit, 12, "#10243b");
 
-  // Whole 30,000-resident border village 3D block lifting and gliding intact from East (+2) to West (-2)
-  const vx = lerp(2.0, -2.0, share);
-  const blockH = 30000 * unit;
-  const baseAt = lerp(eastBaseH, westBaseH, share);
-  const liftArc = Math.sin(share * Math.PI) * 1.15;
-  const vy = baseAt + blockH * 0.5 + liftArc;
-  stage.box3D(vx, vy, 0, 2.04, blockH, 1.94, ink, { emissive: "#ffffff", emissiveIntensity: 0.18 });
-
-  const res = stage.flush();
-  const [wx, wy] = res.project(-2.0, Math.max(westBaseH, values[0] * unit) + 0.55, 0);
-  const [ex, ey] = res.project(2.0, Math.max(eastBaseH, values[1] * unit) + 0.55, 0);
-  const [wbx, wby] = res.project(-2.0, -0.1, 1.45);
-  const [ebx, eby] = res.project(2.0, -0.1, 1.45);
-  const [vx2, vy2] = res.project(vx, vy + blockH * 0.5 + 0.16, 0);
-  label(ctx, fmt(values[0]), wx, Math.max(44, wy), w < 500 ? 18 : 25, mint);
-  label(ctx, fmt(values[1]), ex, Math.max(44, ey), w < 500 ? 18 : 25, gold);
-  label(ctx, "West seat", wbx, Math.min(h - 46, wby), 13.5, ink);
-  label(ctx, "East seat", ebx, Math.min(h - 46, eby), 13.5, ink);
-  label(ctx, "+ 30,000 village", vx2, Math.max(28, vy2), 11.5, ink);
+  const f = smooth(t * 2);
+  stroke(ctx, [[gap, h * 0.83], [gap + (w - gap * 2) * f, h * 0.83]], west ? mint : red, 3);
   label(
     ctx,
     share > 0 && share < 1
       ? "Reassigning one whole village"
       : west
-        ? "Both seats meet the 2,00,000 target"
-        : "Both seats are 15% off target",
+        ? "Exact parity: both seats align at 2,00,000"
+        : "Both seats are 15% off target (outside ±10%)",
     w / 2,
-    h - 22,
+    h * 0.91,
     13.5,
     west ? mint : red,
   );
@@ -292,50 +290,37 @@ function himachal(ctx, w, h, hp, district, seat, t, hits, yaw, pitch, overhead) 
   );
 }
 
-function results(ctx, w, h, row, t, yaw, pitch, overhead) {
+function results(ctx, w, h, row, t) {
   const data = [
     ["Baseline", row.current_ac, row.current_pc, "#acc0dc"],
     ["2011 proposal", row.proposed_ac_2011, row.proposed_pc_2011, mint],
     ["2026 estimate", row.approx_ac_2026, row.approx_pc_2026, gold],
   ];
-  const stage = beginStage3D(ctx, w, h, {
-    yaw: overhead ? 0 : yaw * 0.7 - 0.22,
-    pitch: overhead ? 1.48 : Math.max(0.32, Math.min(1.15, pitch * 0.72)),
-    dist: 13.0,
-    target: [0, 1.0, 0],
-    fov: 35,
-  });
-  stage.floorGrid(9.4, 5.6, 0, "#78daff", 8);
-
-  const maxAc = Math.max(1, ...data.map((d) => d[1]));
-  const maxPc = Math.max(1, ...data.map((d) => d[2]));
-  const anim = 0.2 + 0.8 * smooth(t * 2.6);
-
-  const acCoords = [];
-  const pcCoords = [];
-  data.forEach((d, i) => {
-    const xAc = -3.3 + i * 1.12;
-    const hAc = Math.max(0.22, (d[1] / maxAc) * 2.85 * anim);
-    stage.box3D(xAc, hAc * 0.5, 0, 0.78, hAc, 1.05, d[3]);
-    acCoords.push([xAc, hAc, d[1], d[3], d[0]]);
-
-    const xPc = 1.05 + i * 1.12;
-    const hPc = Math.max(0.22, (d[2] / maxPc) * 2.85 * anim);
-    stage.box3D(xPc, hPc * 0.5, 0, 0.78, hPc, 1.05, d[3]);
-    pcCoords.push([xPc, hPc, d[2], d[3], d[0]]);
-  });
-
-  const res = stage.flush();
-  label(ctx, row.name, w / 2, 34, w < 500 ? 17 : 22, ink, "center", w - 24);
-  for (const [x, ht, val, col] of [...acCoords, ...pcCoords]) {
-    const [sx, sy] = res.project(x, ht + 0.25, 0);
-    label(ctx, fmt(val), sx, Math.max(52, sy), w < 460 ? 10.5 : 12.5, col);
+  label(ctx, row.name, w / 2, h * 0.14, w < 500 ? 18 : 23, ink, "center", w - 24);
+  const padL = w < 440 ? 108 : 132;
+  const padR = 54;
+  const maxBarW = Math.max(60, w - padL - padR);
+  // Two separate, clearly labeled horizontal linear scales so Assembly and Lok Sabha counts never share a false axis
+  for (const k of [1, 2]) {
+    const y = h * (k === 1 ? 0.25 : 0.59);
+    const longest = Math.max(1, ...data.map((d) => d[k]));
+    const hdr =
+      k === 1
+        ? "State Assembly seats (MLA)"
+        : `Lok Sabha seats (MP · ${(row.proposed_ac_2011 / Math.max(1, row.proposed_pc_2011)).toFixed(1)} ACs/PC in proposal)`;
+    label(ctx, hdr, 20, y, w < 460 ? 12.5 : 14.5, ink, "left", w - 40);
+    data.forEach((d, i) => {
+      const cy = y + (i + 1) * h * 0.074;
+      label(ctx, d[0], 20, cy, w < 440 ? 11 : 12, d[3], "left", padL - 26);
+      ctx.fillStyle = "#14293f";
+      ctx.fillRect(padL, cy - 6, maxBarW, 12);
+      const barW = (maxBarW * d[k] * smooth(t * 3 - i * 0.16)) / longest;
+      ctx.fillStyle = d[3];
+      ctx.fillRect(padL, cy - 6, Math.max(2, barW), 12);
+      label(ctx, fmt(d[k]), padL + barW + 8, cy, 13, d[3], "left");
+    });
   }
-  const [acLx, acLy] = res.project(-2.18, 0, 1.45);
-  const [pcLx, pcLy] = res.project(2.17, 0, 1.45);
-  label(ctx, "State Assembly", acLx, Math.min(h - 42, acLy), 13, ink);
-  label(ctx, "Lok Sabha", pcLx, Math.min(h - 42, pcLy), 13, ink);
-  label(ctx, "Grey = Baseline  ·  Mint = 2011 Proposal  ·  Gold = 2026 Estimate", w / 2, h - 18, w < 480 ? 10 : 12, "#b6c9db");
+  label(ctx, "Separate linear scales for State Assembly vs Lok Sabha seats", w / 2, h - 18, w < 480 ? 10.5 : 12, "#b6c9db");
 }
 
 export function createDelimitationTheatre({ delimitation: data }) {
@@ -617,9 +602,10 @@ export function createDelimitationTheatre({ delimitation: data }) {
     const terrain = act < 3 || act === 6;
     if (terrain && visible) viewer.load();
     const gl = terrain && viewer.scene;
+    const has3dCamera = Boolean(gl) || act === 4 || act === 5;
     canvas.hidden = !gl;
-    cameraButton.hidden = terrain && !gl;
-    hint.hidden = (terrain && !gl) || overhead;
+    cameraButton.hidden = !has3dCamera;
+    hint.hidden = !has3dCamera || overhead;
     ctx.clearRect(0, 0, w, h);
     const sceneName = terrain
       ? "Illustrative valley"
@@ -629,9 +615,9 @@ export function createDelimitationTheatre({ delimitation: data }) {
           ? "India · research model"
           : "Himachal Pradesh · 2011 model";
     label(ctx, sceneName, 16, 24, w < 460 ? 11 : 13, "#bbd6e7", "left");
-    if (act === 3) return population(ctx, w, h, option, t, share, yaw, pitch, overhead);
+    if (act === 3) return population(ctx, w, h, option, t, share);
     if (act === 4 || act === 5) return himachal(ctx, w, h, hp, district, act === 5 ? seat : null, t, hits, yaw, pitch, overhead);
-    if (act === 7) return results(ctx, w, h, region, t, yaw, pitch, overhead);
+    if (act === 7) return results(ctx, w, h, region, t);
 
     const closed = (act === 0 && option === 1) || (act === 2 && option === 0);
     const trip = t < 0.54 ? t / 0.54 : (1 - t) / 0.46;

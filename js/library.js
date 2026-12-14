@@ -92,6 +92,8 @@ async function initLibraryAsync() {
   const panelEl = document.getElementById("library-panel");
 
   const modalBackdrop = document.getElementById("concept-modal-backdrop");
+  const modalDialog = document.getElementById("concept-modal-dialog");
+  const modalScroll = document.getElementById("concept-modal-scroll");
   const modalEyebrow = document.getElementById("concept-modal-eyebrow");
   const modalTitle = document.getElementById("concept-modal-title");
   const modalMeta = document.getElementById("concept-modal-meta");
@@ -99,6 +101,7 @@ async function initLibraryAsync() {
   const modalToc = document.getElementById("concept-modal-toc");
   const modalDemoEl = document.getElementById("concept-modal-demo");
   const modalBody = document.getElementById("concept-modal-body");
+  const modalWideBtn = document.getElementById("concept-reader-wide");
   const modalClose = document.getElementById("concept-modal-close");
   const copyLinkBtn = document.getElementById("concept-copy-link");
   const prevBtn = document.getElementById("concept-prev");
@@ -239,6 +242,7 @@ async function initLibraryAsync() {
         modalWorkbench = mountConceptWorkbench(modalDemoEl, {
           archive,
           mode: "reader",
+          initialCollapsed: true,
           initialId: slug,
           onJumpAnchor: (href) => {
             closeConcept(false);
@@ -259,6 +263,7 @@ async function initLibraryAsync() {
           <span>${c.words.toLocaleString("en-IN")} words · ${c.read_minutes} min read</span>
         </div>`;
       modalBody.scrollTop = 0;
+      if (modalScroll) modalScroll.scrollTop = 0;
 
       // Intercept internal #concept-* / #books / #courses links inside essays
       modalBody.querySelectorAll("a.concept-inline-ref").forEach((a) => {
@@ -309,6 +314,12 @@ async function initLibraryAsync() {
   }
 
   modalClose?.addEventListener("click", () => closeConcept(true));
+  modalWideBtn?.addEventListener("click", () => {
+    if (!modalDialog) return;
+    const isWide = modalDialog.classList.toggle("wide");
+    modalWideBtn.setAttribute("aria-pressed", String(isWide));
+    modalWideBtn.textContent = isWide ? "Standard view" : "Wide view";
+  });
   modalBackdrop?.addEventListener("click", (ev) => {
     if (ev.target === modalBackdrop) closeConcept(true);
   });

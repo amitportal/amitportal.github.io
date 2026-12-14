@@ -294,57 +294,63 @@ function food(c, w, h, t, index, cam) {
   text(c, homes + " homes × 4 meals = " + homes * 4 + " portions", w / 2, h - 14, 12, ink, w - 16);
 }
 
-function voting(c, w, h, t, index, cam) {
+function voting(c, w, h, t, index) {
   const votes = index + 1;
-  const stage = beginStage3D(c, w, h, {
-    yaw: (cam?.yaw ?? -0.58) + 0.12 * Math.sin(t * 0.4),
-    pitch: cam?.pitch ?? 0.62,
-    dist: 11.4,
-    target: [0.65, 0.35, 0],
-    fov: 35,
-  });
-  stage.floorGrid(6.2, 6.2, 0, "#ffce72", 5);
+  const size = Math.min(20, w * 0.058);
+  const left = w * 0.28;
+  const midY = h * 0.52;
+  // Exact 2D v × v = v² unit-area square inside the 5 × 5 = 25 credit grid
   for (let i = 0; i < 25; i++) {
     const colIdx = i % 5;
     const rowIdx = Math.floor(i / 5);
     const on = colIdx < votes && rowIdx < votes;
-    const bx = (colIdx - 2) * 0.92 - 0.45;
-    const bz = (rowIdx - 2) * 0.92;
-    const ht = on ? 0.85 + 0.15 * Math.sin(t * 2.5 + colIdx + rowIdx) : 0.18;
-    stage.box3D(bx, ht * 0.5, bz, 0.72, ht, 0.72, on ? gold : "#2b3e55");
+    const x = left + (colIdx - 2) * size;
+    const y = midY + (rowIdx - 2) * size;
+    box(c, x - size * 0.42, y - size * 0.42, size * 0.84, size * 0.84, on ? gold : "#2b3e55", 3);
+    if (on && colIdx === Math.floor(t * 2) % votes) dot(c, x, y, 2, "#091829");
   }
-  stage.flush();
-  text(c, "Voice credits", w * 0.28, 16, 11.5, dim);
-  text(c, votes + " × " + votes, w * 0.78, h * 0.34, 21, gold);
-  text(c, votes ** 2 + " credits", w * 0.78, h * 0.56, 15, ink);
+  const sqSpan = votes * size;
+  const sqLeft = left - 2.42 * size;
+  const sqTop = midY - 2.42 * size;
+  line(
+    c,
+    [
+      [sqLeft, sqTop],
+      [sqLeft + sqSpan, sqTop],
+      [sqLeft + sqSpan, sqTop + sqSpan],
+      [sqLeft, sqTop + sqSpan],
+      [sqLeft, sqTop],
+    ],
+    mint,
+    1.5,
+  );
+  text(c, "Voice credits (area = v²)", left, 16, 11.5, dim);
+  text(c, votes + " × " + votes, w * 0.74, h * 0.33, 22, gold);
+  text(c, votes ** 2 + " credits", w * 0.74, h * 0.56, 15.5, ink);
   text(c, 25 - votes ** 2 + " of 25 remaining", w / 2, h - 14, 11.5, mint);
 }
 
-function mechanism(c, w, h, t, index, cam) {
+function mechanism(c, w, h, t, index) {
   const val = [50000, 100000, 200000][index];
-  const stage = beginStage3D(c, w, h, {
-    yaw: cam?.yaw ?? -0.4,
-    pitch: cam?.pitch ?? 0.48,
-    dist: 11.2,
-    target: [0, 0.75, 0],
-    fov: 36,
+  // Strict 8.00 : 1 linear scale for annual holding tax flows (₹/yr); separate buyout stock readout below
+  text(c, "Declared value   ₹" + fmt(val), w / 2, 18, 12.5, ink);
+  const maxTax = 8000; // ₹2,00,000 × 4% = ₹8,000/yr full-scale reference
+  const rates = [
+    ["Cultivated · 0.5%/yr", 0.005, mint],
+    ["Vacant plot · 4.0%/yr (8×)", 0.04, gold],
+  ];
+  rates.forEach(([lbl, rate, col], i) => {
+    const y = h * (0.31 + i * 0.27);
+    const tax = val * rate;
+    const span = w - 28;
+    const len = (span * tax) / maxTax;
+    text(c, lbl, 14, y, 11.5, dim, w * 0.62, "left");
+    text(c, "₹" + fmt(tax) + "/yr", w - 14, y, 13, col, w * 0.34, "right", "mono");
+    box(c, 14, y + 12, span, 8, "#22384e", 4);
+    box(c, 14, y + 12, Math.max(2, len), 8, col, 4);
+    dot(c, 14 + len * ((t * 0.28) % 1), y + 16, 2.2, ink);
   });
-  stage.floorGrid(8.4, 5.2, 0, "#78daff", 6);
-  const cultH = 0.22 + (val / 200000) * 0.55;
-  const vacH = 0.55 + (val / 200000) * 1.9;
-  const buyH = 0.9 + (val / 200000) * 1.95;
-  stage.box3D(-2.4, cultH * 0.5, 0, 1.35, cultH, 1.35, mint);
-  stage.box3D(0, vacH * 0.5, 0, 1.35, vacH, 1.35, gold);
-  stage.box3D(2.4, buyH * 0.5, 0, 1.35, buyH, 1.35, blue);
-  const res = stage.flush();
-  const [cx, cy] = res.project(-2.4, cultH + 0.3, 0);
-  const [vx, vy] = res.project(0, vacH + 0.3, 0);
-  const [bx, by] = res.project(2.4, buyH + 0.3, 0);
-  text(c, "Declared   ₹" + fmt(val), w / 2, 16, 12, ink);
-  text(c, "0.5% · ₹" + fmt(val * 0.005), cx, Math.max(32, cy), 10.5, mint, 96);
-  text(c, "4% · ₹" + fmt(val * 0.04), vx, Math.max(32, vy), 10.5, gold, 96);
-  text(c, "2× · ₹" + fmt(2 * val), bx, Math.max(32, by), 10.5, blue, 96);
-  text(c, "Cultivated vs Vacant tax vs 2× buyout", w / 2, h - 14, 11, dim, w - 16);
+  text(c, "2× landless buyout floor: ₹" + fmt(2 * val), w / 2, h - 15, 12, blue, w - 16);
 }
 
 function decisions(c, w, h, t, index, cam) {

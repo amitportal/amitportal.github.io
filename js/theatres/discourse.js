@@ -140,49 +140,48 @@ export function createDiscourseTheatre(benchmarks) {
         );
         update();
       },
-      (c, { w, h, p, small, t }) => {
+      (c, { w, h, p, small }) => {
         const a = disc.archives[source];
         const groups = [
           ["Seats only", a.delim, blue],
-          ["Both", a.both, gold],
+          ["Both topics", a.both, gold],
           ["Language only", a.lang, purple],
         ];
         const maxCount = Math.max(1, ...groups.map((g) => g[1]));
-        const stage = beginStage3D(c, w, h, {
-          yaw: orbit.yaw,
-          pitch: orbit.pitch,
-          dist: 12.2,
-          target: [0, 0.85, 0],
-          fov: 35,
-        });
-        stage.floorGrid(9.2, 5.2, 0, "#9d8cff", 8);
-        const coords = [];
-        groups.forEach(([name, count, col], i) => {
-          const x = (i - 1) * 2.65;
-          const normH = count > 0 ? Math.max(0.28, (Math.log10(count + 1) / Math.log10(maxCount + 1)) * 2.65) : 0.08;
-          const ht = normH * Math.max(0.15, p);
-          const slabs = Math.max(1, Math.min(7, Math.ceil(ht / 0.36)));
-          for (let s = 0; s < slabs; s++) {
-            const sy = (s + 0.5) * (ht / slabs);
-            stage.box3D(x, sy, 0, 1.48, Math.max(0.06, ht / slabs - 0.04), 1.05, col, { opacity: count ? 0.94 : 0.25 });
-          }
-          coords.push({ x, ht, name, count, col });
-        });
-        const res = stage.flush();
+        const padL = small ? 100 : 136;
+        const padR = small ? 68 : 92;
+        const span = Math.max(70, w - padL - padR);
+
         text(c, a.name, w / 2, 24, small ? 13.5 : 16.5, ink, w - 32);
-        text(c, fmt(a.scanned) + " searched", w / 2, 47, small ? 15 : 19, dim);
-        coords.forEach(({ x, ht, name, count, col }) => {
-          const [tx, ty] = res.project(x, ht + 0.32, 0);
-          const [bx, by] = res.project(x, 0, 1.0);
-          text(c, fmt(count), tx, Math.max(66, ty), small ? 17 : 22, col, 110, "center", "mono");
-          text(c, name, bx, Math.min(h - 40, by), small ? 11 : 13, ink, 110);
+        text(c, fmt(a.scanned) + " records searched  ·  " + fmt(a.docs) + " relevant", w / 2, 47, small ? 12.5 : 15, dim, w - 24);
+
+        // Strict linear scale across all three mutually exclusive counts (no unlabeled log distortion)
+        groups.forEach(([name, count, col], i) => {
+          const y = h * (0.31 + i * 0.16);
+          const bw = (span * count * p) / maxCount;
+          text(c, name, padL - 10, y, small ? 12 : 14, col === gold ? gold : ink, padL - 16, "right");
+          box(c, padL, y - 11, span, 22, "#13293f", 5);
+          if (count > 0) box(c, padL, y - 11, Math.max(3, bw), 22, col, 5);
+          text(c, fmt(count), padL + span + 10, y, small ? 13 : 16, col, padR - 14, "left", "mono");
+        });
+
+        // Dedicated 100%-share strip below showing exact joint overlap percentage
+        const stripY = h * 0.77;
+        const tot = Math.max(1, a.docs);
+        const padS = small ? 24 : 44;
+        const sw = w - padS * 2;
+        let sx = padS;
+        groups.forEach(([, count, col]) => {
+          const wSeg = (sw * count) / tot;
+          if (wSeg > 0.5) box(c, sx, stripY, wSeg, 10, col, 0);
+          sx += wSeg;
         });
         text(
           c,
-          fmt(a.docs) + " relevant  ·  " + proportion(a).toFixed(2) + "% cover both",
+          `Exact linear scale · Joint overlap: ${fmt(a.both)} of ${fmt(a.docs)} relevant (${proportion(a).toFixed(2)}%)`,
           w / 2,
-          h - 16,
-          small ? 12 : 14.5,
+          h - 18,
+          small ? 11.5 : 13.5,
           mint,
           w - 20,
         );
@@ -290,41 +289,28 @@ export function createDiscourseTheatre(benchmarks) {
       },
       (c, { w, h, p, small }) => {
         const { rows, mean } = figures();
-        const maxVal = Math.max(...rows.map((r) => r.ratio), mean);
-        const stage = beginStage3D(c, w, h, {
-          yaw: orbit.yaw,
-          pitch: orbit.pitch,
-          dist: 12.2,
-          target: [0, 1.0, 0],
-          fov: 35,
-        });
-        stage.floorGrid(8.6, 5.2, 0, "#78daff", 7);
+        const maxVal = Math.max(...rows.map((r) => r.ratio), mean) * 1.12;
+        const baseY = h * 0.74;
+        const maxH = h * 0.48;
+        const meanY = baseY - (mean / maxVal) * maxH;
 
-        // National parity reference plane
-        const meanH = (mean / maxVal) * 2.8;
-        stage.sheet3D(0, meanH, 0, 7.6, 3.6, ink, { opacity: 0.12 });
-        stage.line3D([[-3.8, meanH, 1.8], [3.8, meanH, 1.8]], ink + "aa", 1.6, [5, 5]);
+        text(c, years[year] + "    /    Residents per Lok Sabha MP", w / 2, 24, small ? 13 : 16, ink, w - 20);
 
-        const towerMeta = [];
+        // Pixel-exact horizontal National Parity reference line (zero perspective parallax)
+        line(c, [[22, meanY], [w - 22, meanY]], ink + "cc", 1.6, [6, 5]);
+        text(c, "National mean · " + fmt(Math.round(mean)), w - 24, meanY - 10, small ? 10 : 11.5, ink, w * 0.5, "right");
+
+        const colW = Math.min(130, w * 0.25);
         rows.forEach(({ ratio, name, seats }, i) => {
-          const x = i === 0 ? -2.0 : 2.0;
+          const cx = w * (i === 0 ? 0.31 : 0.69);
           const col = i ? mint : gold;
-          const ht = Math.max(0.25, (ratio / maxVal) * 2.8 * Math.max(0.15, p));
-          stage.box3D(x, ht * 0.5, 0, 1.85, ht, 1.65, col);
-          towerMeta.push({ x, ht, ratio, name, seats, col });
+          const bh = (ratio / maxVal) * maxH * p;
+          box(c, cx - colW / 2, baseY - bh, colW, bh, col, 6);
+          text(c, fmt(Math.round(ratio)), cx, baseY - bh - 16, small ? 15 : 20, col, 150, "center", "mono");
+          text(c, name, cx, baseY + 20, small ? 12.5 : 15, ink);
+          text(c, mode === 2 ? "Equal share" : seats + " seats", cx, baseY + 38, 11, dim);
         });
-        const res = stage.flush();
 
-        text(c, years[year] + "    /    Residents per MP (3D Parity Towers)", w / 2, 24, small ? 13 : 16, ink, w - 20);
-        towerMeta.forEach(({ x, ht, ratio, name, seats, col }) => {
-          const [tx, ty] = res.project(x, ht + 0.3, 0);
-          const [bx, by] = res.project(x, 0, 1.25);
-          text(c, fmt(Math.round(ratio)), tx, Math.max(48, ty), small ? 15 : 20, col, 140, "center", "mono");
-          text(c, name, bx, Math.min(h - 46, by), small ? 12.5 : 15, ink);
-          text(c, mode === 2 ? "Equal share" : seats + " seats", bx, Math.min(h - 29, by + 16), 11, dim);
-        });
-        const [mx, my] = res.project(0, meanH + 0.15, 1.8);
-        text(c, "National mean · " + fmt(Math.round(mean)), mx, Math.max(58, Math.min(h - 62, my)), 10.5, ink);
         text(
           c,
           rows[0].name + " = " + (rows[0].ratio / rows[1].ratio).toFixed(2) + "× residents per MP vs Kerala",

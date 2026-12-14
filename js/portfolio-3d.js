@@ -314,35 +314,49 @@ function extractNormalizedRings(item, bbox, span) {
 
   const toXZ = ([lon, lat]) => [(lon - midX) * cosLat * scale, -(lat - midY) * scale];
 
-  let rawRings = [];
-  if (item.rings) {
-    rawRings = item.rings;
-  } else if (item.geometry) {
-    const g = item.geometry;
-    if (g.type === "Polygon" && g.coordinates?.[0]) rawRings = [g.coordinates[0]];
-    else if (g.type === "MultiPolygon" && Array.isArray(g.coordinates)) {
-      rawRings = g.coordinates.map((poly) => poly[0]).filter(Boolean);
-    }
-  }
-
-  const outRings = [];
-  for (const r of rawRings) {
-    if (!Array.isArray(r) || r.length < 3) continue;
-    // Decimate ultra-dense vertices gently for snappy extrusion & Software3D
-    const stride = r.length > 90 ? Math.ceil(r.length / 72) : 1;
+  const cleanRing = (r) => {
+    if (!Array.isArray(r) || r.length < 3) return null;
     const pts = [];
-    for (let i = 0; i < r.length; i += stride) {
+    for (let i = 0; i < r.length; i++) {
       const p = toXZ(r[i]);
       const prev = pts[pts.length - 1];
-      if (!prev || Math.hypot(p[0] - prev[0], p[1] - prev[1]) > 0.008) {
+      if (!prev || Math.hypot(p[0] - prev[0], p[1] - prev[1]) > 1e-4) {
         pts.push(p);
       }
     }
-    if (pts.length >= 3) outRings.push(pts);
+    if (pts.length > 2) {
+      const first = pts[0];
+      const last = pts[pts.length - 1];
+      if (Math.hypot(first[0] - last[0], first[1] - last[1]) <= 1e-4) pts.pop();
+    }
+    return pts.length >= 3 ? pts : null;
+  };
+
+  // Preserve watertight shared boundary vertices and GeoJSON interior holes
+  const outPolys = [];
+  if (item.rings) {
+    for (const r of item.rings) {
+      const outer = cleanRing(r);
+      if (outer) outPolys.push({ outer, holes: [] });
+    }
+  } else if (item.geometry) {
+    const g = item.geometry;
+    if (g.type === "Polygon" && Array.isArray(g.coordinates) && g.coordinates[0]) {
+      const outer = cleanRing(g.coordinates[0]);
+      const holes = g.coordinates.slice(1).map(cleanRing).filter(Boolean);
+      if (outer) outPolys.push({ outer, holes });
+    } else if (g.type === "MultiPolygon" && Array.isArray(g.coordinates)) {
+      for (const poly of g.coordinates) {
+        if (!Array.isArray(poly) || !poly[0]) continue;
+        const outer = cleanRing(poly[0]);
+        const holes = poly.slice(1).map(cleanRing).filter(Boolean);
+        if (outer) outPolys.push({ outer, holes });
+      }
+    }
   }
 
   // Fallback tiny-ring octagonal pad so tiny islands/slivers never vanish
-  if (!outRings.length && item.centroid) {
+  if (!outPolys.length && item.centroid) {
     const [cx, cz] = toXZ(item.centroid);
     const pad = 0.12;
     const oct = [];
@@ -350,8 +364,10 @@ function extractNormalizedRings(item, bbox, span) {
       const a = (k * TAU) / 8;
       oct.push([cx + Math.cos(a) * pad, cz + Math.sin(a) * pad]);
     }
-    outRings.push(oct);
+    outPolys.push({ outer: oct, holes: [] });
   }
+
+  const outRings = outPolys.map((p) => p.outer);
 
   // Compute centroid
   let cx = 0;
@@ -371,7 +387,7 @@ function extractNormalizedRings(item, bbox, span) {
       cz /= cnt;
     }
   }
-  return { rings: outRings, cx, cz };
+  return { rings: outRings, polys: outPolys, cx, cz };
 }
 
 function getOrBuildGisEntry(cacheKey, items, bbox, span) {
@@ -379,7 +395,7 @@ function getOrBuildGisEntry(cacheKey, items, bbox, span) {
   const parsed = items.map((item, idx) => {
     const id = item.properties?.uid ?? item.properties?.id ?? item.properties?.name ?? item.id ?? item.code ?? String(idx);
     const norm = extractNormalizedRings(item, bbox, span);
-    return { id, item, rings: norm.rings, cx: norm.cx, cz: norm.cz, glMeshes: null };
+    return { id, item, rings: norm.rings, polys: norm.polys, cx: norm.cx, cz: norm.cz, glMeshes: null };
   });
   const entry = { parsed, glGroup: null };
   gisCache.set(cacheKey, entry);
@@ -392,7 +408,8 @@ function ensureGisGlMeshes(entry) {
   const group = new T.Group();
   for (const feat of entry.parsed) {
     feat.glMeshes = [];
-    for (const ring of feat.rings) {
+    for (const poly of feat.polys) {
+      const ring = poly.outer;
       try {
         const shape = new T.Shape();
         ring.forEach(([x, z], i) => {
@@ -401,6 +418,15 @@ function ensureGisGlMeshes(entry) {
           else shape.lineTo(x, -z);
         });
         shape.closePath();
+        for (const hole of poly.holes) {
+          const hPath = new T.Path();
+          hole.forEach(([hx, hz], hi) => {
+            if (hi === 0) hPath.moveTo(hx, -hz);
+            else hPath.lineTo(hx, -hz);
+          });
+          hPath.closePath();
+          shape.holes.push(hPath);
+        }
         const geo = new T.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false, curveSegments: 1 });
         geo.rotateX(-Math.PI / 2);
         const mat = new T.MeshStandardMaterial({

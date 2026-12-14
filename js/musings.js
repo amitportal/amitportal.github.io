@@ -92,39 +92,55 @@ function initPublicInfoTaxCalculator() {
     const stage = beginStage3D(ctx3d, w, h, {
       yaw: orbit.yaw,
       pitch: orbit.pitch,
-      dist: 14.0,
-      target: [0, 0.9, 0],
+      dist: 13.8,
+      target: [0, 0.85, 0],
       fov: 35,
     });
-    stage.floorGrid(10.6, 5.8, 0, "#78daff", 8);
+    stage.floorGrid(10.6, 5.4, 0, "#78daff", 8);
 
-    const stepX = 9.0 / Math.max(1, curTeams);
-    const stepZ = 4.6 / Math.max(1, curRevs);
-    const bw = Math.min(0.68, stepX * 0.74);
-    const bd = Math.min(0.68, stepZ * 0.74);
-
+    // Every single pass reads the exact same 20 crore pages (8 TB) -> strict 1:1 unit slab volume!
+    const unitH = 0.24;
+    const slabGap = 0.035;
+    // Left column (x = -3.4): Shared Commons stack (1 pass per revision = curRevs unit slabs)
     for (let r = 0; r < curRevs; r++) {
-      const z = -2.3 + (r + 0.5) * stepZ;
-      for (let t = 0; t < curTeams; t++) {
-        const x = -4.5 + (t + 0.5) * stepX;
-        const shared = t === 0;
-        const bh = shared ? 0.55 : 1.35 + ((t % 4) * 0.14 + (r / Math.max(1, curRevs)) * 0.45);
-        stage.box3D(x, bh * 0.5, z, bw, bh, bd, shared ? mint : red);
+      const sy = r * (unitH + slabGap) + unitH * 0.5;
+      stage.box3D(-3.4, sy, 0, 1.35, unitH, 1.35, mint);
+    }
+
+    // Right grid (x = -1.3 .. +4.3): Avoidable duplicate stacks ((curTeams - 1) columns, each curRevs unit slabs tall)
+    const dupTeams = Math.max(0, curTeams - 1);
+    if (dupTeams > 0) {
+      const cols = Math.min(dupTeams, 10);
+      const rowsZ = Math.ceil(dupTeams / cols);
+      const stepX = 5.8 / Math.max(1, cols);
+      const stepZ = 3.4 / Math.max(1, rowsZ);
+      const bw = Math.min(0.52, stepX * 0.78);
+      const bd = Math.min(0.95, stepZ * 0.78);
+      for (let d = 0; d < dupTeams; d++) {
+        const cIdx = d % cols;
+        const rIdx = Math.floor(d / cols);
+        const x = -1.35 + (cIdx + 0.5) * stepX;
+        const z = rowsZ === 1 ? 0 : -1.5 + (rIdx + 0.5) * stepZ;
+        for (let r = 0; r < curRevs; r++) {
+          const sy = r * (unitH + slabGap) + unitH * 0.5;
+          stage.box3D(x, sy, z, bw, unitH, bd, red);
+        }
       }
     }
 
     const res = stage.flush();
-    const extra = curRevs * (curTeams - 1);
+    const extra = curRevs * dupTeams;
     const small = w < 420;
-    const [sx, sy] = res.project(-4.5 + stepX * 0.5, 1.05, 0);
-    text(ctx3d, `${curRevs} shared`, sx, Math.max(22, sy), small ? 9.5 : 11, mint, 92, "center", "mono");
+    const sharedTop = curRevs * (unitH + slabGap) + 0.28;
+    const [sx, sy] = res.project(-3.4, sharedTop, 0);
+    text(ctx3d, `Shared: ${curRevs} (${curRevs * 8} TB)`, sx, Math.max(22, sy), small ? 9.5 : 11, mint, 130, "center", "mono");
     if (extra > 0) {
-      const [ex, ey] = res.project(0.8, 2.35, 0);
-      text(ctx3d, `${extra} avoidable (${(extra * 8).toLocaleString("en-IN")} TB)`, ex, Math.max(22, ey), small ? 9.5 : 11, red, 180, "center", "mono");
+      const [ex, ey] = res.project(1.55, sharedTop + 0.22, 0);
+      text(ctx3d, `Avoidable: ${extra} (${(extra * 8).toLocaleString("en-IN")} TB · ${dupTeams}× waste)`, ex, Math.max(22, ey), small ? 9.5 : 11, red, 230, "center", "mono");
     } else {
-      text(ctx3d, "Zero duplicate PDF scans", w / 2, 22, 11, mint);
+      text(ctx3d, "1 team = zero duplicate PDF scans", w * 0.62, h * 0.48, 11.5, mint);
     }
-    text(ctx3d, `${curRevs} rev × ${curTeams} ${curTeams === 1 ? "team" : "teams"}`, w - 12, h - 12, 9.5, dim, 120, "right", "mono");
+    text(ctx3d, `1 slab = 1 pass (20 Cr pages · 8 TB)`, w - 12, h - 12, 9.5, dim, 220, "right", "mono");
   };
 
   if (canvas3d) {

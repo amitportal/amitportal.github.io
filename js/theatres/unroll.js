@@ -64,104 +64,68 @@ export function createUnrollTheatre({ unroll: data }) {
     });
   }
   function cover(c, { w, h, t, small, manual }, step) {
+    // Crisp 2D document plane so English, Hindi, and Gujarati baselines never skew across tilted 3D ruling lines
+    const sw = Math.min(590, w - 28),
+      x = (w - sw) / 2,
+      sy = h * 0.135,
+      sh = h * 0.65;
+    const split = x + (sw * divider) / 100;
+    const index = focus;
+    const pad = small ? 10 : 18;
     const move = manual ? 1 : smooth(t * 2);
     const dist = (stretch / 100) * move;
-    const sheetW = 7.8;
-    const sheetD = 5.0;
-    const padX = 0.42;
-    const xL = -sheetW * 0.5 + padX;
-    const xR = sheetW * 0.5 - padX;
-    const innerW = xR - xL;
-    const splitX = xL + innerW * (divider / 100);
-    const fixedX = xL + innerW * 0.4;
-    const zs = Array.from(
+    const ys = Array.from(
       { length: rules },
       (_, i) =>
-        -sheetD * 0.5 +
-        sheetD * (0.2 + (0.72 * (i + dist * 2 * Math.max(0, Math.min(1, (i - 2) / 3)))) / (rules - 1 + dist * 2)),
+        sy +
+        sh * (0.18 + (0.76 * (i + dist * 2 * Math.max(0, Math.min(1, (i - 2) / 3)))) / (rules - 1 + dist * 2)),
     );
+    text(c, "Illustrated electoral roll cover", w / 2, 23, small ? 13 : 16, dim);
+    c.save();
+    c.translate(w / 2, sy + sh / 2);
+    c.rotate(-0.026);
+    box(c, -sw / 2, -sh / 2, sw, sh, "#c0d4c9", 4);
+    c.restore();
+    box(c, x, sy, sw, sh, "#fffcf1", 4);
+    text(c, "ELECTORAL ROLL", x + pad, sy + sh * 0.095, small ? 12 : 16, navy, sw * 0.53, "left", "serif");
+    text(c, current().name, x + sw - pad, sy + sh * 0.095, small ? 11 : 13, navy, sw * 0.4, "right");
     const boundaries = [0, 2, 5, 7];
-
-    const stage = beginStage3D(c, w, h, {
-      yaw: orbit.yaw,
-      pitch: Math.max(0.78, orbit.pitch),
-      dist: 11.4,
-      target: [0, 0.08, 0.08],
-      fov: 35,
-    });
-    stage.floorGrid(9.6, 6.8, -0.14, "#6ee8bc", 7);
-    // Underlying skewed sheet + crisp cream cover slab
-    stage.box3D(0.1, -0.04, 0.06, sheetW, 0.05, sheetD, "#9ec2b3", { rotY: 0.04 });
-    stage.box3D(0, 0.04, 0, sheetW, 0.08, sheetD, "#fffcf1");
-
-    // 3D horizontal ruling lines lifted off the paper when scanned
-    zs.forEach((z, i) => {
+    ys.forEach((y, i) => {
       const major = boundaries.includes(i);
-      const lit = step === 0 && (manual || i <= t * rules * 1.75);
-      stage.box3D(0, lit ? 0.13 : 0.095, z, innerW, lit ? 0.07 : 0.025, lit ? 0.045 : major ? 0.032 : 0.018, lit ? "#08898c" : major ? "#536b75" : "#d9dbcf");
-      if (lit) stage.sphere3D(xL - 0.14, 0.14, z, 0.07, "#077c82");
+      line(c, [[x + pad, y], [x + sw - pad, y]], major ? "#536b75" : "#d9dbcf", 1);
+      if (step === 0 && (manual || i <= t * rules * 1.75)) {
+        dot(c, x + pad - 4, y, 2.6, "#077c82");
+        line(c, [[x + pad, y], [x + sw - pad, y]], "#08898c", 1.4);
+      }
     });
-
-    // 3D detected vertical divider rail
-    const zSpan = zs[7] - zs[0];
-    const zMid = (zs[0] + zs[7]) * 0.5;
-    stage.box3D(splitX, 0.15, zMid, 0.06, 0.14, zSpan, navy);
-    if (step === 2) {
-      stage.box3D(fixedX, 0.16, zMid, 0.05, 0.16, zSpan, "#cc553c", { opacity: 0.85 });
-    }
-
-    // Highlight prism for matched label (step 1) or dynamic crop volume (step 2)
-    const index = focus;
-    const zTop = zs[boundaries[index]];
-    const zBot = zs[boundaries[index + 1]];
-    if (step === 1) {
-      const lw = Math.max(0.2, splitX - xL - 0.06);
-      stage.box3D(xL + lw * 0.5, 0.13, (zTop + zBot) * 0.5, lw, 0.09, Math.max(0.18, zBot - zTop - 0.08), "#f6d779", { opacity: 0.78 });
-      const scanX = xL + (splitX - xL) * ((t * 2.4) % 1);
-      stage.box3D(scanX, 0.22, zMid, 0.06, 0.2, zSpan, "#00a6be", { opacity: 0.8 });
-    }
-    if (step === 2) {
-      const startX = follow ? lerp(fixedX, splitX, move) : fixedX;
-      const cw3 = Math.max(0.2, xR - startX);
-      stage.box3D(
-        startX + cw3 * 0.5,
-        0.16,
-        (zTop + zBot) * 0.5,
-        cw3,
-        0.15,
-        Math.max(0.18, zBot - zTop - 0.08),
-        follow ? "#63d3b5" : "#ee8979",
-        { opacity: 0.56 },
-      );
-    }
-
-    const res = stage.flush();
-    text(c, "3D Electoral Roll Cover · Drag to inspect", w / 2, 22, small ? 12 : 15, dim, w - 24);
-
-    // Project cover typography sharply onto the 3D sheet plane
-    const [hdrLx, hdrLy] = res.project(xL + 0.05, 0.12, -sheetD * 0.5 + 0.48);
-    const [hdrRx, hdrRy] = res.project(xR - 0.05, 0.12, -sheetD * 0.5 + 0.48);
-    text(c, "ELECTORAL ROLL", hdrLx, hdrLy, small ? 10.5 : 13.5, navy, w * 0.36, "left", "serif");
-    text(c, current().name, hdrRx, hdrRy, small ? 10 : 12, navy, w * 0.32, "right");
-
+    const fixed = x + sw * 0.4;
+    line(c, [[split, ys[0]], [split, ys[7]]], navy, 1.5);
+    if (step === 2) line(c, [[fixed, ys[0]], [fixed, ys[7]]], "#cc553c", 2, [4, 4]);
     fields.forEach((_, i) => {
-      const zCenter = (zs[boundaries[i]] + zs[boundaries[i] + 1]) * 0.5;
-      const [lx, ly] = res.project(xL + 0.08, 0.15, zCenter);
-      const [vx, vy] = res.project(splitX + 0.14, 0.18, zCenter);
-      text(c, labels()[i], lx, ly, small ? 9.2 : 11.5, navy, Math.max(60, vx - lx - 14), "left");
-      text(c, values()[i], vx, vy, small ? 10 : 12.5, navy, Math.max(70, w * 0.42), "left");
+      const top = ys[boundaries[i]],
+        bottom = ys[boundaries[i + 1]],
+        y = (top + ys[boundaries[i] + 1]) / 2;
+      if (step === 1 && i === index) box(c, x + pad, top + 2, split - x - pad - 2, bottom - top - 4, "#f6d779", 3);
+      if (step === 2 && i === index) {
+        const start = follow ? lerp(fixed, split, move) : fixed;
+        box(c, start, top + 2, x + sw - pad - start, bottom - top - 4, follow ? "#63d3b590" : "#ee897970", 3);
+      }
+      const val = values()[i];
+      text(c, labels()[i], x + pad + 4, y, small ? 11 : 14, navy, split - x - pad - 9, "left");
+      text(c, val, split + 6, y, small ? 12 : 15, navy, x + sw - pad - split - 10, "left");
     });
-
     const { m, f, t: third, total } = current().counts;
-    const [sumX, sumY] = res.project(0, 0.12, (zs[7] + zs[8]) * 0.5);
-    text(c, [m, f, third].join("  +  ") + "  =  " + total, sumX, sumY, small ? 10.5 : 13, navy, w * 0.72, "center", "mono");
-
+    text(c, [m, f, third].join("  +  ") + "  =  " + total, x + sw / 2, (ys[7] + ys[8]) / 2, small ? 12 : 15, navy, sw * 0.85, "center", "mono");
+    if (step === 1) {
+      const xscan = x + pad + (split - x - pad) * ((t * 3) % 1);
+      line(c, [[xscan, ys[0]], [xscan, ys[7]]], "#008899", 2);
+    }
     const footer = [
-      rules + " horizontal lines lifted in 3D",
+      rules + " horizontal lines",
       fields[focus] + "   →   " + values()[focus],
-      follow ? "Reading from the detected divider" : "Fixed crop at 40%",
+      follow ? "Reading from the detected line" : "Fixed crop at 40%",
     ][step];
-    text(c, footer, w / 2, h - 18, small ? 12 : 15, step === 2 && !follow ? red : mint, w - 24);
+    text(c, footer, w / 2, h * 0.902, small ? 13 : 17, step === 2 && !follow ? red : mint, w - 30);
   }
   const chapters = [
     chapter(
@@ -336,49 +300,48 @@ export function createUnrollTheatre({ unroll: data }) {
       (c, { w, h, small, p }) => {
         const a = current().counts;
         const vals = [a.m + error, a.f, a.t];
-        const stage = beginStage3D(c, w, h, {
-          yaw: orbit.yaw,
-          pitch: orbit.pitch,
-          dist: 12.2,
-          target: [0, 0.75, 0],
-          fov: 35,
-        });
-        stage.floorGrid(8.6, 5.8, 0, "#6ee8bc", 7);
-
-        // 3D input voter columns (Male, Female, Third gender) in back row
-        const cols = [error ? red : blue, mint, gold];
-        const xs = [-2.5, 0, 2.5];
-        vals.forEach((n, i) => {
-          const ht = Math.max(0.18, (n / 600) * 2.1 * Math.max(0.15, p));
-          stage.box3D(xs[i], ht * 0.5, -1.25, 1.25, ht, 1.05, cols[i]);
-          stage.tube3D([[xs[i], 0.14, -0.7], [0, 0.14, 1.05]], 0.04, cols[i]);
-        });
-        // Reconciled Sum vs Printed Total 3D plinth in front
         const readSum = a.total + error;
-        const sumH = Math.max(0.3, (readSum / 1100) * 2.15 * Math.max(0.15, p));
-        const prtH = Math.max(0.3, (a.total / 1100) * 2.15);
-        stage.box3D(-0.8, sumH * 0.5, 1.45, 1.45, sumH, 1.05, error ? red : mint);
-        stage.box3D(0.95, prtH * 0.5, 1.45, 1.45, prtH, 1.05, "#e6dfc8");
+        const maxTot = Math.max(readSum, a.total, 1) * 1.08;
+        const pad = small ? 22 : 44;
+        const span = w - pad * 2;
 
-        const res = stage.flush();
-        text(c, current().name + "   /   3D Voter Reconciliation", w / 2, 24, small ? 13 : 16, dim, w - 24);
+        // One shared additive linear scale: len(Male) + len(Female) + len(Third) === len(Read Sum)
+        text(c, current().name + "   /   Additive Voter Count Check", w / 2, 26, small ? 13 : 16, dim, w - 24);
+
+        const yParts = h * 0.34;
+        const yPrint = h * 0.58;
+        const barH = small ? 28 : 34;
+        const cols = [error ? red : blue, mint, gold];
+
+        text(c, `Read parts: ${vals[0]} + ${vals[1]} + ${vals[2]} = ${readSum}`, pad, yParts - 16, small ? 11.5 : 13.5, error ? red : ink, span, "left", "mono");
+        box(c, pad, yParts, span, barH, "#13293f", 5);
+        let curX = pad;
         vals.forEach((n, i) => {
-          const ht = Math.max(0.18, (n / 600) * 2.1 * Math.max(0.15, p));
-          const [tx, ty] = res.project(xs[i], ht + 0.3, -1.25);
-          text(c, ["Male", "Female", "Third"][i] + " · " + n, tx, Math.max(44, ty), small ? 10 : 12, cols[i]);
+          const segW = (span * Math.max(0, n) * p) / maxTot;
+          if (segW > 0.5) {
+            box(c, curX, yParts, Math.max(2, segW - 1), barH, cols[i], i === 0 ? 4 : 0);
+            if (segW > 52) {
+              text(c, `${["M", "F", "T"][i]} ${n}`, curX + segW / 2, yParts + barH / 2, small ? 10.5 : 12, "#071525", segW - 8, "center", "mono");
+            }
+          }
+          curX += segW;
         });
-        const [rx, ry] = res.project(-0.8, sumH + 0.3, 1.45);
-        const [px, py] = res.project(0.95, prtH + 0.3, 1.45);
-        text(c, "Read " + readSum, rx, Math.max(54, ry), small ? 12 : 14, error ? red : mint, 110, "center", "mono");
-        text(c, "Printed " + a.total, px, Math.max(54, py), small ? 12 : 14, ink, 110, "center", "mono");
+
+        // Exact alignment drop-line at Printed Total
+        const printW = (span * a.total * p) / maxTot;
+        text(c, `Printed total on cover: ${a.total}`, pad, yPrint - 16, small ? 11.5 : 13.5, ink, span, "left", "mono");
+        box(c, pad, yPrint, span, barH, "#13293f", 5);
+        box(c, pad, yPrint, printW, barH, "#e6dfc8", 5);
+        line(c, [[pad + printW, yParts - 6], [pad + printW, yPrint + barH + 8]], error ? red : mint, 2, [4, 3]);
+
         text(
           c,
-          error ? "Difference of " + Math.abs(error) + "  ·  Check the scan" : "All three counts reconcile",
+          error ? `Mismatch of ${error > 0 ? "+" : ""}${error}  ·  Flag cover for review` : "Exact additive conservation: Read sum matches Printed total",
           w / 2,
-          h - 18,
-          small ? 13 : 16,
+          h - 22,
+          small ? 12.5 : 15,
           error ? red : mint,
-          w - 16,
+          w - 20,
         );
       },
     ),

@@ -331,34 +331,41 @@ export function createCoreStackTheatre({ corestack: d }) {
       (c, { w, h, p, small }) => {
         const a = categories[category];
         const values = [a.low_pct, a.med_pct, a.high_pct];
+        const names = ["Low", "Medium", "High"];
         const cols = [red, gold, mint];
         const sumV = values.reduce((s, n) => s + n, 0) || 100;
-        const stage = beginStage3D(c, w, h, {
-          yaw: orbit.overhead ? 0 : orbit.yaw - 0.3,
-          pitch: orbit.overhead ? 1.48 : Math.max(0.4, Math.min(1.25, orbit.pitch * 0.85)),
-          dist: 11.4,
-          target: [0.8, 0.35, 0],
-          fov: 35,
-        });
-        stage.floorGrid(7.8, 6.2, 0, "#78daff", 6);
-        let theta = 0;
-        values.forEach((n, i) => {
-          const arc = (Math.PI * 2 * n * Math.max(0.08, p)) / sumV;
-          const ht = 0.32 + (n / 100) * 1.65;
-          stage.cylinder3D(-1.05, ht * 0.5, 0, 2.25, 2.25, ht, cols[i], { thetaStart: theta, thetaLength: arc });
-          theta += arc;
-        });
-        // Inner plinth cutout cap
-        stage.cylinder3D(-1.05, 0.55, 0, 0.98, 0.98, 1.12, "#0b1e33");
-        stage.flush();
+        const pad = small ? 20 : 38;
+        const barW = w - pad * 2;
 
-        text(c, "Mission Antyodaya 2020 · 6,31,249 Villages", w / 2, 24, 12.5, dim);
-        text(c, a.name, w / 2, 48, small ? 16 : 21, ink, w - 24);
+        text(c, "Mission Antyodaya 2020 · 6,31,249 Surveyed Villages", w / 2, 24, 12.5, dim);
+        text(c, a.name, w / 2, 50, small ? 16 : 21, ink, w - 28);
+
+        // Exact 100%-stacked linear composition bar (zero O(n²) area×height distortion)
+        const stackY = h * 0.27;
+        const stackH = small ? 28 : 34;
+        box(c, pad, stackY, barW, stackH, "#13293f", 6);
+        let curX = pad;
         values.forEach((n, i) => {
-          text(c, ["Low", "Medium", "High"][i], w * 0.62, h * (0.42 + i * 0.13), small ? 12 : 15, ink, w * 0.18, "left");
-          text(c, n.toFixed(1) + "%", w * 0.93, h * (0.42 + i * 0.13), small ? 14 : 18, cols[i], w * 0.18, "right", "mono");
+          const segW = (barW * n * p) / sumV;
+          if (segW > 0.5) box(c, curX, stackY, segW, stackH, cols[i], i === 0 || i === 2 ? 4 : 0);
+          if (segW > 44) {
+            text(c, n.toFixed(1) + "%", curX + segW / 2, stackY + stackH / 2, small ? 11 : 12.5, "#071525", segW - 6, "center", "mono");
+          }
+          curX += segW;
         });
-        text(c, "Share of surveyed villages (3D relief)", w / 2, h - 20, 12.5, dim);
+
+        // Individual linear breakdown rows on identical 0..100% scale
+        const labelW = small ? 70 : 90;
+        const valW = small ? 62 : 76;
+        const rowSpan = Math.max(60, barW - labelW - valW);
+        values.forEach((n, i) => {
+          const ry = h * (0.49 + i * 0.13);
+          text(c, names[i], pad, ry, small ? 12.5 : 14.5, ink, labelW - 8, "left");
+          box(c, pad + labelW, ry - 8, rowSpan, 16, "#13293f", 4);
+          box(c, pad + labelW, ry - 8, (rowSpan * n * p) / 100, 16, cols[i], 4);
+          text(c, n.toFixed(1) + "%", w - pad, ry, small ? 13 : 16, cols[i], valW - 4, "right", "mono");
+        });
+        text(c, "Exact linear share of 6,31,249 surveyed villages (Low + Medium + High = 100%)", w / 2, h - 18, small ? 11 : 12.5, dim, w - 20);
       },
     ),
     chapter(
@@ -393,32 +400,33 @@ export function createCoreStackTheatre({ corestack: d }) {
         );
       },
       (c, { w, h, small, p }) => {
-        const stage = beginStage3D(c, w, h, {
-          yaw: orbit.overhead ? 0 : orbit.yaw - 0.3,
-          pitch: orbit.overhead ? 1.48 : Math.max(0.32, Math.min(1.2, orbit.pitch * 0.72)),
-          dist: 12.6,
-          target: [0, 0.9, 0],
-          fov: 35,
-        });
-        stage.floorGrid(9.4, 5.2, 0, "#6ee8bc", 8);
-        const coords = [];
+        const padL = small ? 84 : 116;
+        const padR = small ? 88 : 118;
+        const span = Math.max(70, w - padL - padR);
+        const maxM = 200;
+        text(c, "20th Livestock Census · Millions Across 5,13,599 Villages", w / 2, 24, small ? 12 : 15, dim, w - 20);
         animals.forEach((a, i) => {
-          const x = (i - 2) * 1.72;
+          const y = h * (0.22 + i * 0.135);
           const active = herd === 0 || herd === (i < 2 ? 1 : 2);
           const col = i < 2 ? gold : mint;
-          const ht = Math.max(0.2, (a.millions / 200) * 3.1 * Math.max(0.15, p));
-          stage.box3D(x, ht * 0.5, 0, 1.05, ht, 1.15, col, { opacity: active ? 0.98 : 0.28 });
-          coords.push({ x, ht, a, col, active });
+          const alpha = active ? "" : "40";
+          const bw = (span * a.millions * p) / maxM;
+          text(c, a.name, padL - 10, y, small ? 12 : 14, active ? ink : dim, padL - 16, "right");
+          box(c, padL, y - 9, span, 18, "#13293f", 4);
+          box(c, padL, y - 9, Math.max(2, bw), 18, col + alpha, 4);
+          text(
+            c,
+            `${a.millions.toFixed(1)}M (${a.share_pct.toFixed(1)}%)`,
+            padL + span + 8,
+            y,
+            small ? 10.5 : 12.5,
+            active ? col : dim,
+            padR - 12,
+            "left",
+            "mono",
+          );
         });
-        const res = stage.flush();
-        text(c, "20th Livestock Census · Millions Across 5,13,599 Villages", w / 2, 24, small ? 12 : 15, dim, w - 20);
-        coords.forEach(({ x, ht, a, col, active }) => {
-          const [tx, ty] = res.project(x, ht + 0.28, 0);
-          const [bx, by] = res.project(x, 0, 1.05);
-          text(c, a.millions.toFixed(1) + "M", tx, Math.max(44, ty), small ? 10.5 : 12.5, active ? col : dim, 64, "center", "mono");
-          text(c, a.name, bx, Math.min(h - 38, by), small ? 10 : 12, active ? ink : dim, 70);
-        });
-        text(c, "Gold = Large animals  ·  Mint = Small animals", w / 2, h - 16, 12, dim);
+        text(c, `Linear scale (0–200M) · Shares of all ${d.livestock_national_m}M national animals`, w / 2, h - 16, small ? 10.5 : 12, dim, w - 20);
       },
     ),
     chapter(
@@ -474,6 +482,7 @@ export function createCoreStackTheatre({ corestack: d }) {
     },
     enter(i) {
       if (i !== 0 && i !== 4) viewer.canvas.hidden = true;
+      if (camBtn) camBtn.hidden = i === 2 || i === 3;
     },
     unmount() {
       if (unsub3d) {

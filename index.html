@@ -555,21 +555,24 @@
   <!-- Full-Text Treatise Archival Reader Modal -->
   <div class="concept-modal-backdrop" id="concept-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="concept-modal-title">
     <div class="concept-modal-dialog" id="concept-modal-dialog">
-      <div class="concept-modal-head">
-        <div>
-          <div class="concept-modal-eyebrow" id="concept-modal-eyebrow">Published Concept Treatise</div>
-          <h3 id="concept-modal-title">Treatise Reader</h3>
-          <div class="concept-modal-meta" id="concept-modal-meta"></div>
-        </div>
+      <div class="concept-modal-topbar">
+        <div class="concept-modal-eyebrow" id="concept-modal-eyebrow">Published Concept Treatise</div>
         <div class="concept-modal-head-actions">
+          <button type="button" class="icon-btn" id="concept-reader-wide" aria-pressed="false">Wide view</button>
           <button type="button" class="icon-btn" id="concept-copy-link">Copy permalink</button>
-          <button type="button" class="icon-btn" id="concept-modal-close" aria-label="Close treatise reader">Close ✕</button>
+          <button type="button" class="icon-btn concept-close-btn" id="concept-modal-close" aria-label="Close treatise reader">Close ✕</button>
         </div>
       </div>
-      <div id="concept-modal-related"></div>
-      <div class="concept-modal-toc" id="concept-modal-toc" hidden></div>
-      <div class="cdemo-modal-host" id="concept-modal-demo"></div>
-      <article class="concept-modal-body" id="concept-modal-body"></article>
+      <div class="concept-modal-scroll" id="concept-modal-scroll">
+        <header class="concept-article-head">
+          <h2 id="concept-modal-title">Treatise Reader</h2>
+          <div class="concept-modal-meta" id="concept-modal-meta"></div>
+        </header>
+        <div id="concept-modal-related"></div>
+        <nav class="concept-modal-toc" id="concept-modal-toc" aria-label="Jump to essay section" hidden></nav>
+        <div class="cdemo-modal-host" id="concept-modal-demo"></div>
+        <article class="concept-modal-body" id="concept-modal-body"></article>
+      </div>
       <div class="concept-modal-foot">
         <button type="button" class="icon-btn" id="concept-prev">← Previous</button>
         <button type="button" class="icon-btn" id="concept-next">Next →</button>
