@@ -323,7 +323,7 @@ function initCommandPalette(switchTheatre, clearFilters, libraryApi) {
     },
     {
       title: "India Open Delimitation · How we draw boundaries",
-      sub: "See how the project forms Assembly and Lok Sabha constituencies in Himachal Pradesh.",
+      sub: "Watch open rules generate verified Assembly and Lok Sabha maps across all 36 States & Union Territories.",
       action: () => {
         switchTheatre("boundaries");
         document.getElementById("lab-viewer").scrollIntoView();

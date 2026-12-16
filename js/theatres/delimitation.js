@@ -514,6 +514,10 @@ export function createDelimitationTheatre({ delimitation: data }) {
           '%</b></div><div class="gate"><span>Fingerprint</span><b>' +
           region.sha256 +
           "…</b></div>";
+        const nextBtn = panel.querySelector(".tab2-handoff");
+        if (nextBtn) {
+          nextBtn.textContent = "Next: Watch how we draw " + region.name + " boundaries →";
+        }
       }
     }
     if (choices) {
@@ -585,6 +589,16 @@ export function createDelimitationTheatre({ delimitation: data }) {
           "<summary>Why can’t any small district qualify?</summary><p>In this model, a small district must have at most 25 people per km² and at least 60% frontier terrain. Travel must take at least three hours in the worst season, with at most two year-round routes.</p><p>Natural barriers must cover at least 70% of the border. At least 65% of the people in a combined seat would have to live outside the district.</p>";
       } else {
         detail.innerHTML = "<summary>Read the seat counts and checks</summary><div class='state-checks'></div>";
+        const handoff = document.createElement("a");
+        handoff.className = "mini-link tab2-handoff";
+        handoff.href = "#lab-boundaries";
+        handoff.style.cssText = "display:inline-flex;margin-top:10px;";
+        handoff.onclick = () => {
+          try {
+            sessionStorage.setItem("delim-active-state", region.slug);
+          } catch (_err) {}
+        };
+        panel.querySelector(".experiment").append(handoff);
       }
     }
     syncChoice = update;

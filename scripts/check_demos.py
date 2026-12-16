@@ -34,7 +34,7 @@ def check_demos(page, base):
     assert tabs.last.get_attribute("aria-selected") == "true"
     assert page.locator('[data-theatre="delimitation"]').get_attribute("aria-selected") == "true"
     page.wait_for_selector("#theatre-sandbox select")
-    for chapter in range(4):
+    for chapter in range(8):
         click(".act-pill", chapter)
         # A static map with a changing caption is insufficient. Compare the map interior.
         page.evaluate("""() => {
@@ -47,6 +47,12 @@ def check_demos(page, base):
         page.evaluate("window.earlyMap = window.mapPixels()")
         set_value("#theatre-scrubber", 95)
         assert page.evaluate("mapPixels().some((v,i) => v !== earlyMap[i])"), chapter
+    # Switch state dynamically to verify 36-state map generation works live
+    click(".act-pill", 4)
+    page.locator("#bound-state-select").select_option("kerala")
+    page.wait_for_function("document.querySelector('#theatre-sandbox').innerText.includes('165 Assembly seats')")
+    page.locator("#bound-state-select").select_option("himachal")
+    page.wait_for_function("document.querySelector('#theatre-sandbox').innerText.includes('36 Assembly seats')")
     click("#theatre-replay")
     assert page.locator("#theatre-play").inner_text() == "Pause"
     click("#theatre-play")
@@ -54,7 +60,7 @@ def check_demos(page, base):
     page.keyboard.press("ArrowLeft")
     assert page.url.endswith("#lab-delimitation")
     # Seek through every chapter even when the canvas is below the fold.
-    labs = {"delimitation": 8, "boundaries": 4, "corestack": 5, "unroll": 4, "form20": 4, "discourse": 4}
+    labs = {"delimitation": 8, "boundaries": 8, "corestack": 5, "unroll": 4, "form20": 4, "discourse": 4}
     for width in (320, 390, 768, 1180, 1440):
         page.set_viewport_size({"width": width, "height": 950})
         for lab, chapters in labs.items():

@@ -28,6 +28,7 @@ PUBLIC_FILES_GLOBS = [
     "js/*.js",
     "js/theatres/*.js",
     "data/*.json",
+    "data/india-states/*.json",
     "assets/*.svg",
     "scripts/*.py",
 ]
@@ -195,6 +196,25 @@ def check_assets_json_and_dom(errors: list[str]) -> None:
         members = [a for a in assembly.values() if a["pcId"] == group["id"]]
         if {a["id"] for a in members} != set(group["members"]) or sum(a["population"] for a in members) != group["population"]:
             errors.append(f"Invalid Assembly grouping in the animation for {group['id']}")
+
+    outline_path = ROOT / "data" / "india_outline.json"
+    if not outline_path.exists():
+        errors.append("Missing data/india_outline.json")
+    else:
+        outline = json.loads(outline_path.read_text(encoding="utf-8"))
+        if len(outline.get("states", [])) != 36:
+            errors.append(f"Expected 36 states in india_outline.json, got {len(outline.get('states', []))}")
+        states_dir = ROOT / "data" / "india-states"
+        for st in outline.get("states", []):
+            sp = states_dir / f"{st['slug']}.json"
+            if not sp.exists():
+                errors.append(f"Missing per-state bundle: data/india-states/{st['slug']}.json")
+                continue
+            sb = json.loads(sp.read_text(encoding="utf-8"))
+            if len(sb.get("assembly", [])) != sb.get("assembly_seats") or len(sb.get("parliament", [])) != sb.get("parliament_seats"):
+                errors.append(f"Seat count mismatch in data/india-states/{st['slug']}.json")
+            if sum(pc["pop"] for pc in sb.get("parliament", [])) != sb.get("population"):
+                errors.append(f"Population mismatch in data/india-states/{st['slug']}.json")
 
     for seat in hp["parliament"]:
         members = [row for row in hp["assembly"] if row["pc_id"] == seat["id"]]
