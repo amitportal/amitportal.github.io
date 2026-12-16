@@ -5,51 +5,51 @@ import { border, river, roads, sites, viewer } from "./valley.js";
 const chapters = [
   [
     "Neighbours",
-    "Who speaks for both villages?",
-    "A constituency is an area whose voters elect one representative. Rampur and Devpur share a mandi, or market. When the bridge needs repairs, will both villages take the problem to the same person?",
-    "Drawing constituency boundaries is called delimitation. In this experiment, people agree on public rules first. The software then applies them to every village.",
+    "Who represents the valley?",
+    "A constituency is an area where voters elect one representative. Two villages, Rampur and Devpur, share a market called a mandi.",
+    "If the bridge needs repairs, can both villages ask the same representative for help?",
   ],
   [
     "Boundary",
-    "What does a line change?",
-    "Follow the dashed line. Along the river, it separates Devpur from the market. Beyond Devpur, it keeps both villages together. The bus route stays exactly the same.",
-    "The effort of coordinating across a boundary is one example of a civic link cost.",
+    "Who shares a representative?",
+    "Move the dashed line. When it follows the river, the villages have different representatives. Move it past Devpur and they share one representative.",
+    "A boundary tells you which representative to ask about a shared problem.",
   ],
   [
     "Bridge",
     "What if the bridge closes?",
-    "On a flat map the villages still look close. Take away the only crossing and the bus from Devpur can no longer reach the market. The project checks which places are connected by usable routes.",
-    "A verified crossing changes the evidence used in a future run. It doesn’t decide the boundary on its own.",
+    "Devpur looks close to the market on the map. Close the bridge and watch where the bus stops. The bridge is the only crossing.",
+    "Check which routes people use to reach markets, schools and other services.",
   ],
   [
     "Population",
     "How many people share a seat?",
-    "Imagine two neighbouring Assembly seats with four lakh residents between them. Each elects one MLA. Can both come within 10% of two lakh people without splitting a village?",
-    "Try assigning the border village to either side. Its 30,000 residents move together on the map.",
+    "Voters in each Assembly constituency elect one member of the Legislative Assembly (MLA). This example has four lakh residents and two seats. The target is two lakh residents per seat.",
+    "Move the village of 30,000 people as a whole. Can both seats get within 10% of the target?",
   ],
   [
     "Distance",
-    "When can a smaller seat make sense?",
-    "In the Himachal Pradesh experiment, Lahaul and Spiti has just 31,564 residents. In the worst season, the model puts travel at nearly ten hours. A small seat needs to pass all four tests.",
-    "Try Kinnaur. The test asks how many residents would come from outside the district if the seat grew to 1,80,000 people. The threshold here is 65%.",
+    "When can a smaller seat help?",
+    "Lahaul and Spiti has 31,564 residents in the Himachal Pradesh model. The model estimates nearly ten hours to travel outside the district in the hardest season. The proposal gives the district its own Assembly seat.",
+    "Compare Kinnaur. If its seat grew to 1,80,000 people, what share would live outside the district?",
   ],
   [
     "Grouping",
-    "How do local seats fit together?",
-    "Voters choose a member of the state Assembly (MLA) and a member of Parliament (MP). Each colour groups whole neighbouring Assembly seats into one proposed Lok Sabha seat.",
-    "In Himachal Pradesh, six groups have five seats each. Mandi North-East has six because it includes the smaller Lahaul and Spiti seat.",
+    "Who represents you at each level?",
+    "Voters elect an MLA to the state Assembly and a member of Parliament (MP) to the Lok Sabha. Each colour shows one Lok Sabha seat. The proposal groups whole neighbouring Assembly seats.",
+    "Choose Mandi North-East. Its six Assembly seats include Lahaul and Spiti.",
   ],
   [
     "Hearing",
-    "What can a resident change?",
-    "Suppose the map misses a new bridge. Residents can report it for verification. A request to help a party win is excluded. Sending the same report many times gives it no extra weight.",
-    "The project accepts reports in 13 Indian languages. This local keyword demo sends nothing and cannot verify a claim.",
+    "What do residents know?",
+    "Residents know which roads they take and where they go for services. They can report a new bridge or a public service that the map missed.",
+    "Try a sample report. The demo checks for keywords. Your text stays on this page.",
   ],
   [
     "Results",
-    "What would change in your state?",
-    "Compare the project’s baseline with its proposal using 2011 Census counts, then see the estimate for 2026. These are research scenarios. They do not change anyone’s constituency.",
-    "The project excludes vote totals and party preferences. It records a digital fingerprint of the boundaries before applying reservation rules, so anyone can check a rerun.",
+    "How many seats could your state have?",
+    "Choose a state or union territory. Compare its baseline seat counts with a proposal based on the 2011 Census. Then see how the counts could change with the 2026 population estimate.",
+    "These are research proposals. Your constituency comes from the official election map.",
   ],
 ].map(([label, title, narration, tip], i) => ({
   shortLabel: i + 1 + " " + label,
@@ -76,7 +76,7 @@ function classify(text) {
   if (
     /\b(mla|mp|party|votes?|incumbent|bjp|congress|muslim|hindu|caste|religion|win|wins|opposition)\b/i.test(text)
   )
-    return ["Exclude", "Political preferences and identity do not determine boundaries.", red];
+    return ["Exclude", "The project accepts evidence about places, routes and public services.", red];
   if (/duplicate|copies/i.test(text))
     return ["Merge reports", "Repeated reports of the same crossing count as one claim.", gold];
   if (/bridge|hospital|school|clinic|market|canal|ferry|पुल|மருத்துவமனை/i.test(text))
@@ -179,7 +179,7 @@ function population(ctx, w, h, west, t, share) {
   const unit = (h * 0.36) / 200000;
   const lineY = y - 200000 * unit;
 
-  // ±10% constitutional tolerance band (1,80,000 .. 2,20,000)
+  // The example uses a ±10% band around the population target.
   const bandTop = y - 220000 * unit;
   const bandBot = y - 180000 * unit;
   ctx.fillStyle = "#68e4c414";
@@ -201,7 +201,7 @@ function population(ctx, w, h, west, t, share) {
 
   // Exact pixel-aligned 2,00,000 parity line across both columns
   stroke(ctx, [[10, lineY], [w - 10, lineY]], ink, 1.8, [6, 5]);
-  label(ctx, "2,00,000 target (±10% band)", w - 14, lineY - 10, w < 500 ? 10 : 11.5, "#bbd6e7", "right");
+  label(ctx, "Target: 2,00,000 people (±10%)", w - 14, lineY - 10, w < 500 ? 10 : 11.5, "#bbd6e7", "right");
 
   // Whole 30,000-resident border village block transferring intact without splitting
   const x = gap + (1 - share) * (width + gap);
@@ -217,7 +217,7 @@ function population(ctx, w, h, west, t, share) {
     share > 0 && share < 1
       ? "Reassigning one whole village"
       : west
-        ? "Exact parity: both seats align at 2,00,000"
+        ? "Both seats meet the target of 2,00,000"
         : "Both seats are 15% off target (outside ±10%)",
     w / 2,
     h * 0.91,
@@ -282,7 +282,7 @@ function himachal(ctx, w, h, hp, district, seat, t, hits, yaw, pitch, overhead) 
   }
   label(
     ctx,
-    seat ? "36 Assembly seats  →  7 Lok Sabha seats (3D GIS)" : "12 districts  ·  Himalayan isolation & ESRE relief",
+    seat ? "36 Assembly seats in 7 Lok Sabha seats" : "12 districts · Where travel is difficult",
     w / 2,
     h - 22,
     w < 480 ? 11.5 : 14,
@@ -307,7 +307,7 @@ function results(ctx, w, h, row, t) {
     const hdr =
       k === 1
         ? "State Assembly seats (MLA)"
-        : `Lok Sabha seats (MP · ${(row.proposed_ac_2011 / Math.max(1, row.proposed_pc_2011)).toFixed(1)} ACs/PC in proposal)`;
+        : `Lok Sabha seats (MP · ${(row.proposed_ac_2011 / Math.max(1, row.proposed_pc_2011)).toFixed(1)} Assembly seats each on average)`;
     label(ctx, hdr, 20, y, w < 460 ? 12.5 : 14.5, ink, "left", w - 40);
     data.forEach((d, i) => {
       const cy = y + (i + 1) * h * 0.074;
@@ -320,7 +320,7 @@ function results(ctx, w, h, row, t) {
       label(ctx, fmt(d[k]), padL + barW + 8, cy, 13, d[3], "left");
     });
   }
-  label(ctx, "Separate linear scales for State Assembly vs Lok Sabha seats", w / 2, h - 18, w < 480 ? 10.5 : 12, "#b6c9db");
+  label(ctx, "Each chart has its own scale", w / 2, h - 18, w < 480 ? 10.5 : 12, "#b6c9db");
 }
 
 export function createDelimitationTheatre({ delimitation: data }) {
@@ -442,22 +442,22 @@ export function createDelimitationTheatre({ delimitation: data }) {
         const closed = i === 0 ? option === 1 : option === 0;
         output.textContent = closed
           ? "Only the Rampur bus reaches the market. The other bus stops at the river."
-          : "Both buses reach the mandi. The Devpur bus crosses the bridge.";
+          : "Both buses reach the market. The Devpur bus crosses the bridge.";
       } else if (i === 1) {
         output.textContent = option
-          ? "One representative can raise the issue for both villages. The new line still needs a population check."
-          : "Two representatives would need to coordinate repairs to the same bridge.";
+          ? "Both villages can ask the same representative for help with the bridge."
+          : "The villages ask different representatives for help with the same bridge.";
       } else if (i === 3) {
         output.textContent = option
-          ? "Both seats now have 2,00,000 residents. Nobody had to move house."
-          : "The allowed range is 1,80,000 to 2,20,000. One seat is too small and the other too large.";
+          ? "Both seats now have 2,00,000 residents. The whole village is in the west seat."
+          : "The target range is 1,80,000 to 2,20,000. One seat is too small and the other too large.";
       } else if (i === 4) {
         const r = district;
         const checks = [
           ["People per km² / frontier land", r.density + " / " + r.frontier_pct + "%"],
           ["Travel / year-round routes", r.travel_min + " min / " + r.corridors],
           ["Natural barriers", r.barrier_pct + "%"],
-          ["Outside share if merged", r.domination_pct + "%"],
+          ["People outside district if merged", r.domination_pct + "%"],
         ];
         output.innerHTML =
           checks
@@ -704,7 +704,7 @@ export function createDelimitationTheatre({ delimitation: data }) {
       if ([1, 2, 3].includes(act)) override = false;
     },
     title: "India Open Delimitation",
-    subtitle: "An experiment in drawing constituencies with public rules",
+    subtitle: "What makes a constituency work for the people who live in it?",
     links: [
       { label: "Himachal 3D map ↓", url: "#himachal" },
       { label: "Related essays ↓", url: "#library-workbench" },

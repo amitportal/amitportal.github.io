@@ -164,6 +164,38 @@ def check_assets_json_and_dom(errors: list[str]) -> None:
     if len(shapes) != 104 or seats != {row["id"]: row["pop"] for row in hp["assembly"]}:
         errors.append("Himachal maps must match the 68-seat baseline and 36-seat lab scenario")
 
+    drawing = json.loads((ROOT / "data/boundaries.json").read_text(encoding="utf-8"))
+    local = drawing["local"]
+    units = local["units"]
+    sides = {unit["seat"] for unit in units}
+    assembly = {seat["id"]: seat for seat in drawing["state"]["assembly"]}
+    if not drawing["fingerprint"].startswith(hp["frozen_sha256"]):
+        errors.append("The drawing and the constituency lab use different assignments")
+    if {key: seat["population"] for key, seat in assembly.items()} != seats:
+        errors.append("The drawing and the field map must show the same Assembly seats")
+    if len(sides) != 2 or not sides.issubset(assembly) or not local["boundary"]:
+        errors.append("The local view needs two Assembly seats and a shared boundary")
+    for side in sides:
+        pending = {i for i, unit in enumerate(units) if unit["seat"] == side}
+        frontier = [pending.pop()]
+        while frontier:
+            current = frontier.pop()
+            for a, b, _ in local["links"]:
+                if current in (a, b):
+                    other = b if a == current else a
+                    if other in pending:
+                        pending.remove(other)
+                        frontier.append(other)
+        if pending:
+            errors.append(f"Disconnected units in the {side} example")
+    groups = drawing["state"]["parliament"]
+    if len(assembly) != 36 or len(groups) != 7 or sum(g["population"] for g in groups) != hp["population"]:
+        errors.append("Unexpected seat count or population in boundary animation")
+    for group in groups:
+        members = [a for a in assembly.values() if a["pcId"] == group["id"]]
+        if {a["id"] for a in members} != set(group["members"]) or sum(a["population"] for a in members) != group["population"]:
+            errors.append(f"Invalid Assembly grouping in the animation for {group['id']}")
+
     for seat in hp["parliament"]:
         members = [row for row in hp["assembly"] if row["pc_id"] == seat["id"]]
         if len(members) != seat["ac_count"] or sum(row["pop"] for row in members) != seat["pop"]:

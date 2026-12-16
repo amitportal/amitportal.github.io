@@ -165,6 +165,12 @@ export class StageController {
         goToAct: (idx, progress) => this.goToAct(idx, progress),
         redraw: () => { if (this.theatre === theatre) this.renderFrame(); },
         pause: () => this.setPlaying(false),
+        seek: (fraction) => {
+          if (this.theatre !== theatre) return;
+          this.actProgress = clamp01(fraction);
+          this.scrubberEl.value = String(Math.round(this.actProgress * 100));
+          this.renderFrame();
+        },
         wrap: this.wrap,
       });
     }

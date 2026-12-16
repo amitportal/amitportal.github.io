@@ -18,6 +18,7 @@ import {
 import { initHeroCanvas, initLivingRightsAnimations } from "./living-rights-animations.js";
 import { StageController } from "./stage-engine.js";
 import { createCoreStackTheatre } from "./theatres/corestack.js";
+import { createBoundaryTheatre } from "./theatres/boundaries.js";
 import { createDelimitationTheatre } from "./theatres/delimitation.js";
 import { createDiscourseTheatre } from "./theatres/discourse.js";
 import { createForm20Theatre } from "./theatres/form20.js";
@@ -236,7 +237,7 @@ function initCatalog(switchTheatre) {
             <p>${item.summary}</p>
             <div class="catalog-proof">${item.proof}</div>
             <div class="catalog-links">
-              ${item.theatreId === "delimitation" ? '<a class="mini-link" href="#himachal">Seat map →</a>' : ""}
+              ${item.theatreId === "delimitation" ? '<a class="mini-link" href="#lab-boundaries">How we draw boundaries →</a><a class="mini-link" href="#himachal">Seat map →</a>' : ""}
               ${item.theatreId === "corestack" ? '<a class="mini-link" href="#atlas">Water map →</a>' : ""}
               ${item.id === "gender-inequality-research" ? '<a class="mini-link" href="#right-feminist-dpi">Try the example →</a>' : ""}
               ${item.links
@@ -313,10 +314,18 @@ function initCommandPalette(switchTheatre, clearFilters, libraryApi) {
       action: () => jump("#himachal"),
     },
     {
-      title: "Lab 1: India Open Delimitation (8 Acts)",
+      title: "India Open Delimitation · What is a constituency?",
       sub: "Two villages, a shared market and a map of Himachal Pradesh",
       action: () => {
         switchTheatre("delimitation");
+        document.getElementById("lab-viewer").scrollIntoView();
+      },
+    },
+    {
+      title: "India Open Delimitation · How we draw boundaries",
+      sub: "See how the project forms Assembly and Lok Sabha constituencies in Himachal Pradesh.",
+      action: () => {
+        switchTheatre("boundaries");
         document.getElementById("lab-viewer").scrollIntoView();
       },
     },
@@ -548,6 +557,7 @@ async function boot() {
 
   const theatres = {
     delimitation: createDelimitationTheatre(benchmarks),
+    boundaries: createBoundaryTheatre(benchmarks),
     discourse: createDiscourseTheatre(benchmarks),
     form20: createForm20Theatre(benchmarks),
     unroll: createUnrollTheatre(benchmarks),
@@ -571,13 +581,34 @@ async function boot() {
   });
 
   document.getElementById("theatre-prev").addEventListener("click", () => controller.stepAct(-1));
+  document.getElementById("theatre-replay").addEventListener("click", () => {
+    controller.goToAct(controller.actIndex, 0);
+    controller.setPlaying(true);
+  });
   document.getElementById("theatre-next").addEventListener("click", () => controller.stepAct(1));
 
   const tabBtns = document.querySelectorAll(".theatre-tab");
+  const parts = document.getElementById("delimitation-tabs");
+  const panel = document.getElementById("lab-content");
+  const partBtns = parts.querySelectorAll("[data-part]");
   const switchTheatre = (id, updateHash = true) => {
     const target = theatres[id] ? id : "delimitation";
+    const project = target === "boundaries" ? "delimitation" : target;
+    parts.hidden = project !== "delimitation";
+    if (parts.hidden) {
+      panel.removeAttribute("role");
+      panel.removeAttribute("aria-labelledby");
+    } else {
+      panel.setAttribute("role", "tabpanel");
+      partBtns.forEach((btn) => {
+        const active = btn.dataset.part === target;
+        btn.setAttribute("aria-selected", String(active));
+        btn.tabIndex = active ? 0 : -1;
+        if (active) panel.setAttribute("aria-labelledby", btn.id);
+      });
+    }
     tabBtns.forEach((btn) => {
-      const isAct = btn.dataset.theatre === target;
+      const isAct = btn.dataset.theatre === project;
       btn.classList.toggle("active", isAct);
       btn.setAttribute("aria-selected", String(isAct));
       const actionEl = btn.querySelector(".theatre-tab-action");
@@ -591,8 +622,14 @@ async function boot() {
     btn.addEventListener("click", () => switchTheatre(btn.dataset.theatre));
   });
 
+  partBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (btn.dataset.part !== controller.theatre.id) switchTheatre(btn.dataset.part);
+    });
+  });
+
   function routeLab() {
-    const match = location.hash.match(/^#lab-(delimitation|discourse|form20|unroll|corestack)$/);
+    const match = location.hash.match(/^#lab-(delimitation|boundaries|discourse|form20|unroll|corestack)$/);
     if (!match) return false;
     switchTheatre(match[1], false);
     document.getElementById("lab-viewer").scrollIntoView();

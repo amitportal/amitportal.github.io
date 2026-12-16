@@ -188,13 +188,13 @@
         <div class="section-header">
           <div class="eyebrow">Interactive labs</div>
           <h2>Five projects you can try</h2>
-          <p class="lead">Start with two villages and a shared market. Follow the journey from a daily bus route to a proposed constituency map, or choose another project below.</p>
+          <p class="lead">Start with two villages that use the same market. Then see how the project draws constituency boundaries.</p>
         </div>
 
         <div class="theatre-tabs" role="tablist" aria-label="Flagship interactive project labs">
           <button type="button" class="theatre-tab active" data-theatre="delimitation" role="tab" aria-selected="true">
             <span class="theatre-tab-top">
-              <span class="theatre-tab-code">Lab 01 · 8 parts</span>
+              <span class="theatre-tab-code">Lab 01 · 2 tabs</span>
               <span class="theatre-tab-action">● Active</span>
             </span>
             <span class="theatre-tab-name">India Open Delimitation</span>
@@ -238,7 +238,16 @@
             <div class="theatre-links" id="theatre-links"></div>
           </div>
 
-          <div class="theatre-body">
+          <div class="delimitation-tabs" id="delimitation-tabs" role="tablist" aria-label="India Open Delimitation" hidden>
+            <button type="button" role="tab" id="constituency-tab" aria-controls="lab-content" aria-selected="true" data-part="delimitation">
+              <span>1</span> What is a constituency?
+            </button>
+            <button type="button" role="tab" id="boundaries-tab" aria-controls="lab-content" aria-selected="false" tabindex="-1" data-part="boundaries">
+              <span>2</span> How we draw boundaries
+            </button>
+          </div>
+
+          <div class="theatre-body" id="lab-content">
             <div class="theatre-stage-col">
               <div class="theatre-canvas-wrap">
                 <canvas class="theatre-canvas" id="theatre-canvas" aria-describedby="theatre-narration" aria-label="Animated diagram"></canvas>
@@ -255,9 +264,10 @@
               <div class="theatre-controls-bar">
                 <div class="transport-row">
                   <button type="button" class="ctrl-btn primary" id="theatre-play">Pause</button>
-                  <button type="button" class="ctrl-btn" id="theatre-prev" aria-label="Previous Act">◀ Prev</button>
-                  <button type="button" class="ctrl-btn" id="theatre-next" aria-label="Next Act">Next ▶</button>
-                  <input type="range" class="scrubber" id="theatre-scrubber" min="0" max="100" value="0" aria-label="Act progress scrubber">
+                  <button type="button" class="ctrl-btn" id="theatre-replay" aria-label="Replay this chapter" title="Replay this chapter">↺ <span>Replay</span></button>
+                  <button type="button" class="ctrl-btn" id="theatre-prev" aria-label="Previous chapter">◀ Prev</button>
+                  <button type="button" class="ctrl-btn" id="theatre-next" aria-label="Next chapter">Next ▶</button>
+                  <input type="range" class="scrubber" id="theatre-scrubber" min="0" max="100" value="0" aria-label="Chapter progress">
                   <button type="button" class="ctrl-btn" id="theatre-speed" aria-label="Playback speed">Speed: 1x</button>
                 </div>
                 <div class="act-pills" id="theatre-act-pills"></div>

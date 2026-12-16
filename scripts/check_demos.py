@@ -26,19 +26,50 @@ def check_demos(page, base):
     def outcome():
         return page.locator(".outcome").inner_text()
 
+    tabs = page.locator("#delimitation-tabs [role=tab]")
+    assert tabs.all_text_contents()[0].strip().startswith("1 What is a constituency?")
+    tabs.first.focus()
+    page.keyboard.press("ArrowRight")
+    assert page.url.endswith("#lab-boundaries")
+    assert tabs.last.get_attribute("aria-selected") == "true"
+    assert page.locator('[data-theatre="delimitation"]').get_attribute("aria-selected") == "true"
+    page.wait_for_selector("#theatre-sandbox select")
+    for chapter in range(4):
+        click(".act-pill", chapter)
+        # A static map with a changing caption is insufficient. Compare the map interior.
+        page.evaluate("""() => {
+            const canvas = document.querySelector("#theatre-canvas");
+            const c = canvas.getContext("2d");
+            const {width:w, height:h} = canvas;
+            window.mapPixels = () => c.getImageData(w*.2, h*.2, w*.6, h*.6).data;
+        }""")
+        set_value("#theatre-scrubber", 5)
+        page.evaluate("window.earlyMap = window.mapPixels()")
+        set_value("#theatre-scrubber", 95)
+        assert page.evaluate("mapPixels().some((v,i) => v !== earlyMap[i])"), chapter
+    click("#theatre-replay")
+    assert page.locator("#theatre-play").inner_text() == "Pause"
+    click("#theatre-play")
+    tabs.last.focus()
+    page.keyboard.press("ArrowLeft")
+    assert page.url.endswith("#lab-delimitation")
     # Seek through every chapter even when the canvas is below the fold.
-    labs = {"delimitation": 8, "corestack": 5, "unroll": 4, "form20": 4, "discourse": 4}
+    labs = {"delimitation": 8, "boundaries": 4, "corestack": 5, "unroll": 4, "form20": 4, "discourse": 4}
     for width in (320, 390, 768, 1180, 1440):
         page.set_viewport_size({"width": width, "height": 950})
         for lab, chapters in labs.items():
-            click(f'[data-theatre="{lab}"]')
+            if lab == "boundaries":
+                click("#boundaries-tab")
+            else:
+                click(f'[data-theatre="{lab}"]')
+            assert page.locator("#delimitation-tabs").is_visible() == (lab in {"delimitation", "boundaries"})
             assert page.locator(".act-pill").count() == chapters, lab
             for index in range(chapters):
                 click(".act-pill", index)
                 set_value("#theatre-scrubber", 63)
                 assert not errors, (lab, index, errors)
                 overflow = page.evaluate("""() => [...document.querySelectorAll(
-                    'body,.theatre-shell,.theatre-controls-bar,.theatre-sandbox,.choices,.vote-grid,.mini-controls'
+                    'body,.delimitation-tabs,.theatre-shell,.theatre-controls-bar,.theatre-sandbox,.choices,.vote-grid,.mini-controls'
                 )].filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.className || el.tagName)""")
                 assert not overflow, (width, lab, index, overflow)
         print(f"Checked all chapters at {width}px")

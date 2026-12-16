@@ -2125,7 +2125,7 @@ h3 {
   }
 }
 
-@media (max-width: 1160px) {
+@media (max-width: 1240px) {
   .nav-links {
     display: none;
   }
@@ -3604,3 +3604,56 @@ h3 {
 }
 
 
+
+/* Two lessons share the same India Open Delimitation player. */
+.delimitation-tabs:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  background: var(--bg-alt);
+  border-bottom: 1px solid var(--border);
+}
+.delimitation-tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  padding: 13px 10px 10px;
+  cursor: pointer;
+  background: transparent;
+  color: var(--text-secondary);
+  font: 600 .96rem/1.4 var(--font-sans);
+}
+.delimitation-tabs button + button { border-left: 1px solid var(--border); }
+.delimitation-tabs span {
+  display: grid;
+  place-items: center;
+  flex: 0 0 25px;
+  height: 25px;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  font: 600 .8rem var(--font-mono);
+}
+.delimitation-tabs button:hover { color: var(--cyan); }
+.delimitation-tabs button:focus-visible { outline-offset: -4px; }
+.delimitation-tabs [aria-selected=true] {
+  border-bottom-color: var(--cyan);
+  background: var(--cyan-soft);
+  color: var(--text);
+}
+.delimitation-tabs [aria-selected=true] span { color: var(--bg); background: var(--cyan); }
+@media (max-width: 620px) {
+  .delimitation-tabs button { font-size: .8rem; padding: 10px 6px 8px; text-align: left; gap: 6px; }
+  .delimitation-tabs span { flex-basis: 20px; height: 20px; font-size: .72rem; }
+}
+
+.theatre-shell:not([data-lab=boundaries]) #theatre-replay { display: none; }
+@media (max-width: 780px) {
+  #theatre-replay { font-size: 1.1rem; min-width: 32px; }
+  #theatre-replay span { display: none; }
+}
+@media (max-width: 380px) {
+  .theatre-shell[data-lab=boundaries] .transport-row { gap: 3px; }
+  .theatre-shell[data-lab=boundaries] .ctrl-btn { padding-inline: 4px; }
+}

@@ -150,7 +150,7 @@ export function story({ chapters, ...meta }) {
     ...meta,
     acts,
     responsive: true,
-    preview: 0.75,
+    preview: meta.preview ?? 0.75,
     buildSandbox(el, controls) {
       panel = el;
       api = controls;

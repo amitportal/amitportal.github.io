@@ -9,12 +9,34 @@ This site brings together Amit Kumar's open-source engineering systems, scientif
 It features five interactive visual labs built on verified public data:
 
 1. [**India Open Delimitation**](https://amitportal.github.io/#lab-delimitation) follows two fictional villages to a shared market in a Three.js valley. Try closing the bridge, moving a boundary and balancing two seats. Explore the Himachal Pradesh research map and compare proposals for all 36 states and union territories. Public report examples run locally with a keyword check.
+   The second tab, [How we draw boundaries](https://amitportal.github.io/#lab-boundaries), shows how the project forms Assembly and Lok Sabha constituencies.
 2. [**Discourse Audit**](https://amitportal.github.io/#lab-discourse) compares parliamentary questions and Assembly debates. Explore the 543-seat and 824-seat scenarios and test the compact English text model locally.
 3. [**Form20Former v2**](https://amitportal.github.io/#lab-form20) shows the Abdasa source row and a sideways Daskroi scan. Editing sample cells tests arithmetic and missing values. The model evaluation is reported separately.
 4. [**india-erolls-unroll**](https://amitportal.github.io/#lab-unroll) uses illustrated electoral roll covers in Gujarati, Hindi and English. Move the divider, stretch a section and check the voter count.
 5. [**CoRE Stack Village Atlas**](https://amitportal.github.io/#lab-corestack) follows water through the valley. Explore illustrative facility distances, Mission Antyodaya survey groups, national livestock counts and field questions.
 
 Each Living Rights animation includes an interactive example and individual playback control. The Musings estimator compares independent processing with one shared pass per revision.
+
+## Boundary animation
+
+The two tabs use the same Himachal Pradesh proposal.
+The animation traces final outlines in a teaching sequence. It does not replay each step of the optimisation.
+The close-up uses 18 villages near the boundary between Gagret NP and Una–Ispur.
+The statewide map shows all 36 Assembly constituencies and seven Lok Sabha constituencies.
+
+To reproduce the data, use an isolated checkout of [India Open Delimitation at df163026](https://github.com/amitportal/india-open-delimitation/tree/df1630262a3c62b01cfc8f81904ac0d09c3e6238).
+Use the Himachal Pradesh data pack in `runs/datapacks/himachal`.
+The project command also writes the web map files in that checkout.
+
+```bash
+# Run from the portfolio root. Set SOURCE to the isolated project checkout.
+(cd "$SOURCE" && uv run open-delimitation run himachal && uv run open-delimitation verify runs/releases/himachal-v1 --datapack runs/datapacks/himachal)
+uv run --project "$SOURCE" python scripts/build_boundaries.py "$SOURCE"
+python3 scripts/verify_portfolio.py
+```
+
+The export checks the data pack and the SHA-256 fingerprint of the assignments.
+The portfolio verifier checks the seat populations, local connections and parliamentary groups.
 
 ## Field maps
 
@@ -78,7 +100,7 @@ Run the verification script before committing changes:
 python3 scripts/verify_portfolio.py
 ```
 
-With the local preview running, exercise all 25 chapters, the Living Rights examples and the Musings estimator in Chromium.
+With the local preview running, exercise all 29 chapters, the Living Rights examples and the Musings estimator in Chromium.
 These optional tests use Playwright and can also target a published URL.
 
 ```bash
