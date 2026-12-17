@@ -109,7 +109,8 @@ def check_demos(page, base):
     click("[data-mount-f20-applet]")
 
     click('[data-theatre="corestack"]')
-    assert page.locator(".cs-marimo-panel [data-open-marimo]").count() == 5
+    assert page.locator(".cs-marimo-panel .cs-marimo-card").count() == 5
+    assert page.locator(".cs-marimo-panel [data-open-marimo]").count() == 10
 
     click('[data-theatre="unroll"]')
     click(".act-pill", 2)

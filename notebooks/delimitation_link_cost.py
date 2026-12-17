@@ -9,19 +9,35 @@ app = marimo.App(
 
 @app.cell
 def _():
+    import sys
     import marimo as mo
 
-    return (mo,)
+    return mo, sys
 
 
 @app.cell
-def _(mo):
-    mo.md("""
+def _(mo, sys):
+    is_wasm = sys.platform == "emscripten"
+    is_edit = getattr(mo.app_meta(), "mode", "run") == "edit"
+    if is_wasm and is_edit:
+        mode_hint = (
+            '<em>Editing live Python code — modify any cell and re-run, or '
+            '<a href="./delimitation_link_cost.html" target="_blank" rel="noopener noreferrer">open clean App View ↗</a>.</em>'
+        )
+    elif is_wasm:
+        mode_hint = (
+            '<em>Running as an interactive app — want to inspect or edit the Python code directly? '
+            '<a href="./delimitation_link_cost_code.html" target="_blank" rel="noopener noreferrer">Open editable Python code in a new tab ↗</a>.</em>'
+        )
+    else:
+        mode_hint = "<em>Running locally in Marimo — edit any parameter below or switch to Edit mode in Marimo.</em>"
+
+    mo.md(f"""
     # India Open Delimitation — Test Fair Seat Sizes & State Representation
     ### Open Population-Parity & Constituency Size Simulator (Amit Kumar, 2026)
 
     Adjust target constituency sizes, Assembly-to-Parliament nesting ratios, or type any state or district of your own to see how open geographic rules reshape representation.
-    *Running as an interactive app — want to edit the Python code directly? [Open editable Python code ↗](./delimitation_link_cost_code.html).*
+    {mode_hint}
     """)
 
 
@@ -51,8 +67,11 @@ def _(ac_per_pc, custom_cur_mp, custom_pop_m, custom_state, mo, parity_band, tar
         ("Kerala", 36.21, 20),
         ("Himachal Pradesh", 7.58, 4),
     ]
-    if custom_state.value.strip():
-        states.append((f"{custom_state.value.strip()} (custom)", float(custom_pop_m.value), max(1, int(custom_cur_mp.value))))
+    clean_custom = custom_state.value.replace("|", "/").replace("\n", " ").replace("\r", " ").strip()
+    if clean_custom:
+        pop_m = max(0.1, float(custom_pop_m.value if custom_pop_m.value is not None else 45.0))
+        cur_mp = max(1, int(custom_cur_mp.value if custom_cur_mp.value is not None else 15))
+        states.append((f"{clean_custom} (custom)", pop_m, cur_mp))
 
     ac_pop_m = target_ac_pop.value / 1_000_000.0
     pc_pop_m = ac_pop_m * ac_per_pc.value

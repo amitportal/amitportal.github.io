@@ -4408,6 +4408,10 @@ h3 {
   display: block;
 }
 
+.marimo-iframe[hidden] {
+  display: none;
+}
+
 /* ============================================================================
    Promoted Living Notebook Strip (index.html) & notebook.html
    ============================================================================ */
@@ -4784,6 +4788,7 @@ h3 {
 }
 
 .f20-inline-stage {
+  position: relative;
   margin-top: 16px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-strong);

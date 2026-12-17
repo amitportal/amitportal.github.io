@@ -256,7 +256,7 @@ function initCatalog(switchTheatre) {
     grid.querySelectorAll("[data-open-lab]").forEach((btn) => {
       btn.addEventListener("click", () => {
         switchTheatre(btn.dataset.openLab);
-        document.getElementById("lab-viewer").scrollIntoView();
+        document.getElementById("labs")?.scrollIntoView();
       });
     });
   };
@@ -317,18 +317,20 @@ function initCommandPalette(switchTheatre, clearFilters, libraryApi, marimoRunne
         window.location.href = "./profile.html";
       },
     },
-    ...Object.entries(MARIMO_NOTEBOOKS).map(([slug, meta]) => ({
-      title: `Python WASM Lab: ${meta.title}`,
-      sub: "Editable browser-native Marimo Python notebook (test your own propositions)",
-      keywords: `marimo wasm python ${slug}`,
-      action: () => marimoRunner && marimoRunner.open(slug),
-    })),
+    ...Object.entries(MARIMO_NOTEBOOKS)
+      .filter(([, meta]) => meta.mode === "app")
+      .map(([slug, meta]) => ({
+        title: `Interactive App: ${meta.title}`,
+        sub: "Runs directly in your browser — click Edit Python Code inside the app any time",
+        keywords: `marimo wasm python app code ${slug} ${meta.codeSlug}`,
+        action: () => marimoRunner && marimoRunner.open(slug),
+      })),
     {
       title: "India Open Delimitation · What is a constituency?",
       sub: "Two villages, a shared market and a map of Himachal Pradesh",
       action: () => {
         switchTheatre("delimitation");
-        document.getElementById("lab-viewer").scrollIntoView();
+        document.getElementById("labs")?.scrollIntoView();
       },
     },
     {
@@ -336,7 +338,7 @@ function initCommandPalette(switchTheatre, clearFilters, libraryApi, marimoRunne
       sub: "Watch open rules generate verified Assembly and Lok Sabha maps across all 36 States & Union Territories.",
       action: () => {
         switchTheatre("boundaries");
-        document.getElementById("lab-viewer").scrollIntoView();
+        document.getElementById("labs")?.scrollIntoView();
       },
     },
     {
@@ -344,7 +346,7 @@ function initCommandPalette(switchTheatre, clearFilters, libraryApi, marimoRunne
       sub: "Compare language, seats and representation in public debates",
       action: () => {
         switchTheatre("discourse");
-        document.getElementById("lab-viewer").scrollIntoView();
+        document.getElementById("labs")?.scrollIntoView();
       },
     },
     {
@@ -352,7 +354,7 @@ function initCommandPalette(switchTheatre, clearFilters, libraryApi, marimoRunne
       sub: "Check a real booth total and try changing the sample votes",
       action: () => {
         switchTheatre("form20");
-        document.getElementById("lab-viewer").scrollIntoView();
+        document.getElementById("labs")?.scrollIntoView();
       },
     },
     {
@@ -360,15 +362,15 @@ function initCommandPalette(switchTheatre, clearFilters, libraryApi, marimoRunne
       sub: "Read electoral roll cover sheets in English, Hindi and Gujarati",
       action: () => {
         switchTheatre("unroll");
-        document.getElementById("lab-viewer").scrollIntoView();
+        document.getElementById("labs")?.scrollIntoView();
       },
     },
     {
-      title: "Lab 5: CoRE Stack Village Atlas (5 Acts)",
+      title: "Lab 5: CoRE Stack Village Atlas (5 parts)",
       sub: "Follow water, compare services and explore Mission Antyodaya and livestock data",
       action: () => {
         switchTheatre("corestack");
-        document.getElementById("lab-viewer").scrollIntoView();
+        document.getElementById("labs")?.scrollIntoView();
       },
     },
     {
@@ -683,7 +685,7 @@ async function boot() {
     const match = location.hash.match(/^#lab-(delimitation|boundaries|discourse|form20|unroll|corestack)$/);
     if (!match) return false;
     switchTheatre(match[1], false);
-    document.getElementById("lab-viewer").scrollIntoView();
+    document.getElementById("labs")?.scrollIntoView();
     return true;
   }
   if (!routeLab()) switchTheatre("delimitation", false);

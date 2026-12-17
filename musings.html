@@ -101,12 +101,8 @@
               <div class="tax-matrix" id="tax-matrix" aria-hidden="true"></div>
               <p>Each square represents one full pass through a revision. The first column shows the passes needed if teams share their results.</p>
             </div>
-            <details style="margin-top:18px">
-              <summary>Field note from the Gujarat audit</summary>
-              <p>In my check of all 182 Gujarat Assembly constituencies, the 2024 and 2026 JSON responses had identical SHA-256 hashes for each constituency. The 2024 part numbers appeared with 2026 booth labels. In one transfer, 48.56 MB were downloaded to recover 673 KB of cover data. The estimates here use separate, adjustable assumptions.</p>
-            </details>
             <div class="status-banner warn" style="margin-top:18px">
-              <strong>Verified Forensic Audit (182 Gujarat ACs):</strong> ECI's JSON endpoint returned byte-identical SHA-256 hashes for 2024 and 2026 in all 182 assemblies, serving 2026 booth labels against 2024 part numbers. Recovering 673 KB of covers wasted 98.6% bandwidth (48.56 MB downloaded).
+              <strong>Field Note · Gujarat Audit (182 Assembly Constituencies):</strong> ECI's JSON endpoint returned byte-identical SHA-256 hashes for 2024 and 2026 in all 182 assemblies, serving 2026 booth labels against 2024 part numbers. Recovering 673 KB of cover data required downloading 48.56 MB (98.6% wasted bandwidth). The slider estimates on the right use separate, adjustable assumptions.
             </div>
           </div>
 
@@ -122,7 +118,7 @@
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:10px">
               <a class="btn btn-secondary" href="./index.html#lab-form20">Inspect Real Form 20 Scans in Form20Former v2 Lab ▶</a>
-              <button type="button" class="btn btn-primary" data-open-marimo="public_information_tax">Launch Interactive Cost &amp; Booth-Check App ↗</button>
+              <button type="button" class="btn btn-primary" data-open-marimo="public_information_tax">Launch Interactive Cost &amp; Booth-Check App</button>
               <button type="button" class="btn btn-secondary" data-open-marimo="public_information_tax_code">Edit Python Code ✎</button>
             </div>
           </div>
@@ -216,8 +212,9 @@
         </div>
         <div class="marimo-actions">
           <button type="button" class="icon-btn" id="marimo-edit-code">Edit Python Code ✎</button>
-          <a class="icon-btn" id="marimo-open-tab" href="./notebook.html" target="_blank" rel="noopener noreferrer">Full Screen ↗</a>
-          <a class="icon-btn" id="marimo-source-link" href="./notebook.html" target="_blank" rel="noopener noreferrer">View .py</a>
+          <button type="button" class="icon-btn" id="marimo-reset-app" title="Reload this browser Python session from scratch">Reset ↻</button>
+          <a class="icon-btn" id="marimo-open-tab" href="#" target="_blank" rel="noopener noreferrer">Full Screen ↗</a>
+          <a class="icon-btn" id="marimo-source-link" href="#" target="_blank" rel="noopener noreferrer">View .py</a>
           <button type="button" class="icon-btn concept-close-btn" id="marimo-modal-close" aria-label="Close app">Close ✕</button>
         </div>
       </div>

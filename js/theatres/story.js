@@ -59,7 +59,7 @@ export function story({ chapters, ...meta }) {
   const acts = chapters.map((ch, i) => ({
     ...ch,
     shortLabel: i + 1 + " " + ch.name,
-    formulaFallback: "Chapter 0" + (i + 1) + " / 0" + chapters.length,
+    formulaFallback: "Part 0" + (i + 1) + " / 0" + chapters.length,
     durationSec: 16,
   }));
   function onAct(i) {

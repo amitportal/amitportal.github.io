@@ -726,9 +726,9 @@ def _(
         pred = net.predict(rows, mask_headers=mask_headers, visual_blank_mask=visual_blank_mask)
         col_roles = pred["col_roles"]
         col_probs = pred["col_probs"]
-        row_roles = pred["row_roles"]
+        row_roles = list(pred["row_roles"])
         reliability = pred["reliability"]
-        anomalies = pred["anomalies"]
+        anomalies = list(pred["anomalies"])
 
         first_data_r = next(
             (
@@ -739,6 +739,34 @@ def _(
             ),
             None,
         )
+        # Window rows beyond MAX_ROWS (64) with header prepended so tall sheets never bypass row_roles or anomaly checks
+        if first_data_r is not None and len(rows) > MAX_ROWS:
+            hdr_prefix = rows[:first_data_r]
+            win_step = max(8, MAX_ROWS - len(hdr_prefix))
+            extra_start = MAX_ROWS
+            while extra_start < len(rows):
+                chunk_rows = rows[extra_start : extra_start + win_step]
+                chunk_bm = None
+                if visual_blank_mask is not None and len(visual_blank_mask) >= extra_start + len(chunk_rows):
+                    chunk_bm = list(visual_blank_mask[:first_data_r]) + list(
+                        visual_blank_mask[extra_start : extra_start + len(chunk_rows)]
+                    )
+                sub_pred = net.predict(
+                    list(hdr_prefix) + list(chunk_rows),
+                    mask_headers=mask_headers,
+                    visual_blank_mask=chunk_bm,
+                )
+                row_roles.extend(sub_pred["row_roles"][first_data_r : first_data_r + len(chunk_rows)])
+                for an in sub_pred["anomalies"]:
+                    if an["row"] >= first_data_r:
+                        an_copy = dict(an)
+                        an_copy["row"] = extra_start + (an["row"] - first_data_r)
+                        anomalies.append(an_copy)
+                reliability = min(reliability, sub_pred["reliability"])
+                pred["max_anom_prob"] = max(pred["max_anom_prob"], sub_pred["max_anom_prob"])
+                extra_start += win_step
+            pred["row_roles"] = row_roles
+            pred["anomalies"] = anomalies
         if first_data_r is None:
             return {
                 "accepted": False,
@@ -832,29 +860,59 @@ def _(
                 if valid_c - 1 > start + 1 and (
                     col_roles[valid_c - 1] == "nota" or col_probs[valid_c - 1, nota_id] >= 0.12
                 ):
-                    nota_options.insert(0, valid_c - 1)
+                    nota_options.append(valid_c - 1)
                 for nota_before_c in nota_options:
                     cand_end = nota_before_c if nota_before_c is not None else valid_c
                     cand_idxs = [c for c in range(start, cand_end) if c not in dummy_cols]
                     if len(cand_idxs) < 2:
                         continue
-                    passed = 0
-                    nontrivial = 0
-                    for r in drows:
-                        cvals = [_parse_int(r[c]) for c in cand_idxs]
-                        vv = _parse_int(r[valid_c])
-                        nv = _parse_int(r[nota_before_c]) if nota_before_c is not None else None
-                        if any(v is None for v in cvals) or vv is None or vv < 0:
-                            continue
-                        if sum(cvals) == vv or (nv is not None and sum(cvals) + nv == vv):
-                            passed += 1
-                            if vv >= 5:
-                                nontrivial += 1
+                    if nota_before_c is not None:
+                        # Test NOTA-inclusive vs NOTA-exclusive consistently across ALL rows (never mix modes row-by-row)
+                        passed_incl = 0
+                        nontrivial_incl = 0
+                        passed_excl = 0
+                        nontrivial_excl = 0
+                        for r in drows:
+                            cvals = [_parse_int(r[c]) for c in cand_idxs]
+                            vv = _parse_int(r[valid_c])
+                            nv = _parse_int(r[nota_before_c])
+                            if any(v is None for v in cvals) or vv is None or vv < 0:
+                                continue
+                            s_c = sum(cvals)
+                            if nv is not None and s_c + nv == vv:
+                                passed_incl += 1
+                                if vv >= 5:
+                                    nontrivial_incl += 1
+                            if s_c == vv:
+                                passed_excl += 1
+                                if vv >= 5:
+                                    nontrivial_excl += 1
+                        if passed_incl >= passed_excl:
+                            passed, nontrivial = passed_incl, nontrivial_incl
+                            aux_cols = (nota_before_c,)
+                        else:
+                            passed, nontrivial = passed_excl, nontrivial_excl
+                            aux_cols = ()
+                        nota_pref = float(col_probs[nota_before_c, nota_id]) - float(col_probs[nota_before_c, cand_id])
+                    else:
+                        passed = 0
+                        nontrivial = 0
+                        for r in drows:
+                            cvals = [_parse_int(r[c]) for c in cand_idxs]
+                            vv = _parse_int(r[valid_c])
+                            if any(v is None for v in cvals) or vv is None or vv < 0:
+                                continue
+                            if sum(cvals) == vv:
+                                passed += 1
+                                if vv >= 5:
+                                    nontrivial += 1
+                        aux_cols = ()
+                        nota_pref = 0.0
                     score = (
                         passed / max(1, len(drows)),
-                        float(col_probs[valid_c, valid_id]) + float(col_probs[start, cand_id]),
+                        float(col_probs[valid_c, valid_id]) + float(col_probs[start, cand_id]) + 0.15 * nota_pref,
                     )
-                    hyp = (score, "with_valid", start, cand_end, nota_before_c, valid_c, None, passed, cand_idxs)
+                    hyp = (score, "with_valid", start, cand_end, nota_before_c, valid_c, None, passed, cand_idxs, aux_cols)
                     if fallback_hyp is None or score > fallback_hyp[0]:
                         fallback_hyp = hyp
                     if nontrivial >= 3 and passed >= max(3, int(len(drows) * 0.65)):
@@ -904,7 +962,7 @@ def _(
                         passed / max(1, len(drows)),
                         float(col_probs[tot_c, total_id]) + float(col_probs[start, cand_id]),
                     )
-                    hyp = (score, "omitted_valid", start, cand_end, None, None, tot_c, passed, cand_idxs)
+                    hyp = (score, "omitted_valid", start, cand_end, None, None, tot_c, passed, cand_idxs, tuple(aux_set))
                     if fallback_hyp is None or score > fallback_hyp[0]:
                         fallback_hyp = hyp
                     if nontrivial >= 3 and passed >= max(3, int(len(drows) * 0.65)):
@@ -914,23 +972,29 @@ def _(
         active_hyp = best_hyp or fallback_hyp
         row_audit = []
         if active_hyp is not None:
-            _, mode_a, start_a, cand_end_a, nota_b_a, valid_c_a, omitted_t_a, passed_a, cand_idxs_a = active_hyp
+            _, mode_a, start_a, cand_end_a, nota_b_a, valid_c_a, omitted_t_a, passed_a, cand_idxs_a, aux_cols_a = active_hyp
             target_c = valid_c_a if valid_c_a is not None else omitted_t_a
             for r_idx, r in drows_indexed:
                 cvals = [_parse_int(r[c]) for c in cand_idxs_a]
                 c_sum = sum(v for v in cvals if v is not None) if all(v is not None for v in cvals) else None
                 printed_t = _parse_int(r[target_c]) if target_c is not None else None
-                nv = _parse_int(r[nota_b_a]) if nota_b_a is not None else None
-                ok = False
-                if c_sum is not None and printed_t is not None:
-                    ok = (c_sum == printed_t) or (nv is not None and c_sum + nv == printed_t)
-                delta = (c_sum - printed_t) if (c_sum is not None and printed_t is not None) else None
+                aux_sum = 0
+                ok_aux = True
+                for ac in aux_cols_a:
+                    av = _parse_int(r[ac])
+                    if av is None and str(r[ac] or "").strip():
+                        ok_aux = False
+                        break
+                    aux_sum += av or 0
+                counted_total = (c_sum + aux_sum) if (c_sum is not None and ok_aux) else None
+                ok = counted_total is not None and printed_t is not None and counted_total == printed_t
+                delta = (counted_total - printed_t) if (counted_total is not None and printed_t is not None) else None
                 row_audit.append(
                     {
                         "Row": r_idx,
                         "Booth": str(r[1] if start_a >= 2 else r[0]),
                         "Row Role": row_roles[r_idx] if r_idx < len(row_roles) else "booth_data",
-                        "Counted Sum": c_sum,
+                        "Counted Sum": counted_total,
                         "Printed Valid/Total": printed_t,
                         "Delta": delta,
                         "Status": "Exact Match" if ok else "CONSERVATION MISMATCH — HOLD",
@@ -1051,7 +1115,7 @@ def _(
                 "anomalies": anomalies[:20],
             }
 
-        _, mode, start, cand_end, nota_before_c, valid_c, omitted_tot_c, passed_cnt, cand_idxs = best_hyp
+        _, mode, start, cand_end, nota_before_c, valid_c, omitted_tot_c, passed_cnt, cand_idxs, _ = best_hyp
         pass_rate = passed_cnt / max(1, len(drows))
         nc_score = compute_nonconformity_score(reliability, pass_rate, pred["max_anom_prob"])
 
@@ -1938,14 +2002,29 @@ def _(base64, np, zlib):
 
 
 @app.cell
-def _(mo):
-    mo.md("""
+def _(mo, sys):
+    is_wasm = sys.platform == "emscripten"
+    is_edit = getattr(mo.app_meta(), "mode", "run") == "edit"
+    if is_wasm and is_edit:
+        mode_hint = (
+            '<em>Editing live Python code — modify any cell and re-run, or '
+            '<a href="./form20former_applet.html" target="_blank" rel="noopener noreferrer">open clean App View ↗</a>.</em>'
+        )
+    elif is_wasm:
+        mode_hint = (
+            '<em>Running as an interactive app — want to inspect or edit the Python code directly? '
+            '<a href="./form20former_notebook.html" target="_blank" rel="noopener noreferrer">Open editable Python code in a new tab ↗</a>.</em>'
+        )
+    else:
+        mode_hint = "<em>Running locally in Marimo with native CPU SIMD (supports fast full-page 200-DPI scan OCR).</em>"
+
+    mo.md(f"""
     # Form20Former v2 — Fast, Low-Cost Election Booth-Result Digitisation App
 
     Upload any official Indian Election Commission **Form 20** PDF, scan, or table — or test real historical sheets below — right inside your browser with zero server and zero API keys:
-    - **Fast Table Reader (`Form20AxialFormer-Nano`, `7.03 MB`):** Finds which columns hold candidates, NOTA, rejected votes, and totals even when headers are blank or columns are reordered, then checks every booth's vote sum (`numeric_cells_changed = 0`) and **stops for human review instead of guessing** (`Split-Conformal Gate q_hat = 0.35`, `0 / 97` silent false accepts on corrupted sheets).
-    - **Visual Cell & Blank-vs-Zero Reader (`Form20VisualCellNetV2`, `8.39 MB`):** Distinguishes genuinely blank paper (`NULL`) from a printed `0` (`100%` accuracy) and auto-rotates sideways or upside-down scans (`0°/90°/180°/270°`).
-    - **Open Model Weights & Code:** Weights stream live from [`huggingface.co/amitportal/india-boothresults`](https://huggingface.co/amitportal/india-boothresults). *Running as an interactive app — want to inspect or edit the Python code? [Open editable Python code ↗](./form20former_notebook.html).*
+    - **Fast Table Reader (`Form20AxialFormer-Nano`, `7.03 MB`):** Finds which columns hold candidates, NOTA, rejected votes, and totals even when headers are blank or columns are reordered, then checks every booth's vote sum (`numeric_cells_changed = 0`) and **stops for human review instead of guessing** (`Split-Conformal Gate`, `0 / 97` silent false accepts on corrupted test sheets).
+    - **Visual Cell & Blank-vs-Zero Reader (`Form20VisualCellNetV2`, `8.39 MB`):** Distinguishes genuinely blank paper (`NULL`) from a printed `0` and auto-rotates sideways or upside-down scans (`0°/90°/180°/270°`). Digital PDFs (Types 1–5) run in `< 3 s` in browser WebAssembly; heavy full-page 200-DPI photocopy scans (Type 6) run fastest locally via `marimo run notebooks/form20former_applet.py` (`~21 s`), or test single cell crops live in Tab 2.
+    - **Open Model Weights & Code:** Weights stream live from [`huggingface.co/amitportal/india-boothresults`](https://huggingface.co/amitportal/india-boothresults). {mode_hint}
     """)
 
 
@@ -1960,10 +2039,11 @@ def _(PRESET_TABLES, mo):
     )
     file_upload = mo.ui.file(
         filetypes=[".pdf", ".png", ".jpg", ".jpeg", ".webp", ".csv", ".tsv", ".json"],
-        label="Upload Form 20 (.pdf / .png / .csv)",
+        label="Upload Form 20",
         multiple=False,
     )
-    pdf_page_num = mo.ui.number(start=1, stop=120, value=1, label="Page #")
+    use_upload_switch = mo.ui.switch(value=True, label="Use uploaded file")
+    pdf_page_num = mo.ui.number(start=1, stop=500, value=1, label="Page #")
     pdf_scope = mo.ui.dropdown(
         options={
             "Single Page (fast inspect)": "single",
@@ -1977,7 +2057,7 @@ def _(PRESET_TABLES, mo):
         stop=0.95,
         step=0.01,
         value=0.35,
-        label="Safety Cutoff q_hat (0.35)",
+        label="Safety Cutoff q_hat",
         show_value=True,
     )
     fault_dropdown = mo.ui.dropdown(
@@ -1992,7 +2072,7 @@ def _(PRESET_TABLES, mo):
     )
     cell_upload = mo.ui.file(
         filetypes=[".png", ".jpg", ".jpeg", ".webp"],
-        label="Upload Single Cell Crop (.png / .jpg / .webp) for VisualCellNetV2",
+        label="Upload Single Cell Crop (.png / .jpg / .webp)",
         multiple=False,
     )
     run_visual_btn = mo.ui.run_button(
@@ -2007,6 +2087,7 @@ def _(PRESET_TABLES, mo):
         preset_dropdown,
         q_slider,
         run_visual_btn,
+        use_upload_switch,
     )
 
 
@@ -2030,7 +2111,10 @@ def _(
     preset_dropdown,
     pymupdf,
     q_slider,
+    re,
+    sys,
     time,
+    use_upload_switch,
 ):
     t_start = time.perf_counter()
     source_note = ""
@@ -2040,6 +2124,7 @@ def _(
     multi_page_summary = None
     mask_hdr = False
     model_error = None
+    upload_error = None
     decode_result = None
 
     try:
@@ -2048,156 +2133,225 @@ def _(
         axial_net = None
         model_error = str(exc)
 
+    req_page = max(1, int(pdf_page_num.value if pdf_page_num.value is not None else 1))
+
     if model_error is None:
-        if file_upload.value:
+        if file_upload.value and use_upload_switch.value:
             uploaded = file_upload.value[0]
             fname = uploaded.name.lower()
             fbytes = uploaded.contents
-            if fname.endswith(".pdf"):
-                if pdf_scope.value == "all":
-                    doc_probe = pymupdf.open(stream=fbytes, filetype="pdf")
-                    total_pages = len(doc_probe)
-                    doc_probe.close()
-                    page_reports = []
-                    stitched_rows = []
-                    stitched_headers = None
-                    accepted_pages = 0
-                    defect_pages = 0
-                    verified_booths = 0
-                    checked_booths = 0
-                    first_nonempty_raw = None
-                    first_nonempty_dec = None
-
-                    for pi in range(total_pages):
-                        rows_p, _, prev_g, scan_g = extract_coordinate_stream_from_pdf_bytes(fbytes, page_index=pi)
-                        bmask_p = None
-                        route_label = "coordinate_stream"
-                        if not rows_p and scan_g is not None:
-                            cell_net_all = load_visual_cell_v2()
-                            rows_p, bmask_p, upright_g, smeta = extract_visual_grid_from_gray(scan_g, cell_net_all)
-                            prev_g = upright_g
-                            route_label = f"visual_scan (rot {smeta.get('rotation_degrees', 0)}°)"
-                        if page_preview_gray is None and prev_g is not None:
-                            page_preview_gray = prev_g
-                        if not rows_p:
-                            page_reports.append(
-                                {
-                                    "Page": pi + 1,
-                                    "Route": route_label,
-                                    "Status": "No table detected",
-                                    "Booths": "0 / 0",
-                                    "s(T)": "-",
-                                }
-                            )
-                            continue
-                        max_wp = max(len(r) for r in rows_p)
-                        rows_p = [list(r) + [""] * (max_wp - len(r)) for r in rows_p]
-                        dec_p = decode_table_with_abstention(
-                            rows_p,
-                            axial_net,
-                            conformal_q=float(q_slider.value),
-                            mask_headers=False,
-                            visual_blank_mask=bmask_p,
-                        )
-                        if first_nonempty_dec is None:
-                            first_nonempty_raw = rows_p
-                            first_nonempty_dec = dec_p
-                        cp = dec_p.get("conservation_passed", 0)
-                        cc = dec_p.get("conservation_checked", 0)
-                        checked_booths += cc
-                        if dec_p.get("accepted") and dec_p.get("rows"):
-                            accepted_pages += 1
-                            verified_booths += cp
-                            if stitched_headers is None:
-                                stitched_headers = ["PDF Page"] + list(dec_p["rows"][0])
-                            for brow in dec_p["rows"][1:]:
-                                if len(brow) + 1 == len(stitched_headers):
-                                    stitched_rows.append([str(pi + 1)] + list(brow))
-                            st_lbl = "ACCEPTED"
-                        elif dec_p.get("ro_defect"):
-                            defect_pages += 1
-                            st_lbl = f"SOURCE DEFECT ({dec_p['ro_defect']['defect_code']})"
+            if not fbytes:
+                upload_error = f"Uploaded file `{uploaded.name}` is empty (0 bytes)."
+            elif fname.endswith(".pdf"):
+                try:
+                    if pdf_scope.value == "all":
+                        doc_probe = pymupdf.open(stream=fbytes, filetype="pdf")
+                        total_pages = len(doc_probe)
+                        doc_probe.close()
+                        if total_pages == 0:
+                            upload_error = f"PDF `{uploaded.name}` has 0 pages."
                         else:
-                            st_lbl = f"ABSTAINED ({dec_p.get('reason', 'gate')})"
-                        page_reports.append(
-                            {
-                                "Page": pi + 1,
-                                "Route": route_label,
-                                "Status": st_lbl,
-                                "Booths": f"{cp} / {cc}",
-                                "s(T)": f"{dec_p.get('nonconformity_score', 1.0):.4f}",
-                            }
-                        )
+                            page_reports = []
+                            stitched_rows = []
+                            stitched_headers = None
+                            schema_mismatches = 0
+                            accepted_pages = 0
+                            defect_pages = 0
+                            verified_booths = 0
+                            checked_booths = 0
+                            first_nonempty_raw = None
+                            first_nonempty_dec = None
+                            forensic_pages = []
+                            scan_pages_seen = 0
+                            wasm_scan_cap_hit = False
 
-                    raw_rows = first_nonempty_raw or []
-                    decode_result = first_nonempty_dec
-                    multi_page_summary = {
-                        "filename": uploaded.name,
-                        "total_pages": total_pages,
-                        "accepted_pages": accepted_pages,
-                        "defect_pages": defect_pages,
-                        "verified_booths": verified_booths,
-                        "checked_booths": checked_booths,
-                        "page_reports": page_reports,
-                        "stitched_headers": stitched_headers,
-                        "stitched_rows": stitched_rows,
-                    }
-                    source_note = (
-                        f"Uploaded multi-page PDF `{uploaded.name}` ({total_pages} pages scanned): "
-                        f"`{accepted_pages}` pages accepted (`{verified_booths}` verified booths), "
-                        f"`{defect_pages}` source-defect pages flagged."
-                    )
-                else:
-                    rows_pdf, n_pages, prev_gray, scan_gray = extract_coordinate_stream_from_pdf_bytes(
-                        fbytes, page_index=int(pdf_page_num.value) - 1
-                    )
-                    page_preview_gray = prev_gray
-                    if rows_pdf:
-                        raw_rows = rows_pdf
-                        source_note = (
-                            f"Uploaded digital PDF `{uploaded.name}` (page `{int(pdf_page_num.value)}/{n_pages}` · "
-                            f"PyMuPDF coordinate-stream virtual grid: `{len(rows_pdf)}×{len(rows_pdf[0])}`)."
+                            for pi in range(total_pages):
+                                rows_p, _, prev_g, scan_g = extract_coordinate_stream_from_pdf_bytes(fbytes, page_index=pi)
+                                bmask_p = None
+                                route_label = "coordinate_stream"
+                                if not rows_p and scan_g is not None:
+                                    scan_pages_seen += 1
+                                    if sys.platform == "emscripten" and scan_pages_seen > 2:
+                                        wasm_scan_cap_hit = True
+                                        page_reports.append(
+                                            {
+                                                "Page": pi + 1,
+                                                "Route": "pure_scan (deferred in WASM)",
+                                                "Status": "Use local marimo run or Single Page for multi-page image scans",
+                                                "Booths": "0 / 0",
+                                                "s(T)": "-",
+                                            }
+                                        )
+                                        continue
+                                    try:
+                                        cell_net_all = load_visual_cell_v2()
+                                    except Exception as exc:
+                                        model_error = f"VisualCellNetV2 unavailable: {exc}"
+                                        break
+                                    rows_p, bmask_p, upright_g, smeta = extract_visual_grid_from_gray(scan_g, cell_net_all)
+                                    prev_g = upright_g
+                                    route_label = f"visual_scan (rot {smeta.get('rotation_degrees', 0)}°)"
+                                if page_preview_gray is None and prev_g is not None:
+                                    page_preview_gray = prev_g
+                                if not rows_p:
+                                    page_reports.append(
+                                        {
+                                            "Page": pi + 1,
+                                            "Route": route_label,
+                                            "Status": "No table detected",
+                                            "Booths": "0 / 0",
+                                            "s(T)": "-",
+                                        }
+                                    )
+                                    continue
+                                max_wp = max(len(r) for r in rows_p)
+                                rows_p = [list(r) + [""] * (max_wp - len(r)) for r in rows_p]
+                                dec_p = decode_table_with_abstention(
+                                    rows_p,
+                                    axial_net,
+                                    conformal_q=float(q_slider.value),
+                                    mask_headers=False,
+                                    visual_blank_mask=bmask_p,
+                                )
+                                if first_nonempty_dec is None:
+                                    first_nonempty_raw = rows_p
+                                    first_nonempty_dec = dec_p
+                                cp = dec_p.get("conservation_passed", 0)
+                                cc = dec_p.get("conservation_checked", 0)
+                                checked_booths += cc
+                                if dec_p.get("accepted") and dec_p.get("rows"):
+                                    accepted_pages += 1
+                                    verified_booths += cp
+                                    page_hdr = ["PDF Page"] + list(dec_p["rows"][0])
+                                    if stitched_headers is None:
+                                        stitched_headers = page_hdr
+                                    if len(page_hdr) == len(stitched_headers):
+                                        for brow in dec_p["rows"][1:]:
+                                            stitched_rows.append([str(pi + 1)] + list(brow))
+                                    else:
+                                        schema_mismatches += 1
+                                    st_lbl = "ACCEPTED" if len(page_hdr) == len(stitched_headers) else "ACCEPTED (column schema differs — not stitched)"
+                                elif dec_p.get("ro_defect"):
+                                    defect_pages += 1
+                                    st_lbl = f"SOURCE DEFECT ({dec_p['ro_defect']['defect_code']})"
+                                    if dec_p.get("forensic_rows"):
+                                        forensic_pages.append((pi + 1, dec_p["ro_defect"], dec_p["forensic_rows"]))
+                                else:
+                                    st_lbl = f"ABSTAINED ({dec_p.get('reason', 'gate')})"
+                                page_reports.append(
+                                    {
+                                        "Page": pi + 1,
+                                        "Route": route_label,
+                                        "Status": st_lbl,
+                                        "Booths": f"{cp} / {cc}",
+                                        "s(T)": f"{dec_p.get('nonconformity_score', 1.0):.4f}",
+                                    }
+                                )
+
+                            if model_error is None:
+                                raw_rows = first_nonempty_raw or []
+                                decode_result = first_nonempty_dec
+                                multi_page_summary = {
+                                    "filename": uploaded.name,
+                                    "total_pages": total_pages,
+                                    "accepted_pages": accepted_pages,
+                                    "defect_pages": defect_pages,
+                                    "schema_mismatches": schema_mismatches,
+                                    "wasm_scan_cap_hit": wasm_scan_cap_hit,
+                                    "forensic_pages": forensic_pages,
+                                    "verified_booths": verified_booths,
+                                    "checked_booths": checked_booths,
+                                    "page_reports": page_reports,
+                                    "stitched_headers": stitched_headers,
+                                    "stitched_rows": stitched_rows,
+                                }
+                                source_note = (
+                                    f"Uploaded multi-page PDF `{uploaded.name}` ({total_pages} pages scanned): "
+                                    f"`{accepted_pages}` pages accepted (`{verified_booths}` verified booths), "
+                                    f"`{defect_pages}` source-defect pages flagged."
+                                )
+                    else:
+                        rows_pdf, n_pages, prev_gray, scan_gray = extract_coordinate_stream_from_pdf_bytes(
+                            fbytes, page_index=req_page - 1
                         )
-                    elif scan_gray is not None:
+                        page_preview_gray = prev_gray
+                        if req_page > n_pages:
+                            upload_error = f"Requested page `{req_page}` is out of range — `{uploaded.name}` has `{n_pages}` page(s)."
+                        elif rows_pdf:
+                            raw_rows = rows_pdf
+                            source_note = (
+                                f"Uploaded digital PDF `{uploaded.name}` (page `{req_page}/{n_pages}` · "
+                                f"PyMuPDF coordinate-stream virtual grid: `{len(rows_pdf)}×{len(rows_pdf[0])}`)."
+                            )
+                        elif scan_gray is not None:
+                            try:
+                                cell_net_up = load_visual_cell_v2()
+                            except Exception as exc:
+                                model_error = f"VisualCellNetV2 unavailable: {exc}"
+                                cell_net_up = None
+                            if cell_net_up is not None:
+                                rows_vis, vis_mask, upright_gray, scan_meta = extract_visual_grid_from_gray(
+                                    scan_gray, cell_net_up
+                                )
+                                raw_rows = rows_vis
+                                visual_blank_mask = vis_mask
+                                page_preview_gray = upright_gray
+                                source_note = (
+                                    f"Uploaded pure image-scanned PDF `{uploaded.name}` (page `{req_page}/{n_pages}` · "
+                                    f"OpenCV `{scan_meta.get('rotation_degrees', 0)}°` auto-rotation + "
+                                    f"`{scan_meta.get('deskew_degrees', 0.0)}°` Hough deskew + gridline erasure + "
+                                    f"`Form20VisualCellNetV2`: `{scan_meta.get('n_rows', len(rows_vis))}×{scan_meta.get('n_cols', 0)}`)."
+                                )
+                        else:
+                            upload_error = f"Could not extract page `{req_page}` from `{uploaded.name}`."
+                except Exception as exc:
+                    upload_error = f"Could not open PDF `{uploaded.name}` (corrupt, encrypted, or unsupported file): `{exc}`"
+            elif fname.endswith((".png", ".jpg", ".jpeg", ".webp")):
+                try:
+                    scan_im = Image.open(io.BytesIO(fbytes)).convert("L")
+                    gray_arr = np.asarray(scan_im, dtype=np.uint8)
+                except Exception as exc:
+                    upload_error = f"Could not decode image `{uploaded.name}`: `{exc}`"
+                    gray_arr = None
+                if gray_arr is not None:
+                    try:
                         cell_net_up = load_visual_cell_v2()
-                        rows_vis, vis_mask, upright_gray, scan_meta = extract_visual_grid_from_gray(
-                            scan_gray, cell_net_up
-                        )
+                    except Exception as exc:
+                        model_error = f"VisualCellNetV2 unavailable: {exc}"
+                        cell_net_up = None
+                    if cell_net_up is not None:
+                        rows_vis, vis_mask, upright_gray, scan_meta = extract_visual_grid_from_gray(gray_arr, cell_net_up)
                         raw_rows = rows_vis
                         visual_blank_mask = vis_mask
                         page_preview_gray = upright_gray
                         source_note = (
-                            f"Uploaded pure image-scanned PDF `{uploaded.name}` (page `{int(pdf_page_num.value)}/{n_pages}` · "
-                            f"OpenCV `{scan_meta.get('rotation_degrees', 0)}°` auto-rotation + "
-                            f"`{scan_meta.get('deskew_degrees', 0.0)}°` Hough deskew + gridline erasure + "
-                            f"`Form20VisualCellNetV2`: `{scan_meta.get('n_rows', len(rows_vis))}×{scan_meta.get('n_cols', 0)}`)."
+                            f"Uploaded scan image `{uploaded.name}` ({gray_arr.shape[1]}×{gray_arr.shape[0]} px · "
+                            f"OpenCV `{scan_meta.get('rotation_degrees', 0)}°` rotation + `Form20VisualCellNetV2` grid: "
+                            f"`{scan_meta.get('n_rows', len(rows_vis))}×{scan_meta.get('n_cols', 0)}`)."
                         )
-                    else:
-                        source_note = f"Could not extract page `{int(pdf_page_num.value)}` from `{uploaded.name}`."
-            elif fname.endswith((".png", ".jpg", ".jpeg", ".webp")):
-                scan_im = Image.open(io.BytesIO(fbytes)).convert("L")
-                gray_arr = np.asarray(scan_im, dtype=np.uint8)
-                cell_net_up = load_visual_cell_v2()
-                rows_vis, vis_mask, upright_gray, scan_meta = extract_visual_grid_from_gray(gray_arr, cell_net_up)
-                raw_rows = rows_vis
-                visual_blank_mask = vis_mask
-                page_preview_gray = upright_gray
-                source_note = (
-                    f"Uploaded scan image `{uploaded.name}` ({gray_arr.shape[1]}×{gray_arr.shape[0]} px · "
-                    f"OpenCV `{scan_meta.get('rotation_degrees', 0)}°` rotation + `Form20VisualCellNetV2` grid: "
-                    f"`{scan_meta.get('n_rows', len(rows_vis))}×{scan_meta.get('n_cols', 0)}`)."
-                )
             elif fname.endswith(".json"):
-                parsed_json = json.loads(fbytes.decode("utf-8"))
-                if isinstance(parsed_json, dict) and "rows" in parsed_json:
-                    raw_rows = parsed_json["rows"]
-                elif isinstance(parsed_json, list):
-                    raw_rows = parsed_json
-                source_note = f"Uploaded JSON table `{uploaded.name}` (`{len(raw_rows)}` rows)."
+                try:
+                    parsed_json = json.loads(fbytes.decode("utf-8-sig"))
+                    cand_rows = parsed_json["rows"] if (isinstance(parsed_json, dict) and "rows" in parsed_json) else parsed_json
+                    if isinstance(cand_rows, list) and cand_rows and all(isinstance(r, (list, tuple)) for r in cand_rows):
+                        raw_rows = [[str(c) if c is not None else "" for c in r] for r in cand_rows]
+                    elif isinstance(cand_rows, list) and cand_rows and all(isinstance(r, dict) for r in cand_rows):
+                        hdrs = list(cand_rows[0].keys())
+                        raw_rows = [hdrs] + [[str(d.get(h, "")) if d.get(h) is not None else "" for h in hdrs] for d in cand_rows]
+                    else:
+                        upload_error = f"JSON `{uploaded.name}` must be a 2D list of rows, a `rows` object, or a list of row objects."
+                    if upload_error is None:
+                        source_note = f"Uploaded JSON table `{uploaded.name}` (`{len(raw_rows)}` rows)."
+                except Exception as exc:
+                    upload_error = f"Could not parse JSON `{uploaded.name}`: `{exc}`"
             else:
-                delim = "\t" if fname.endswith(".tsv") else ","
-                raw_rows = list(csv.reader(io.StringIO(fbytes.decode("utf-8", errors="replace")), delimiter=delim))
-                source_note = f"Uploaded delimited table `{uploaded.name}` (`{len(raw_rows)}` rows)."
+                try:
+                    delim = "\t" if fname.endswith(".tsv") else ","
+                    text_body = fbytes.decode("utf-8-sig", errors="replace").replace("\x00", "")
+                    raw_rows = list(csv.reader(io.StringIO(text_body), delimiter=delim))
+                    source_note = f"Uploaded delimited table `{uploaded.name}` (`{len(raw_rows)}` rows)."
+                except Exception as exc:
+                    upload_error = f"Could not parse table `{uploaded.name}`: `{exc}`"
         else:
             preset_key = preset_dropdown.value
             preset = PRESET_TABLES[preset_key]
@@ -2205,9 +2359,9 @@ def _(
             mask_hdr = bool(preset["mask_headers"])
             source_note = f"**Preset:** {preset['description']}"
 
-        if multi_page_summary is None:
+        if model_error is None and upload_error is None and multi_page_summary is None:
             if raw_rows:
-                max_w = max(len(r) for r in raw_rows)
+                max_w = max((len(r) for r in raw_rows), default=0)
                 raw_rows = [list(r) + [""] * (max_w - len(r)) for r in raw_rows]
 
             fault_mode = fault_dropdown.value
@@ -2217,15 +2371,19 @@ def _(
                     raw_rows[ri] = ["" for _ in raw_rows[ri]]
             elif fault_mode == "smudge_40" and len(raw_rows) > 4:
                 for ri in range(2, len(raw_rows)):
-                    if str(raw_rows[ri][2]).isdigit():
-                        raw_rows[ri][2] = str(int(raw_rows[ri][2]) + 40)
+                    if len(raw_rows[ri]) > 2 and re.fullmatch(r"[0-9]+", str(raw_rows[ri][2]).strip()):
+                        raw_rows[ri][2] = str(int(str(raw_rows[ri][2]).strip()) + 40)
                         break
             elif fault_mode == "blank_zero" and len(raw_rows) > 3:
+                injected_blank = False
                 for ri in range(2, len(raw_rows)):
                     for ci in range(len(raw_rows[ri])):
                         if not str(raw_rows[ri][ci]).strip():
                             raw_rows[ri][ci] = "0"
+                            injected_blank = True
                             break
+                    if injected_blank:
+                        break
 
             decode_result = decode_table_with_abstention(
                 raw_rows,
@@ -2244,6 +2402,7 @@ def _(
         page_preview_gray,
         raw_rows,
         source_note,
+        upload_error,
     )
 
 
@@ -2267,12 +2426,31 @@ def _(
     q_slider,
     raw_rows,
     source_note,
+    upload_error,
+    use_upload_switch,
 ):
+    def _dedup_cols(cols):
+        seen = {}
+        out = []
+        for idx, c in enumerate(cols):
+            base = str(c).strip() or f"Column {idx + 1}"
+            if base in seen:
+                seen[base] += 1
+                out.append(f"{base} ({seen[base]})")
+            else:
+                seen[base] = 1
+                out.append(base)
+        return out
+
+    row2_items = [file_upload, pdf_scope, pdf_page_num, q_slider]
+    if file_upload.value:
+        row2_items.insert(1, use_upload_switch)
+
     controls_box = mo.vstack(
         [
-            mo.hstack([preset_dropdown, fault_dropdown], widths=[1.5, 1.0], gap=1),
-            mo.hstack([file_upload, pdf_scope, pdf_page_num, q_slider], widths=[1.4, 0.9, 0.45, 1.1], gap=1),
-            mo.md(source_note),
+            mo.hstack([preset_dropdown, fault_dropdown], justify="start", wrap=True, gap=1),
+            mo.hstack(row2_items, justify="start", align="end", wrap=True, gap=1),
+            mo.md(source_note) if source_note else mo.md(""),
         ],
         gap=0.75,
     )
@@ -2303,8 +2481,22 @@ def _(
                 ),
             ]
         )
+    elif upload_error:
+        table_tab = mo.vstack(
+            [
+                controls_box,
+                mo.callout(mo.md(f"**Upload Error (Zero Guessing):** {upload_error}"), kind="danger"),
+            ],
+            gap=0.9,
+        )
     elif multi_page_summary is not None:
         mp = multi_page_summary
+        extra_mp = []
+        if mp.get("schema_mismatches"):
+            extra_mp.append(f"`{mp['schema_mismatches']}` accepted page(s) had a different column layout and were kept out of the stitched CSV.")
+        if mp.get("wasm_scan_cap_hit"):
+            extra_mp.append("Browser WebAssembly limits automatic full-PDF pure image OCR to 2 pages so your tab stays responsive — use Single Page mode or local `marimo run notebooks/form20former_applet.py` for full multi-page scans.")
+        extra_mp_md = ("\n- **Note:** " + " ".join(extra_mp)) if extra_mp else ""
         mp_blocks = [
             controls_box,
             mo.callout(
@@ -2314,6 +2506,7 @@ def _(
                     f"**Source-Defect Pages Caught:** `{mp['defect_pages']}`\n"
                     f"- **Total Verified Booths:** `{mp['verified_booths']} / {mp['checked_booths']}` · **Elapsed:** `{elapsed_ms} ms` · "
                     f"`ocr_source_acceptance = False`, `numeric_cells_changed = 0`"
+                    f"{extra_mp_md}"
                 ),
                 kind="success" if mp["accepted_pages"] > 0 and mp["defect_pages"] == 0 else "warn",
             ),
@@ -2322,6 +2515,29 @@ def _(
             mp_blocks.append(preview_block)
         mp_blocks.append(mo.md("### Page-by-Page Verification Ledger"))
         mp_blocks.append(mo.ui.table(pd.DataFrame(mp["page_reports"]), selection=None))
+        if mp.get("forensic_pages"):
+            fp_pnum, fp_def, fp_rows = mp["forensic_pages"][0]
+            fp_buf = io.StringIO()
+            csv.writer(fp_buf).writerows(fp_rows)
+            mp_blocks.append(
+                mo.hstack(
+                    [
+                        mo.md(
+                            f"### Forensic RO =SUM() Defect Audit (Page {fp_pnum} · `{fp_def['matching_rows']}/{fp_def['checked_rows']}` booths, `{fp_def['omitted_tail_votes']:,}` omitted votes)"
+                        ),
+                        mo.download(
+                            data=fp_buf.getvalue().encode("utf-8"),
+                            filename="form20_ro_sum_defect_audit.csv",
+                            mimetype="text/csv",
+                            label="Download Forensic Audit CSV",
+                        ),
+                    ],
+                    justify="space-between",
+                    align="center",
+                    wrap=True,
+                )
+            )
+            mp_blocks.append(mo.ui.table(pd.DataFrame(fp_rows[1:], columns=_dedup_cols(fp_rows[0])), selection=None))
         if mp["stitched_headers"] and mp["stitched_rows"]:
             s_buf = io.StringIO()
             w_csv = csv.writer(s_buf)
@@ -2340,10 +2556,11 @@ def _(
                     ],
                     justify="space-between",
                     align="center",
+                    wrap=True,
                 )
             )
             mp_blocks.append(
-                mo.ui.table(pd.DataFrame(mp["stitched_rows"], columns=mp["stitched_headers"]), selection=None)
+                mo.ui.table(pd.DataFrame(mp["stitched_rows"], columns=_dedup_cols(mp["stitched_headers"])), selection=None)
             )
         table_tab = mo.vstack(mp_blocks, gap=0.9)
     elif not decode_result or not raw_rows:
@@ -2431,7 +2648,7 @@ def _(
 
         if accepted and decode_result.get("rows"):
             canon_rows = decode_result["rows"]
-            canon_df = pd.DataFrame(canon_rows[1:], columns=canon_rows[0])
+            canon_df = pd.DataFrame(canon_rows[1:], columns=_dedup_cols(canon_rows[0]))
             csv_buf = io.StringIO()
             csv.writer(csv_buf).writerows(canon_rows)
             out_blocks.append(
@@ -2447,12 +2664,13 @@ def _(
                     ],
                     justify="space-between",
                     align="center",
+                    wrap=True,
                 )
             )
             out_blocks.append(mo.ui.table(canon_df, selection=None))
         elif ro_defect is not None and decode_result.get("forensic_rows"):
             f_rows = decode_result["forensic_rows"]
-            f_df = pd.DataFrame(f_rows[1:], columns=f_rows[0])
+            f_df = pd.DataFrame(f_rows[1:], columns=_dedup_cols(f_rows[0]))
             f_buf = io.StringIO()
             csv.writer(f_buf).writerows(f_rows)
             out_blocks.append(
@@ -2532,12 +2750,16 @@ def _(
     crops_to_run = []
     meta_rows = []
 
+    cell_upload_err = None
     if cell_upload.value:
         up_file = cell_upload.value[0]
-        crop_im = Image.open(io.BytesIO(up_file.contents)).convert("L")
-        arr = np.asarray(crop_im, dtype=np.uint8)
-        crops_to_run.append(arr)
-        meta_rows.append({"source": f"Uploaded: {up_file.name}", "expected": "(user upload)", "true_orient": "?"})
+        try:
+            crop_im = Image.open(io.BytesIO(up_file.contents)).convert("L")
+            arr = np.asarray(crop_im, dtype=np.uint8)
+            crops_to_run.append(arr)
+            meta_rows.append({"source": f"Uploaded: {up_file.name}", "expected": "(user upload)", "true_orient": "?"})
+        except Exception as exc:
+            cell_upload_err = f"Could not decode uploaded cell image `{up_file.name}`: `{exc}`"
 
     for item in BUNDLED_VISUAL_CROPS:
         crops_to_run.append(decode_bundled_crop(item["b64"]))
@@ -2549,7 +2771,7 @@ def _(
             }
         )
 
-    should_run_vis = (sys.platform != "emscripten") or bool(run_visual_btn.value) or bool(cell_upload.value)
+    should_run_vis = (sys.platform != "emscripten") or bool(run_visual_btn.value) or (bool(cell_upload.value) and cell_upload_err is None)
     vis_err = None
     vis_preds = []
     vis_ms = 0.0
@@ -2563,10 +2785,17 @@ def _(
             vis_err = str(exc)
         vis_ms = round((time.perf_counter() - t_vis) * 1000.0, 1)
 
-    if vis_err:
+    if cell_upload_err:
         visual_tab = mo.vstack(
             [
-                mo.hstack([cell_upload, run_visual_btn], widths=[1.3, 1.0], align="center"),
+                mo.hstack([cell_upload, run_visual_btn], justify="start", align="center", wrap=True, gap=1),
+                mo.callout(mo.md(f"**Cell Image Upload Error:** {cell_upload_err}"), kind="danger"),
+            ]
+        )
+    elif vis_err:
+        visual_tab = mo.vstack(
+            [
+                mo.hstack([cell_upload, run_visual_btn], justify="start", align="center", wrap=True, gap=1),
                 mo.callout(mo.md(f"**VisualCellNetV2 weights unavailable:** `{vis_err}`"), kind="warn"),
             ]
         )

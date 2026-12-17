@@ -125,12 +125,12 @@
               "Though trained as an Aerospace Engineer, my later self-study made me realize that before making machines that fly, we need to enable 'caged-birds' to fly, by building systems that smash the age-old cages, and by enabling the rustic wings to flap again."
             </blockquote>
             <p class="hero-thesis">
-              Science detached from human emancipation sharpens extraction; political ideals detached from engineering stay on paper. From mapping 600,000+ villages at IIT Delhi's CoRE Stack and founding a permanent Data Intelligence Unit to open-sourcing rule-bound 36-state delimitation and zero-hallucination offline election readers, I build public tools people can inspect for themselves.
+              Science detached from human emancipation sharpens extraction; political ideals detached from engineering stay on paper. From mapping 600,000+ villages at IIT Delhi's CoRE Stack and founding a permanent Data Intelligence Unit to open-sourcing rule-bound 36-state delimitation and offline election readers that stop for human review rather than guessing digits (0/97 silent false accepts on corrupted test tables), I build public tools people can inspect for themselves.
             </p>
             <div class="hero-cta-row">
               <a class="btn btn-primary" href="#labs">Try the five labs →</a>
               <a class="btn btn-secondary" href="./profile.html">Read full profile →</a>
-              <a class="btn btn-secondary" href="./notebook.html">Living notebook &amp; Python labs →</a>
+              <a class="btn btn-secondary" href="./notebook.html">Living notebook &amp; interactive apps →</a>
               <a class="btn btn-secondary" href="https://india-open-delimitation.vercel.app" target="_blank" rel="noopener noreferrer">Delimitation portal ↗</a>
             </div>
           </div>
@@ -152,7 +152,7 @@
           <a class="anchor-pill" href="https://github.com/amitportal" target="_blank" rel="noopener noreferrer"><span class="anchor-dot"></span>github.com/amitportal</a>
           <a class="anchor-pill" href="https://github.com/amit-spatial" target="_blank" rel="noopener noreferrer"><span class="anchor-dot emerald"></span>github.com/amit-spatial</a>
           <a class="anchor-pill" href="https://huggingface.co/amitportal" target="_blank" rel="noopener noreferrer"><span class="anchor-dot gold"></span>Hugging Face (4 Models · 5 Datasets)</a>
-          <a class="anchor-pill" href="https://dataverse.harvard.edu/dataverse/india_open_delimitation" target="_blank" rel="noopener noreferrer"><span class="anchor-dot violet"></span>Harvard Dataverse (3 Archives)</a>
+          <a class="anchor-pill" href="https://dataverse.harvard.edu/dataverse/india_open_delimitation" target="_blank" rel="noopener noreferrer"><span class="anchor-dot violet"></span>Harvard Dataverse (4 Datasets)</a>
           <a class="anchor-pill" href="https://osf.io/preprints/socarxiv/utwg3_v1" target="_blank" rel="noopener noreferrer"><span class="anchor-dot gold"></span>SocArXiv Preprint</a>
           <a class="anchor-pill" href="https://docs.core-stack.org/" target="_blank" rel="noopener noreferrer"><span class="anchor-dot emerald"></span>CoRE Stack Docs</a>
           <a class="anchor-pill" href="#library"><span class="anchor-dot coral"></span>12 Treatises · 644 Books · 67 Courses</a>
@@ -168,14 +168,14 @@
     <section class="section section-alt" id="epistemology">
       <div class="container">
         <div class="section-header">
-          <div class="eyebrow">Epistemological Stack · Four coupled layers</div>
+          <div class="eyebrow">Four Coupled Layers · How I Test Public Systems</div>
           <h2>How physical laws, minds, incentives and justice interlock</h2>
           <p class="lead">
             Durable public institutions cannot be designed through a single disciplinary keyhole. Every model, dataset, and policy architecture here is stress-tested from the physical ground up through four coupled layers.
           </p>
         </div>
 
-        <p class="interactive-hint">Select a layer to inspect its first principles, real-world proof, and study lineage.</p>
+        <p class="interactive-hint">Select a layer to inspect its first principles, real-world proof, and reading background.</p>
 
         <div class="epist-grid">
           <div class="layer-stack" id="epist-stack" role="tablist" aria-label="Epistemological layers"></div>
@@ -196,7 +196,7 @@
         <div class="theatre-tabs" role="tablist" aria-label="Flagship interactive project labs">
           <button type="button" class="theatre-tab active" data-theatre="delimitation" role="tab" aria-selected="true">
             <span class="theatre-tab-top">
-              <span class="theatre-tab-code">Lab 01 · 2 tabs</span>
+              <span class="theatre-tab-code">Lab 01 · 2 guides</span>
               <span class="theatre-tab-action">● Active</span>
             </span>
             <span class="theatre-tab-name">India Open Delimitation</span>
@@ -257,7 +257,7 @@
 
               <div class="theatre-narration">
                 <div class="narration-top">
-                  <span class="act-badge" id="theatre-act-badge">Act I</span>
+                  <span class="act-badge" id="theatre-act-badge">Part 1</span>
                   <div class="formula-bar" id="theatre-formula"></div>
                 </div>
                 <p class="narration-text" id="theatre-narration"></p>
@@ -266,10 +266,10 @@
               <div class="theatre-controls-bar">
                 <div class="transport-row">
                   <button type="button" class="ctrl-btn primary" id="theatre-play">Pause</button>
-                  <button type="button" class="ctrl-btn" id="theatre-replay" aria-label="Replay this chapter" title="Replay this chapter">↺ <span>Replay</span></button>
-                  <button type="button" class="ctrl-btn" id="theatre-prev" aria-label="Previous chapter">◀ Prev</button>
-                  <button type="button" class="ctrl-btn" id="theatre-next" aria-label="Next chapter">Next ▶</button>
-                  <input type="range" class="scrubber" id="theatre-scrubber" min="0" max="100" value="0" aria-label="Chapter progress">
+                  <button type="button" class="ctrl-btn" id="theatre-replay" aria-label="Replay this part" title="Replay this part">↺ <span>Replay</span></button>
+                  <button type="button" class="ctrl-btn" id="theatre-prev" aria-label="Previous part">◀ Prev</button>
+                  <button type="button" class="ctrl-btn" id="theatre-next" aria-label="Next part">Next ▶</button>
+                  <input type="range" class="scrubber" id="theatre-scrubber" min="0" max="100" value="0" aria-label="Part progress">
                   <button type="button" class="ctrl-btn" id="theatre-speed" aria-label="Playback speed">Speed: 1x</button>
                 </div>
                 <div class="act-pills" id="theatre-act-pills"></div>
@@ -440,10 +440,10 @@
         <div class="cdemo-workbench" id="library-workbench" aria-label="Interactive demonstrations of the twelve essays and four-layer reading map"></div>
 
         <div class="lib-tabs" id="library-tabs" role="tablist" aria-label="Essays, books and courses">
-          <button type="button" class="lib-tab active" role="tab" aria-selected="true" data-lib-tab="concepts">Concepts &amp; Treatises (12)</button>
+          <button type="button" class="lib-tab active" role="tab" aria-selected="true" data-lib-tab="concepts">Policy Essays (12)</button>
           <button type="button" class="lib-tab" role="tab" aria-selected="false" data-lib-tab="books">Books Read (644)</button>
           <button type="button" class="lib-tab" role="tab" aria-selected="false" data-lib-tab="courses">Open Courses (67)</button>
-          <button type="button" class="lib-tab" role="tab" aria-selected="false" data-lib-tab="arc">Intellectual Arc (2014–2026)</button>
+          <button type="button" class="lib-tab" role="tab" aria-selected="false" data-lib-tab="arc">Reading Timeline (2014–2026)</button>
         </div>
 
         <div class="lib-controls" id="library-controls">
@@ -468,7 +468,7 @@
     <section class="section" id="journey">
       <div class="container">
         <div class="section-header">
-          <div class="eyebrow">Praxis &amp; Trajectory · 2009–2026</div>
+          <div class="eyebrow">Work &amp; Study Timeline · 2009–2026</div>
           <h2>From flight mechanics to public infrastructure</h2>
           <p class="lead">
             I started by studying how aircraft fly. Since then I’ve worked in classrooms, delivery hubs, election teams and rural landscapes. Open a chapter for the details, or <a href="./profile.html">read my full profile and publications</a>.
@@ -573,8 +573,9 @@
         </div>
         <div class="marimo-actions">
           <button type="button" class="icon-btn" id="marimo-edit-code">Edit Python Code ✎</button>
-          <a class="icon-btn" id="marimo-open-tab" href="./notebook.html" target="_blank" rel="noopener noreferrer">Full Screen ↗</a>
-          <a class="icon-btn" id="marimo-source-link" href="./notebook.html" target="_blank" rel="noopener noreferrer">View .py</a>
+          <button type="button" class="icon-btn" id="marimo-reset-app" title="Reload this browser Python session from scratch">Reset ↻</button>
+          <a class="icon-btn" id="marimo-open-tab" href="#" target="_blank" rel="noopener noreferrer">Full Screen ↗</a>
+          <a class="icon-btn" id="marimo-source-link" href="#" target="_blank" rel="noopener noreferrer">View .py</a>
           <button type="button" class="icon-btn concept-close-btn" id="marimo-modal-close" aria-label="Close app">Close ✕</button>
         </div>
       </div>

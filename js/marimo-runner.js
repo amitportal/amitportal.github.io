@@ -2,6 +2,7 @@
  * Reusable on-demand Marimo WebAssembly (Pyodide) interactive app & code launcher.
  * Every notebook opens as a ready-to-play interactive app by default (--mode run),
  * with a one-click "Edit Python Code" switch in the modal top bar (--mode edit).
+ * Separate cached iframes preserve running App View inputs when peaking at Python code.
  */
 
 const BASE_APPS = {
@@ -127,13 +128,51 @@ export function initMarimoRunner() {
   const sourceEl = document.getElementById("marimo-source-link");
   const closeBtn = document.getElementById("marimo-modal-close");
   const loadingEl = document.getElementById("marimo-loading");
-  const iframe = document.getElementById("marimo-iframe");
-  if (!backdrop || !iframe || !closeBtn) return { open: () => {}, close: () => {} };
+  const appIframe = document.getElementById("marimo-iframe");
+  const actionsWrap = backdrop?.querySelector(".marimo-actions");
+  const frameWrap = appIframe?.parentElement;
+  if (!backdrop || !appIframe || !closeBtn || !frameWrap) return { open: () => {}, close: () => {} };
+
+  // Secondary cached iframe for Edit Python Code so switching back to App View preserves live inputs instantly
+  const codeIframe = document.createElement("iframe");
+  codeIframe.id = "marimo-iframe-code";
+  codeIframe.className = "marimo-iframe";
+  codeIframe.title = "Editable Marimo Python Code";
+  codeIframe.hidden = true;
+  frameWrap.appendChild(codeIframe);
+
+  // Add a Reset App button for recovering from network blips or clearing uploads cleanly
+  let resetBtn = document.getElementById("marimo-reset-app");
+  if (!resetBtn && actionsWrap) {
+    resetBtn = document.createElement("button");
+    resetBtn.type = "button";
+    resetBtn.className = "icon-btn";
+    resetBtn.id = "marimo-reset-app";
+    resetBtn.textContent = "Reset ↻";
+    resetBtn.title = "Reload this browser Python session from scratch";
+    actionsWrap.insertBefore(resetBtn, closeBtn);
+  }
 
   let opener = null;
   let currentSlug = null;
 
-  const open = (slug, triggerEl = null) => {
+  const showLoading = (msg) => {
+    if (!loadingEl) return;
+    loadingEl.textContent = msg;
+    loadingEl.hidden = false;
+  };
+  const hideLoading = () => {
+    if (loadingEl) loadingEl.hidden = true;
+  };
+
+  appIframe.addEventListener("load", () => {
+    if (currentSlug && MARIMO_NOTEBOOKS[currentSlug]?.mode === "app") hideLoading();
+  });
+  codeIframe.addEventListener("load", () => {
+    if (currentSlug && MARIMO_NOTEBOOKS[currentSlug]?.mode === "edit") hideLoading();
+  });
+
+  const open = (slug, triggerEl = null, forceReload = false) => {
     const meta = MARIMO_NOTEBOOKS[slug];
     if (!meta) return false;
     if (triggerEl) opener = triggerEl;
@@ -149,20 +188,25 @@ export function initMarimoRunner() {
       editToggleEl.textContent = isCode ? "Switch to App View ▶" : "Edit Python Code ✎";
       editToggleEl.dataset.targetSlug = isCode ? meta.appSlug : meta.codeSlug;
       editToggleEl.title = isCode
-        ? "Return to the clean ready-to-play app view"
-        : "Open the editable Python notebook to modify formulas and code";
+        ? "Return to your live running app view (keeps your current inputs)"
+        : "Open editable Python code in a separate session (your App View stays preserved)";
     }
-    if (loadingEl) {
-      loadingEl.textContent = isCode
-        ? "Loading editable Python code in your browser… Modify any cell and run it live."
-        : "Starting interactive app in your browser… (Click 'Edit Python Code' above any time to inspect or edit the code.)";
-      loadingEl.hidden = false;
-    }
-    if (iframe.dataset.loadedSlug !== slug) {
-      iframe.src = meta.wasmUrl;
-      iframe.dataset.loadedSlug = slug;
-    } else if (loadingEl) {
-      loadingEl.hidden = true;
+
+    const activeFrame = isCode ? codeIframe : appIframe;
+    const otherFrame = isCode ? appIframe : codeIframe;
+    otherFrame.hidden = true;
+    activeFrame.hidden = false;
+
+    if (forceReload || activeFrame.dataset.loadedSlug !== slug) {
+      showLoading(
+        isCode
+          ? "Loading editable Python code in your browser (~10–20s on first run)… Your App View stays intact."
+          : "Starting interactive Python/WebAssembly app in your browser (~10–25s on first load)…",
+      );
+      activeFrame.src = meta.wasmUrl;
+      activeFrame.dataset.loadedSlug = slug;
+    } else {
+      hideLoading();
     }
     backdrop.classList.add("open");
     document.body.style.overflow = "hidden";
@@ -185,9 +229,11 @@ export function initMarimoRunner() {
     });
   }
 
-  iframe.addEventListener("load", () => {
-    if (loadingEl) loadingEl.hidden = true;
-  });
+  if (resetBtn) {
+    resetBtn.addEventListener("click", () => {
+      if (currentSlug) open(currentSlug, null, true);
+    });
+  }
 
   document.addEventListener("click", (ev) => {
     const btn = ev.target && ev.target.closest ? ev.target.closest("[data-open-marimo]") : null;

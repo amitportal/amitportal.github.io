@@ -7,7 +7,7 @@ const plates = ["eci-zoomed-form20-pathologies", "eci-before-after-recovery"];
 export function createForm20Theatre({ form20: data }) {
   const row = data.abdasa_2007_row;
   const images = [];
-  let count = 6,
+  let count = 3,
     angle = 0,
     rowIndex = 0,
     column = 1,
@@ -133,6 +133,10 @@ export function createForm20Theatre({ form20: data }) {
         }
         buttons(names, angle, (j) => {
           angle = j;
+          if (j === 0 && api && typeof api.goToAct === "function") {
+            api.goToAct(1, 0);
+            if (typeof api.play === "function") api.play();
+          }
           update();
         });
         update();
@@ -281,7 +285,7 @@ export function createForm20Theatre({ form20: data }) {
         const grid = document.createElement("div");
         grid.className = "vote-grid";
         grid.id = "f20-table-wrap";
-        buttons(["Clean", "Abdasa", "Blank → 0", "Smudge +40", "Rotated"], fault, (i) => {
+        buttons(["Clean", "Abdasa", "Blank → 0", "Smudge +40"], fault, (i) => {
           fault = i;
           edits.clear();
           build();
@@ -307,9 +311,7 @@ export function createForm20Theatre({ form20: data }) {
                         : r.actual + " counted, " + r.printed + " printed."),
                   )
                   .join(" ")
-              : fault === 4
-                ? "The rotated example uses the recovered sample values."
-                : "A matching sum is one check. Two errors can cancel out.",
+              : "A matching sum is one check. Two errors can cancel out.",
             !!issues.length,
           );
         }
@@ -317,7 +319,24 @@ export function createForm20Theatre({ form20: data }) {
           grid.replaceChildren();
           grid.classList.toggle("source-row", fault === 1);
           if (fault === 1) {
-            grid.textContent = "The source row is preserved. Choose Clean to edit the sample.";
+            const label = document.createElement("span");
+            label.textContent = "Read-only official 2007 Abdasa Booth 1 row (Printed: 131 · Actual 6-candidate sum: 503)";
+            grid.append(label);
+            ["Booth", "A", "B", "C", "D", "E", "F"].forEach((name) => {
+              const b = document.createElement("b");
+              b.textContent = name;
+              grid.append(b);
+            });
+            const b0 = document.createElement("b");
+            b0.textContent = "1";
+            grid.append(b0);
+            row.votes.forEach((v) => {
+              const cell = document.createElement("button");
+              cell.type = "button";
+              cell.disabled = true;
+              cell.textContent = String(v);
+              grid.append(cell);
+            });
             return;
           }
           const label = document.createElement("span");
@@ -411,23 +430,23 @@ export function createForm20Theatre({ form20: data }) {
           </div>
           <div class="f20-applet-actions">
             <button type="button" class="btn btn-primary" data-mount-f20-applet aria-expanded="false">Run App Inline Here ↓</button>
-            <button type="button" class="btn btn-secondary" data-open-marimo="form20former_applet">Open App Modal ↗</button>
             <button type="button" class="btn btn-secondary" data-open-marimo="form20former_notebook">Edit Python Code ✎</button>
-            <a class="mini-link" href="./notebook.html#entry-form20former-browser-digitisation-applet">6-Type Working Proof &amp; Tutorial →</a>
             <a class="mini-link" href="./wasm/form20former_applet.html" target="_blank" rel="noopener noreferrer">Full Screen ↗</a>
+            <a class="mini-link" href="./notebook.html#entry-form20former-browser-digitisation-applet">6-Type Proof &amp; Tutorial →</a>
           </div>
         </div>
         <div class="f20-inline-stage" hidden>
+          <div class="marimo-loading f20-inline-loading">Starting Form20Former v2 in your browser (~15–25s on first load while WebAssembly &amp; model weights download)…</div>
           <iframe class="f20-inline-iframe" title="Form20Former v2 Live Browser Digitisation App" loading="lazy"></iframe>
         </div>
       </div>
 
       <div class="evidence-head">
         <div>
-          <span class="badge emerald">Live Deployed Marimo Proof · 10 Official Gujarat PDFs (2002–2024) · 6 Distinct Types</span>
-          <h4>Working Proof Across 6 Real Form 20 Types — 221/221 Clean Booths Verified + 17/17 RO =SUM() Bugs Caught</h4>
+          <span class="badge emerald">Live Marimo Proof · 10 Official Gujarat PDFs (9 Browser WASM + 1 Local Native marimo run)</span>
+          <h4>6 Representative Types Below (144 Clean Booths + 17 RO Bugs) from the 10-PDF Audit (221/221 Clean Total)</h4>
           <p>
-            Actual live screenshots captured from uploading real official Gujarat Form 20 PDFs into the deployed Marimo app. Click any snapshot to inspect full resolution, or read the <a href="./notebook.html#entry-form20former-browser-digitisation-applet">complete 10-file tutorial and verification table</a>.
+            Screenshots captured from running real official Gujarat Form 20 PDFs through the live Marimo app: Types 1–5 run directly in static browser WebAssembly (<code>0.4–2.6 s</code>); Type 6 full-page 200-DPI image OCR runs locally via native CPU SIMD (<code>marimo run</code>, <code>~21 s</code>) or single-cell upload in Tab 2. Remaining 4 clean PDFs in the 10-file audit: 2024 Abdasa (<code>32/32</code>), 2012 Danta (<code>14/14</code>), 2004 Jodiya (<code>13/13</code>), and 2002 Abdasa (<code>18/18</code>) — see the <a href="./notebook.html#entry-form20former-browser-digitisation-applet">complete 10-file table &amp; tutorial</a>.
           </p>
         </div>
       </div>
@@ -510,15 +529,15 @@ export function createForm20Theatre({ form20: data }) {
         <figure class="shame-card">
           <button type="button" class="shame-trigger"
             data-lightbox-src="./assets/form20-proof/type6_2019_kheralu_scan.webp"
-            data-lightbox-title="Type 6 · Pure Sideways 90° Image-Scanned PDF (2019 Lok Sabha AC 20 Kheralu)"
-            data-lightbox-caption="Live Marimo run on the pure sideways 90° scanned 2019 Lok Sabha AC 20 Kheralu PDF (0 embedded text words): OpenCV rotates 90°, deskews 0.309°, erases gridlines, and Form20VisualCellNetV2 + Form20AxialFormer-Nano verify 13 / 13 booths (100%, s(T) = 0.0269).">
+            data-lightbox-title="Type 6 · Pure Sideways 90° Image-Scanned PDF (2019 Lok Sabha AC 20 Kheralu · Local Native marimo run)"
+            data-lightbox-caption="Local native CPU SIMD marimo run on the pure sideways 90° scanned 2019 Lok Sabha AC 20 Kheralu PDF (0 embedded text words): OpenCV rotates 90°, deskews 0.309°, erases gridlines, and Form20VisualCellNetV2 + Form20AxialFormer-Nano verify 13 / 13 booths (100%, s(T) = 0.0269) in 20.9 s.">
             <img src="./assets/form20-proof/type6_2019_kheralu_scan.webp" alt="Live Marimo proof screenshot of 2019 AC 20 Kheralu pure sideways image scan auto-rotated 90 degrees with 13 of 13 booths verified" loading="lazy" decoding="async">
             <span class="shame-zoom-pill">Inspect Live Proof ⤢</span>
           </button>
           <figcaption class="shame-body">
-            <span class="shame-tag">Type 6 · Pure Sideways 90° Scan</span>
+            <span class="shame-tag">Type 6 · Pure 90° Scan (Local Native Run)</span>
             <h5>2019 AC 20 Kheralu · <code>13 / 13</code> Verified</h5>
-            <p>Zero PDF text; OpenCV <code>90°</code> auto-rotation + <code>VisualCellNetV2</code> recover <code>100%</code> of booths.</p>
+            <p>Zero PDF text; local <code>marimo run</code> (native CPU SIMD) auto-rotates <code>90°</code> and verifies all 13 booths in <code>20.9 s</code>.</p>
           </figcaption>
         </figure>
       </div>
@@ -548,7 +567,7 @@ export function createForm20Theatre({ form20: data }) {
           </figcaption>
         </figure>
 
-        <figure class="shame-card">
+        <figure class="shame-card" id="f20-plate-02">
           <button type="button" class="shame-trigger"
             data-lightbox-src="./assets/hall-of-shame/eci-zoomed-form20-pathologies.webp"
             data-lightbox-title="Plate 02 · Zoomed-In Real Form 20 Pathologies &amp; Official Excel =SUM() Bug"
@@ -563,18 +582,18 @@ export function createForm20Theatre({ form20: data }) {
           </figcaption>
         </figure>
 
-        <figure class="shame-card">
+        <figure class="shame-card" id="f20-plate-03">
           <button type="button" class="shame-trigger"
             data-lightbox-src="./assets/hall-of-shame/eci-before-after-recovery.webp"
-            data-lightbox-title="Plate 03 · Before &amp; After: 100% Offline Recovery Into Verified Booth Tables"
-            data-lightbox-caption="Direct before-and-after proof of Form20Former v2 recovering clean double-entry verified spreadsheets offline on CPU from messy official PDFs, including 2024 AC 57 Daskroi and the 54-page crooked 2007 AC 78 Naroda scan.">
+            data-lightbox-title="Plate 03 · Before &amp; After: Fully Offline CPU Recovery Into Arithmetic-Checked Booth Tables"
+            data-lightbox-caption="Direct before-and-after proof of Form20Former v2 recovering clean arithmetic-checked spreadsheets offline on CPU from messy official PDFs, including 2024 AC 57 Daskroi and the 54-page crooked 2007 AC 78 Naroda scan.">
             <img src="./assets/hall-of-shame/eci-before-after-recovery.webp" alt="Before and after comparison showing messy 2024 AC 57 Daskroi and 54-page 2007 AC 78 Naroda Form 20 scans recovered offline into verified booth vote spreadsheets" loading="lazy" decoding="async">
             <span class="shame-zoom-pill">Inspect Full Plate ⤢</span>
           </button>
           <figcaption class="shame-body">
             <span class="shame-tag">Plate 03 · Verified Offline Output</span>
             <h5>Messy Scans Recovered Into Audited Spreadsheets</h5>
-            <p>Turning crooked scans and 54-page 2007 AC 78 Naroda tables into double-entry verified booth datasets offline on CPU with <code>Form20Former v2</code>.</p>
+            <p>Turning crooked scans and 54-page 2007 AC 78 Naroda tables into arithmetic-checked booth datasets offline on CPU with <code>Form20Former v2</code>.</p>
           </figcaption>
         </figure>
       </div>
@@ -582,10 +601,15 @@ export function createForm20Theatre({ form20: data }) {
     const mountBtn = container.querySelector("[data-mount-f20-applet]");
     const stageEl = container.querySelector(".f20-inline-stage");
     const iframeEl = container.querySelector(".f20-inline-iframe");
+    const loadingEl = container.querySelector(".f20-inline-loading");
     if (mountBtn && stageEl && iframeEl) {
+      iframeEl.addEventListener("load", () => {
+        if (loadingEl) loadingEl.hidden = true;
+      });
       mountBtn.addEventListener("click", () => {
         const willOpen = stageEl.hidden;
         if (willOpen && !iframeEl.getAttribute("src")) {
+          if (loadingEl) loadingEl.hidden = false;
           iframeEl.src = "./wasm/form20former_applet.html";
         }
         stageEl.hidden = !willOpen;
@@ -616,7 +640,7 @@ export function createForm20Theatre({ form20: data }) {
       }
     },
     links: [
-      { label: "Live Digitisation Applet ↗", url: "./wasm/form20former_applet.html", marimoSlug: "form20former_applet" },
+      { label: "Live Digitisation App", url: "./wasm/form20former_applet.html", marimoSlug: "form20former_applet" },
       { label: "Public Info Tax 3D ↗", url: "./musings.html#public-information-tax" },
       { label: "Code ↗", url: "https://github.com/amitportal/india-boothresults" },
       { label: "Model & data ↗", url: "https://huggingface.co/amitportal/india-boothresults" },

@@ -9,19 +9,36 @@ app = marimo.App(
 
 @app.cell
 def _():
+    import re
+    import sys
     import marimo as mo
 
-    return (mo,)
+    return mo, re, sys
 
 
 @app.cell
-def _(mo):
-    mo.md("""
+def _(mo, sys):
+    is_wasm = sys.platform == "emscripten"
+    is_edit = getattr(mo.app_meta(), "mode", "run") == "edit"
+    if is_wasm and is_edit:
+        mode_hint = (
+            '<em>Editing live Python code — modify any cell and re-run, or '
+            '<a href="./public_information_tax.html" target="_blank" rel="noopener noreferrer">open clean App View ↗</a>.</em>'
+        )
+    elif is_wasm:
+        mode_hint = (
+            '<em>Running as an interactive app — want to inspect or edit the Python code directly? '
+            '<a href="./public_information_tax_code.html" target="_blank" rel="noopener noreferrer">Open editable Python code in a new tab ↗</a>.</em>'
+        )
+    else:
+        mode_hint = "<em>Running locally in Marimo — edit any parameter below or switch to Edit mode in Marimo.</em>"
+
+    mo.md(f"""
     # Public Information Tax — Why Cheap, Fast Booth-Result Tools Beat Cloud AI
     ### Measure Scanned-PDF Waste & Test Automatic Row-Sum Verification Live (Amit Kumar)
 
     Adjust the scale of scanned election PDFs below to calculate avoidable public waste, or type your own polling booth vote counts to see how a dedicated booth-result reader stops instead of guessing.
-    *Running as an interactive app — want to edit the Python code directly? [Open editable Python code ↗](./public_information_tax_code.html).*
+    {mode_hint}
     """)
 
 
@@ -67,7 +84,7 @@ def _(cost_mid, mo, pages_cr, revisions, teams):
 def _(mo):
     custom_votes = mo.ui.text(
         value="214, 189, 57, 22, 13, 8",
-        label="Candidate votes in this booth row (edit any number)",
+        label="Candidate votes in this booth row (comma-separated whole numbers)",
     )
     printed_total_in = mo.ui.number(0, 10000, step=1, value=503, label="Printed total votes on the sheet")
     smudge = mo.ui.slider(-50, 50, step=10, value=0, label="Add a smudge error to Candidate 3")
@@ -82,44 +99,68 @@ def _(mo):
 
 
 @app.cell
-def _(blank_as_zero, custom_votes, mo, printed_total_in, smudge, tau):
+def _(blank_as_zero, custom_votes, mo, printed_total_in, re, smudge, tau):
+    raw_tokens = [tok.strip() for tok in custom_votes.value.split(",") if tok.strip()]
+    bad_tokens = []
+    neg_tokens = []
     parsed = []
-    for tok in custom_votes.value.split(","):
-        s = tok.strip()
-        if s.lstrip("-").isdigit():
-            parsed.append(max(0, int(s)))
-    if not parsed:
-        parsed = [214, 189, 57, 22, 13, 8]
-    cand_votes = list(parsed)
-    target_idx = min(2, len(cand_votes) - 1)
-    cand_votes[target_idx] = max(0, cand_votes[target_idx] + smudge.value)
-    printed_total = int(printed_total_in.value)
-    cell_conf = [0.72 if (i == target_idx and smudge.value != 0) else 0.97 for i in range(len(cand_votes))]
-    row_sum = sum(cand_votes)
-    sum_ok = row_sum == printed_total
-    min_conf = min(cell_conf)
-    blank_fault = blank_as_zero.value
-    accepted = sum_ok and (min_conf >= tau.value) and not blank_fault
+    for tok in raw_tokens:
+        if re.fullmatch(r"[0-9]+", tok):
+            parsed.append(int(tok))
+        elif re.fullmatch(r"-[0-9]+", tok):
+            neg_tokens.append(tok)
+        else:
+            bad_tokens.append(tok)
 
-    reasons = []
-    if not sum_ok:
-        reasons.append(f"Row total does not match ({row_sum} counted vs {printed_total} printed)")
-    if min_conf < tau.value:
-        reasons.append(f"Lowest cell reading confidence {min_conf:.2f} is below cutoff τ={tau.value:.2f}")
-    if blank_fault:
-        reasons.append("Blank-vs-zero visual check caught an empty cell falsely turned into '0'")
+    if not raw_tokens or bad_tokens or neg_tokens or printed_total_in.value is None:
+        errs = []
+        if not raw_tokens:
+            errs.append("Enter at least one candidate vote count (e.g. `214, 189, 57, 22, 13, 8`).")
+        if bad_tokens:
+            errs.append(f"Unreadable non-integer values: `{', '.join(bad_tokens)}`.")
+        if neg_tokens:
+            errs.append(f"Negative vote counts are invalid: `{', '.join(neg_tokens)}`.")
+        if printed_total_in.value is None:
+            errs.append("Printed total votes cannot be empty.")
+        out_callout = mo.callout(
+            mo.md(
+                "**Decision:** `STOPPED — Invalid Booth Input (Zero Guessing)`  \n"
+                f"**Why:** {' '.join(errs)}"
+            ),
+            kind="danger",
+        )
+    else:
+        cand_votes = list(parsed)
+        target_idx = min(2, len(cand_votes) - 1)
+        cand_votes[target_idx] = max(0, cand_votes[target_idx] + smudge.value)
+        printed_total = int(printed_total_in.value)
+        cell_conf = [0.72 if (i == target_idx and smudge.value != 0) else 0.97 for i in range(len(cand_votes))]
+        row_sum = sum(cand_votes)
+        sum_ok = row_sum == printed_total
+        min_conf = min(cell_conf)
+        blank_fault = blank_as_zero.value
+        accepted = sum_ok and (min_conf >= tau.value) and not blank_fault
 
-    status = "AUTO-ACCEPTED — Exact Booth Math Verified" if accepted else "STOPPED — Sent to Human Review (Zero Guessing)"
-    detail = "Every candidate vote adds up to the printed total with zero fabricated zeros." if accepted else "; ".join(reasons)
+        reasons = []
+        if not sum_ok:
+            reasons.append(f"Row total does not match ({row_sum} counted vs {printed_total} printed)")
+        if min_conf < tau.value:
+            reasons.append(f"Lowest cell reading confidence {min_conf:.2f} is below cutoff τ={tau.value:.2f}")
+        if blank_fault:
+            reasons.append("Blank-vs-zero visual check caught an empty cell falsely turned into '0'")
 
-    mo.callout(
-        mo.md(
-            f"**Decision:** `{status}`  \n"
-            f"**Booth Votes:** `{cand_votes}` (Counted Sum = `{row_sum}` vs Printed Total = `{printed_total}`)  \n"
-            f"**Why:** {detail}"
-        ),
-        kind="success" if accepted else "danger",
-    )
+        status = "AUTO-ACCEPTED — Exact Booth Math Verified" if accepted else "STOPPED — Sent to Human Review (Zero Guessing)"
+        detail = "Every candidate vote adds up to the printed total with zero fabricated zeros." if accepted else "; ".join(reasons)
+
+        out_callout = mo.callout(
+            mo.md(
+                f"**Decision:** `{status}`  \n"
+                f"**Booth Votes:** `{cand_votes}` (Counted Sum = `{row_sum}` vs Printed Total = `{printed_total}`)  \n"
+                f"**Why:** {detail}"
+            ),
+            kind="success" if accepted else "danger",
+        )
+    out_callout
 
 
 if __name__ == "__main__":

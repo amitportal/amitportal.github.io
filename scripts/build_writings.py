@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Compile rich multi-format entries in writings/ into data/writings_feed.json and feed.xml,
-and optionally export editable Marimo WASM Python notebooks from notebooks/*.py to wasm/*.html.
+and optionally export Marimo WASM interactive apps + editable code editions from notebooks/*.py to wasm/*.html.
 
 Usage:
     python3 scripts/build_writings.py
@@ -10,9 +10,11 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import csv
 from datetime import datetime, timezone
 from email.utils import format_datetime
 from html import escape, unescape
+import io
 import json
 import math
 from pathlib import Path
@@ -33,7 +35,7 @@ KIND_LABELS = {
     "research": "Research Commentary",
     "book": "Book Note & Recommendation",
     "link": "Article & Marginalia",
-    "lab": "Interactive Python Lab",
+    "lab": "Interactive Python App",
 }
 
 STATUS_LABELS = {
@@ -43,15 +45,24 @@ STATUS_LABELS = {
 }
 
 
+def notebook_targets(slug: str) -> list[tuple[str, str, list[str]]]:
+    code_slug = "form20former_notebook" if slug == "form20former_applet" else f"{slug}_code"
+    return [
+        (slug, "run", ["--no-show-code"]),
+        (code_slug, "edit", []),
+    ]
+
+
 def parse_frontmatter(raw: str) -> tuple[dict, str]:
     """Parse lightweight YAML-like frontmatter delimited by --- lines (stdlib only)."""
-    if not raw.startswith("---"):
-        return {}, raw.strip()
-    parts = raw.split("\n---", 1)
+    norm = raw.replace("\r\n", "\n").replace("\r", "\n")
+    if not norm.startswith("---\n") and norm.strip() != "---":
+        return {}, norm.strip()
+    parts = norm.split("\n---", 1)
     if len(parts) < 2:
-        return {}, raw.strip()
+        return {}, norm.strip()
     header = parts[0].lstrip("-").strip()
-    body = parts[1].lstrip("\r\n")
+    body = parts[1].lstrip("\n")
     meta: dict = {}
     for line in header.splitlines():
         line = line.strip()
@@ -61,8 +72,12 @@ def parse_frontmatter(raw: str) -> tuple[dict, str]:
         key = key.strip()
         val = val.strip()
         if val.startswith("[") and val.endswith("]"):
-            items = [x.strip().strip('"').strip("'") for x in val[1:-1].split(",") if x.strip()]
-            meta[key] = items
+            inner = val[1:-1].strip()
+            if inner:
+                parsed_row = next(csv.reader(io.StringIO(inner), skipinitialspace=True), [])
+                meta[key] = [x.strip().strip('"').strip("'") for x in parsed_row if x.strip()]
+            else:
+                meta[key] = []
         else:
             meta[key] = val.strip('"').strip("'")
     return meta, body.strip()
@@ -78,6 +93,7 @@ def expand_shortcodes(text: str) -> str:
         ),
         text,
     )
+
     def _marimo_card(m):
         slug = m.group(1)
         code_slug = "form20former_notebook" if slug == "form20former_applet" else f"{slug}_code"
@@ -86,14 +102,14 @@ def expand_shortcodes(text: str) -> str:
             '<div class="nb-marimo-embed">'
             '<div class="nb-marimo-embed-copy">'
             '<span class="badge emerald">Interactive Browser App · Runs Immediately (Code Editable)</span>'
-            f'<strong>{escape(label)}</strong>'
-            '<span>Opens ready to play right in your browser — or click Edit Code any time to inspect and modify the Python.</span>'
-            '</div>'
+            f"<strong>{escape(label)}</strong>"
+            "<span>Opens ready to play right in your browser — or click Edit Python Code any time to inspect and modify the code.</span>"
+            "</div>"
             '<div class="nb-marimo-embed-actions">'
-            f'<button type="button" class="btn btn-primary" data-open-marimo="{escape(slug)}">Launch Interactive App ↗</button>'
-            f'<button type="button" class="btn btn-secondary" data-open-marimo="{escape(code_slug)}">Edit Python Code ↗</button>'
+            f'<button type="button" class="btn btn-primary" data-open-marimo="{escape(slug)}">Launch Interactive App</button>'
+            f'<button type="button" class="btn btn-secondary" data-open-marimo="{escape(code_slug)}">Edit Python Code ✎</button>'
             f'<a class="mini-link" href="./wasm/{escape(slug)}.html" target="_blank" rel="noopener noreferrer">Full Screen ↗</a>'
-            '</div></div>'
+            "</div></div>"
         )
 
     text = re.sub(r"\{\{\s*marimo:([a-z0-9_-]+)(?:\|([^}]+))?\s*\}\}", _marimo_card, text)
@@ -101,11 +117,11 @@ def expand_shortcodes(text: str) -> str:
 
 
 def render_inline_md(s: str) -> str:
-    s = re.sub(r"`([^`]+)`", r"<code>\1</code>", s)
+    s = re.sub(r"`([^`]+)`", lambda m: f"<code>{escape(m.group(1))}</code>", s)
     s = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", s)
     s = re.sub(r"\*([^*]+)\*", r"<em>\1</em>", s)
     s = re.sub(
-        r"\[([^\]]+)\]\(([^)]+)\)",
+        r"\[([^\]]+)\]\(([^)\s]+)\)",
         lambda m: (
             f'<a href="{escape(m.group(2))}">{m.group(1)}</a>'
             if m.group(2).startswith(("#", "./", "/"))
@@ -117,15 +133,33 @@ def render_inline_md(s: str) -> str:
 
 
 def markdown_with_html_to_html(body: str) -> str:
-    """Convert Markdown prose while preserving raw HTML blocks, tables, figures, SVGs, and shortcodes."""
-    body = expand_shortcodes(body)
+    """Convert Markdown prose while preserving raw HTML blocks (including multi-line tags), tables, figures, SVGs, and shortcodes."""
+    body = expand_shortcodes(body.replace("\r\n", "\n"))
+    placeholders: dict[str, str] = {}
+
+    def _stash(match: re.Match) -> str:
+        tok = f"__RAW_HTML_BLOCK_{len(placeholders)}__"
+        placeholders[tok] = match.group(0).strip()
+        return f"\n\n{tok}\n\n"
+
+    # Protect balanced top-level raw HTML blocks so internal blank lines are not split into <p> tags
+    for tag in ("div", "figure", "table", "pre", "svg", "details"):
+        body = re.sub(
+            rf"^<{tag}\b[^>]*>.*?</{tag}>\s*$",
+            _stash,
+            body,
+            flags=re.IGNORECASE | re.DOTALL | re.MULTILINE,
+        )
+
     blocks = re.split(r"\n\s*\n", body.strip())
     out: list[str] = []
     for blk in blocks:
         b = blk.strip()
         if not b:
             continue
-        # Preserve raw HTML blocks verbatim so authors can embed SVG, Canvas, tables, callouts, etc.
+        if b in placeholders:
+            out.append(placeholders[b])
+            continue
         if re.match(r"^<(?:div|figure|table|section|article|blockquote|svg|canvas|details|iframe|pre|ul|ol)\b", b, re.I):
             out.append(b)
             continue
@@ -157,14 +191,11 @@ def export_marimo_notebooks() -> list[dict]:
     exported: list[dict] = []
     for py_path in sorted(NOTEBOOKS_DIR.glob("*.py")):
         slug = py_path.stem
-        code_slug = "form20former_notebook" if slug == "form20former_applet" else f"{slug}_code"
-        targets = [
-            (slug, "run", ["--no-show-code"]),
-            (code_slug, "edit", []),
-        ]
-        for out_slug, mode, extra_flags in targets:
+        for out_slug, mode, extra_flags in notebook_targets(slug):
             out_html = WASM_DIR / f"{out_slug}.html"
             cmd = [
+                sys.executable,
+                "-m",
                 "marimo",
                 "export",
                 "html-wasm",
@@ -193,16 +224,20 @@ def export_marimo_notebooks() -> list[dict]:
 
 
 def build_rss(entries: list[dict]) -> str:
-    now_rfc = format_datetime(datetime.now(timezone.utc))
+    now_dt = datetime.now(timezone.utc)
+    now_rfc = format_datetime(now_dt)
     items_xml: list[str] = []
     for e in entries[:30]:
-        dt = datetime.strptime(e["date"], "%Y-%m-%d").replace(tzinfo=timezone.utc)
+        try:
+            dt = datetime.strptime(e["date"], "%Y-%m-%d").replace(tzinfo=timezone.utc)
+        except ValueError:
+            dt = now_dt
         link = f"{SITE_URL}/notebook.html#entry-{e['slug']}"
         items_xml.append(
             "    <item>\n"
             f"      <title>{escape(e['title'])}</title>\n"
             f"      <link>{escape(link)}</link>\n"
-            f"      <guid isPermaLink=\"true\">{escape(link)}</guid>\n"
+            f'      <guid isPermaLink="true">{escape(link)}</guid>\n'
             f"      <pubDate>{format_datetime(dt)}</pubDate>\n"
             f"      <category>{escape(e['kind_label'])}</category>\n"
             f"      <description>{escape(e['summary'])}</description>\n"
@@ -214,7 +249,7 @@ def build_rss(entries: list[dict]) -> str:
         "  <channel>\n"
         "    <title>Amit Kumar — Living Notebook, Research &amp; Reading Stream</title>\n"
         f"    <link>{SITE_URL}/notebook.html</link>\n"
-        "    <description>Ongoing writings, book recommendations, research commentary, article marginalia, and editable Marimo WebAssembly Python labs by Amit Kumar.</description>\n"
+        "    <description>Ongoing writings, book recommendations, research commentary, article marginalia, and interactive browser apps by Amit Kumar.</description>\n"
         "    <language>en-in</language>\n"
         f"    <lastBuildDate>{now_rfc}</lastBuildDate>\n"
         + "\n".join(items_xml)
@@ -234,12 +269,7 @@ def main() -> int:
     else:
         for py_path in sorted(NOTEBOOKS_DIR.glob("*.py")):
             slug = py_path.stem
-            targets = (
-                [("form20former_applet", "run"), ("form20former_notebook", "edit")]
-                if slug == "form20former_applet"
-                else [(slug, "edit")]
-            )
-            for out_slug, mode in targets:
+            for out_slug, mode, _ in notebook_targets(slug):
                 wasm_file = WASM_DIR / f"{out_slug}.html"
                 notebooks_meta.append(
                     {
@@ -252,10 +282,14 @@ def main() -> int:
                 )
 
     entries: list[dict] = []
+    seen_slugs: set[str] = set()
     for src in sorted(list(WRITINGS_DIR.glob("*.md")) + list(WRITINGS_DIR.glob("*.html"))):
         raw = src.read_text(encoding="utf-8")
         meta, body = parse_frontmatter(raw)
         slug = meta.get("slug") or re.sub(r"^\d{4}-\d{2}-\d{2}-", "", src.stem)
+        if slug in seen_slugs:
+            raise ValueError(f"Duplicate writing slug '{slug}' in {src}")
+        seen_slugs.add(slug)
         kind = meta.get("kind", "writing")
         status = meta.get("status", "working")
         html = expand_shortcodes(body) if src.suffix == ".html" else markdown_with_html_to_html(body)

@@ -19,6 +19,8 @@ app = marimo.App(width="medium", app_title="CoRE Stack 04 — Know Your Village"
 @app.cell
 def _():
     import json
+    import re
+    import sys
     from urllib.parse import urljoin
 
     import marimo as mo
@@ -36,17 +38,32 @@ def _():
         pass
 
     plt.rcParams.update({"axes.spines.top": False, "axes.spines.right": False, "figure.dpi": 110})
-    return PolyCollection, json, mo, np, pd, plt, requests, urljoin
+    return PolyCollection, json, mo, np, pd, plt, re, requests, sys, urljoin
 
 
 @app.cell
-def _(mo):
-    mo.md(r"""
+def _(mo, sys):
+    is_wasm = sys.platform == "emscripten"
+    is_edit = getattr(mo.app_meta(), "mode", "run") == "edit"
+    if is_wasm and is_edit:
+        mode_hint = (
+            '<em>Editing live Python code — modify any cell and re-run, or '
+            '<a href="./corestack_04_know_your_village.html" target="_blank" rel="noopener noreferrer">open clean App View ↗</a>.</em>'
+        )
+    elif is_wasm:
+        mode_hint = (
+            '<em>Running as an interactive app — want to inspect or edit the Python code directly? '
+            '<a href="./corestack_04_know_your_village_code.html" target="_blank" rel="noopener noreferrer">Open editable Python code in a new tab ↗</a>.</em>'
+        )
+    else:
+        mode_hint = "<em>Running locally in Marimo — public STAC and GeoServer layers load with zero API key.</em>"
+
+    mo.md(f"""
     # CoRE Stack 04 — Know Your Village
 
     Interactive browser app edition of `04_know_your_village.ipynb`.
     Explore a village's **Mission Antyodaya 2020 survey indicators**, **distance to nearest schools, health centres, and banks**, **20th Livestock Census herds**, and **downloadable village boundary map** live from CoRE Stack.
-    *Running as an interactive app — want to edit the Python code directly? [Open editable Python code ↗](./corestack_04_know_your_village_code.html).*
+    {mode_hint}
     """)
 
 
@@ -60,39 +77,66 @@ def _(mo):
     }
     tehsil_pick = mo.ui.dropdown(options=TEHSIL_OPTS, value="Bihar · Jamui · Jamui (default)", label="Tehsil")
     custom_tehsil_v = mo.ui.text(value="", placeholder="e.g. bihar/nalanda/hilsa", label="Or type state/district/tehsil")
-    mo.hstack([tehsil_pick, custom_tehsil_v], gap=1)
+    mo.hstack([tehsil_pick, custom_tehsil_v], justify="start", wrap=True, gap=1)
     return custom_tehsil_v, tehsil_pick
 
 
 @app.cell
-def _(custom_tehsil_v, pd, requests, tehsil_pick, urljoin):
+def _(custom_tehsil_v, pd, re, requests, tehsil_pick, urljoin):
     STAC_BASE = "https://spatio-temporal-asset-catalog.s3.ap-south-1.amazonaws.com/CorestackCatalogs_merged_collection/tehsil_wise/"
-    c_parts = [p.strip().lower().replace(" ", "_") for p in custom_tehsil_v.value.split("/") if p.strip()]
-    st_s, dt_s, th_s = tuple(c_parts[:3]) if len(c_parts) == 3 else tehsil_pick.value
+    raw_custom = custom_tehsil_v.value.strip()
+    custom_warn = None
+    if raw_custom:
+        c_parts = [p.strip().lower().replace(" ", "_") for p in raw_custom.split("/") if p.strip()]
+        if len(c_parts) == 3 and all(re.fullmatch(r"[a-z0-9_-]+", p) for p in c_parts):
+            st_s, dt_s, th_s = tuple(c_parts)
+        else:
+            st_s, dt_s, th_s = tehsil_pick.value
+            custom_warn = (
+                f"Ignored custom path `{raw_custom}` — expected `state/district/tehsil` "
+                "(e.g. `bihar/nalanda/hilsa`). Showing selected dropdown tehsil."
+            )
+    else:
+        st_s, dt_s, th_s = tehsil_pick.value
+
     prefix = f"{st_s}_{dt_s}_{th_s}"
     col_url = urljoin(STAC_BASE, f"{st_s}/{dt_s}/{th_s}/")
 
-    def _wfs(suffix: str, limit: int = 80):
+    def _wfs(suffix: str, limit: int = 500):
         item_name = f"{prefix}_{suffix}"
-        meta = requests.get(urljoin(col_url, f"{item_name}/{item_name}.json"), timeout=20).json()
-        href = meta["assets"]["data"]["href"]
+        r_meta = requests.get(urljoin(col_url, f"{item_name}/{item_name}.json"), timeout=20)
+        r_meta.raise_for_status()
+        href = (r_meta.json().get("assets") or {}).get("data", {}).get("href", "")
+        if not href:
+            return {"features": []}
         sep = "&" if "?" in href else "?"
-        return requests.get(f"{href}{sep}maxFeatures={limit}", timeout=30).json()
+        wfs_url = href if "maxFeatures=" in href else f"{href}{sep}maxFeatures={limit}"
+        r_wfs = requests.get(wfs_url, timeout=30)
+        r_wfs.raise_for_status()
+        return r_wfs.json()
 
     ant_feats = []
     fac_rows = []
     live_rows = []
+    missing_layers = []
     data_status = "Offline Fallback Snapshot"
 
     try:
-        ant_gj = _wfs("antyodaya_2020_vector", 80)
-        ant_feats = ant_gj.get("features", [])
-        fac_gj = _wfs("facilities_proximity_vector", 80)
-        fac_rows = [f.get("properties", {}) for f in fac_gj.get("features", [])]
-        liv_gj = _wfs("livestocks_vector", 80)
-        live_rows = [f.get("properties", {}) for f in liv_gj.get("features", [])]
+        ant_gj = _wfs("antyodaya_2020_vector", 500)
+        ant_feats = [f for f in ant_gj.get("features", []) if isinstance(f, dict) and isinstance(f.get("properties"), dict)]
         if ant_feats:
-            data_status = f"Live CoRE Stack STAC + WFS ({st_s}/{dt_s}/{th_s} · {len(ant_feats)} villages)"
+            for suf, bucket in [("facilities_proximity_vector", fac_rows), ("livestocks_vector", live_rows)]:
+                try:
+                    gj_s = _wfs(suf, 500)
+                    bucket.extend(
+                        (f.get("properties") or {})
+                        for f in gj_s.get("features", [])
+                        if isinstance(f, dict) and isinstance(f.get("properties"), dict)
+                    )
+                except Exception:
+                    missing_layers.append(suf)
+            miss_note = f" · optional layers unavailable: {', '.join(missing_layers)}" if missing_layers else ""
+            data_status = f"Live CoRE Stack STAC + WFS ({st_s}/{dt_s}/{th_s} · {len(ant_feats)} village polygons{miss_note})"
     except Exception as exc:
         data_status = f"Offline Fallback Snapshot ({exc})"
 
@@ -143,23 +187,42 @@ def _(custom_tehsil_v, pd, requests, tehsil_pick, urljoin):
                 }
             )
 
-    villages_by_key = {}
-    for idx, feat_item in enumerate(ant_feats):
-        p = feat_item.get("properties", {})
-        v_id_s = str(p.get("village_id") or idx)
-        vname = str(p.get("village_name") or f"Village {v_id_s}")
-        label = f"{vname} ({v_id_s})"
-        villages_by_key[label] = (v_id_s, feat_item)
-
     fac_df = pd.DataFrame(fac_rows)
     live_df = pd.DataFrame(live_rows)
-    return ant_feats, data_status, fac_df, live_df, villages_by_key
+    fac_vids = set(fac_df["village_id"].dropna().astype(str)) if (not fac_df.empty and "village_id" in fac_df.columns) else set()
+
+    villages_by_key = {}
+    populated_labels = []
+    uncoded_labels = []
+    for idx, feat_item in enumerate(ant_feats):
+        p = feat_item.get("properties") or {}
+        raw_vid = p.get("village_id")
+        has_vid = raw_vid is not None and str(raw_vid).strip() != "" and str(raw_vid).strip().lower() != "none"
+        v_id_s = str(raw_vid).strip() if has_vid else f"idx_{idx}"
+        vname = str(p.get("village_name") or f"Village {v_id_s}").strip()
+        n_tiers = sum(1 for k, v in p.items() if k.endswith("_cat_cluster") and v is not None and str(v).strip() != "")
+        has_rich_data = has_vid and (n_tiers > 0 or v_id_s in fac_vids)
+        base_label = f"{vname} ({v_id_s})" if has_vid else f"{vname} [uncoded polygon #{idx}]"
+        label = base_label
+        if label in villages_by_key:
+            label = f"{base_label} · #{idx}"
+        villages_by_key[label] = (v_id_s, feat_item, idx)
+        if has_rich_data:
+            populated_labels.append(label)
+        else:
+            uncoded_labels.append(label)
+
+    ordered_labels = sorted(populated_labels) + sorted(uncoded_labels)
+    return ant_feats, custom_warn, data_status, fac_df, live_df, ordered_labels, villages_by_key
 
 
 @app.cell
-def _(mo, villages_by_key):
-    v_labels = sorted(villages_by_key.keys())
-    village_picker = mo.ui.dropdown(options=v_labels, value=v_labels[0], label="Choose Village")
+def _(mo, ordered_labels):
+    village_picker = mo.ui.dropdown(
+        options=ordered_labels,
+        value=ordered_labels[0],
+        label="Choose Village (Census-coded villages with survey & facility data listed first)",
+    )
     village_picker
     return (village_picker,)
 
@@ -168,6 +231,7 @@ def _(mo, villages_by_key):
 def _(
     PolyCollection,
     ant_feats,
+    custom_warn,
     data_status,
     fac_df,
     json,
@@ -179,38 +243,60 @@ def _(
     village_picker,
     villages_by_key,
 ):
-    vid, v_feat = villages_by_key[village_picker.value]
-    v_props = v_feat.get("properties", {})
+    plt.close("all")
+
+    sel_label = village_picker.value
+    vid, v_feat, v_feat_idx = villages_by_key.get(sel_label) or next(iter(villages_by_key.values()))
+    v_props = v_feat.get("properties") or {}
 
     # 1. Mission Antyodaya thematic clusters
     cluster_rows = [
         {"Thematic Dimension": k.replace("_cat_cluster", "").replace("_", " ").title(), "Tier / Value": str(v)}
         for k, v in v_props.items()
-        if k.endswith("_cat_cluster") and v is not None
+        if k.endswith("_cat_cluster") and v is not None and str(v).strip() != ""
     ]
     cluster_df = pd.DataFrame(cluster_rows)
 
-    # 2. Facilities proximity distances
-    f_match = fac_df[fac_df["village_id"].astype(str) == vid] if (not fac_df.empty and "village_id" in fac_df.columns) else pd.DataFrame()
+    def _match_village(df):
+        if df.empty:
+            return pd.DataFrame()
+        if "village_id" in df.columns and not vid.startswith("idx_"):
+            m = df[df["village_id"].astype(str) == vid]
+            if not m.empty:
+                return m
+        if "index" in df.columns and v_props.get("index") is not None:
+            m = df[df["index"] == v_props.get("index")]
+            if not m.empty:
+                return m
+        return pd.DataFrame()
+
+    # 2. Facilities proximity distances (prefer L2 summary categories, fall back to L3 if needed)
+    f_match = _match_village(fac_df)
     dist_items = []
     if not f_match.empty:
         fr = f_match.iloc[0]
+        l2_items = []
+        l3_items = []
         for k, v in fr.items():
             if k.endswith("_distance_km"):
                 val = pd.to_numeric(v, errors="coerce")
-                if pd.notna(val):
-                    dist_items.append((k.replace("l2_", "").replace("_distance_km", "").replace("_", " ").title(), float(val)))
-    dist_items.sort(key=lambda x: x[1])
+                if pd.notna(val) and np.isfinite(float(val)):
+                    lbl = k.replace("l2_", "").replace("l3_", "").replace("_distance_km", "").replace("_", " ").title()
+                    if k.startswith("l2_"):
+                        l2_items.append((lbl, float(val)))
+                    else:
+                        l3_items.append((lbl, float(val)))
+        dist_items = sorted(l2_items or l3_items, key=lambda x: x[1])
 
     # 3. Livestock composition
-    l_match = live_df[live_df["village_id"].astype(str) == vid] if (not live_df.empty and "village_id" in live_df.columns) else pd.DataFrame()
+    l_match = _match_village(live_df)
     liv_items = []
     if not l_match.empty:
         lr = l_match.iloc[0]
         for k, v in lr.items():
-            if k.endswith("_total") and k != "all_livestock_total":
+            if k.endswith("_total") and k not in ("all_livestock_total", "large_animals_total", "small_animals_total"):
                 val = pd.to_numeric(v, errors="coerce")
-                if pd.notna(val) and float(val) > 0:
+                if pd.notna(val) and np.isfinite(float(val)) and float(val) > 0:
                     liv_items.append((k.replace("_total", "").replace("_", " ").title(), float(val)))
     liv_items.sort(key=lambda x: -x[1])
 
@@ -220,7 +306,7 @@ def _(
         axf.set_xlabel("Distance to nearest facility (km)")
         axf.set_title("Public Facility Proximity")
     else:
-        axf.text(0.5, 0.5, "No facility distance rows matched", ha="center", va="center")
+        axf.text(0.5, 0.5, "No facility distance rows matched for this polygon", ha="center", va="center")
         axf.set_axis_off()
 
     if liv_items:
@@ -228,7 +314,7 @@ def _(
         axl.set_xlabel("Recorded headcount (20th Livestock Census)")
         axl.set_title("Village Livestock Composition")
     else:
-        axl.text(0.5, 0.5, "No livestock rows matched", ha="center", va="center")
+        axl.text(0.5, 0.5, "No livestock rows matched for this polygon", ha="center", va="center")
         axl.set_axis_off()
     fig_prof.tight_layout()
 
@@ -236,16 +322,18 @@ def _(
     def _rings(geom):
         if not geom:
             return []
+        coords = geom.get("coordinates") or []
         if geom.get("type") == "Polygon":
-            return [geom["coordinates"][0]]
+            return [coords[0]] if coords else []
         if geom.get("type") == "MultiPolygon":
-            return [p[0] for p in geom["coordinates"] if p]
+            return [p[0] for p in coords if p]
         return []
 
     polys, fcols, ecols = [], [], []
     xs_all, ys_all = [], []
-    for f in ant_feats:
-        is_sel = str(f.get("properties", {}).get("village_id", "")) == vid
+    for idx_f, f in enumerate(ant_feats):
+        fp = f.get("properties") or {}
+        is_sel = (idx_f == v_feat_idx) or (not vid.startswith("idx_") and str(fp.get("village_id", "")) == vid)
         for r in _rings(f.get("geometry")):
             if len(r) >= 3:
                 arr = np.asarray(r, dtype=float)[:, :2]
@@ -256,24 +344,27 @@ def _(
                 ys_all.extend(arr[:, 1])
 
     fig_vmap, axm = plt.subplots(figsize=(7.5, 4.6))
-    if polys:
+    if polys and xs_all and ys_all:
         axm.add_collection(PolyCollection(polys, facecolors=fcols, edgecolors=ecols, linewidths=0.75, alpha=0.88))
         axm.set_xlim(min(xs_all), max(xs_all))
         axm.set_ylim(min(ys_all), max(ys_all))
         axm.set_aspect("equal")
-    axm.set_title(f"Village Boundary Context · {village_picker.value}")
+    axm.set_title(f"Village Boundary Context · {sel_label}")
     axm.set_axis_off()
     fig_vmap.tight_layout()
 
     geojson_bytes = json.dumps({"type": "FeatureCollection", "features": [v_feat]}, indent=2).encode("utf-8")
 
-    mo.vstack(
+    blocks = []
+    if custom_warn:
+        blocks.append(mo.callout(mo.md(custom_warn), kind="warn"))
+    blocks.extend(
         [
             mo.callout(
                 mo.md(
                     f"**Source:** {data_status}\n\n"
-                    f"**Selected Village:** `{village_picker.value}` · Mission Antyodaya dimensions loaded: `{len(cluster_df)}` · "
-                    f"Facility access metrics: `{len(dist_items)}`"
+                    f"**Selected Village:** `{sel_label}` · Mission Antyodaya dimensions loaded: `{len(cluster_df)}` · "
+                    f"Facility access metrics: `{len(dist_items)}` · Livestock groups: `{len(liv_items)}`"
                 ),
                 kind="success" if data_status.startswith("Live") else "warn",
             ),
@@ -284,7 +375,7 @@ def _(
                     mo.vstack(
                         [
                             mo.md("### Mission Antyodaya 2020 Thematic Tiers"),
-                            mo.ui.table(cluster_df, selection=None) if not cluster_df.empty else mo.md("No thematic tiers present."),
+                            mo.ui.table(cluster_df, selection=None) if not cluster_df.empty else mo.md("No thematic tiers recorded for this polygon."),
                             mo.download(
                                 data=geojson_bytes,
                                 filename=f"village_{vid}_boundary.geojson",
@@ -296,10 +387,11 @@ def _(
                 ],
                 widths=[1.1, 1.0],
                 gap=1,
+                wrap=True,
             ),
-        ],
-        gap=0.9,
+        ]
     )
+    mo.vstack(blocks, gap=0.9)
 
 
 if __name__ == "__main__":

@@ -20,12 +20,14 @@ function esc(str) {
 
 function formatDate(iso) {
   if (!iso) return "";
-  const parts = iso.split("-");
+  const m = String(iso).trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return String(iso);
   const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  const yr = parts[0];
-  const mo = months[Math.max(0, Math.min(11, Number(parts[1] || 1) - 1))];
-  const day = Number(parts[2] || 1);
-  return `${day} ${mo} ${yr}`;
+  const yr = m[1];
+  const moIdx = Number(m[2]) - 1;
+  const day = Number(m[3]);
+  if (moIdx < 0 || moIdx > 11 || day < 1 || day > 31) return String(iso);
+  return `${day} ${months[moIdx]} ${yr}`;
 }
 
 function initTheme() {
@@ -110,9 +112,13 @@ async function initStream() {
 
   const renderTags = () => {
     if (!tagsEl) return;
+    const shown = [...topTags];
+    if (state.tag && !shown.some(([t]) => t === state.tag)) {
+      shown.unshift([state.tag, tagCounts.get(state.tag) || 1]);
+    }
     tagsEl.innerHTML =
       `<span class="lib-sub-lbl">Topics:</span>` +
-      topTags
+      shown
         .map(([tag, cnt]) => {
           const active = state.tag === tag;
           return `<button type="button" class="lib-chip-btn${active ? " active" : ""}" data-nb-tag="${esc(tag)}" aria-pressed="${active}">#${esc(tag)} <span class="num">(${cnt})</span></button>`;
@@ -223,9 +229,11 @@ async function initStream() {
     }
   });
 
+  let searchTimer = null;
   searchEl?.addEventListener("input", () => {
     state.query = searchEl.value;
-    render();
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(render, 120);
   });
 
   resetBtn?.addEventListener("click", () => {
@@ -237,12 +245,27 @@ async function initStream() {
     searchEl?.focus();
   });
 
-  render();
+  const revealHashEntry = () => {
+    if (!location.hash.startsWith("#entry-")) return;
+    const targetId = location.hash.slice(1);
+    let target = document.getElementById(targetId);
+    if (!target && (state.kind !== "all" || state.tag || state.query)) {
+      state.kind = "all";
+      state.tag = "";
+      state.query = "";
+      if (searchEl) searchEl.value = "";
+      render();
+      target = document.getElementById(targetId);
+    }
+    if (target) {
+      target.scrollIntoView();
+      target.focus({ preventScroll: true });
+    }
+  };
 
-  if (location.hash.startsWith("#entry-")) {
-    const target = document.getElementById(location.hash.slice(1));
-    if (target) target.scrollIntoView();
-  }
+  render();
+  revealHashEntry();
+  window.addEventListener("hashchange", revealHashEntry);
 }
 
 initTheme();

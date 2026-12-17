@@ -21,7 +21,9 @@ app = marimo.App(
 
 @app.cell
 def _():
-    import math
+    import json
+    import re
+    import sys
     from urllib.parse import urljoin
 
     import marimo as mo
@@ -40,17 +42,32 @@ def _():
         pass
 
     plt.rcParams.update({"axes.spines.top": False, "axes.spines.right": False, "figure.dpi": 110})
-    return Patch, PolyCollection, mo, np, pd, plt, requests, urljoin
+    return Patch, PolyCollection, json, mo, np, pd, plt, re, requests, sys, urljoin
 
 
 @app.cell
-def _(mo):
-    mo.md(r"""
+def _(mo, sys):
+    is_wasm = sys.platform == "emscripten"
+    is_edit = getattr(mo.app_meta(), "mode", "run") == "edit"
+    if is_wasm and is_edit:
+        mode_hint = (
+            '<em>Editing live Python code — modify any cell and re-run, or '
+            '<a href="./corestack_02_know_your_micro_watershed.html" target="_blank" rel="noopener noreferrer">open clean App View ↗</a>.</em>'
+        )
+    elif is_wasm:
+        mode_hint = (
+            '<em>Running as an interactive app — want to inspect or edit the Python code directly? '
+            '<a href="./corestack_02_know_your_micro_watershed_code.html" target="_blank" rel="noopener noreferrer">Open editable Python code in a new tab ↗</a>.</em>'
+        )
+    else:
+        mode_hint = "<em>Running locally in Marimo — public STAC and GeoServer layers load with zero API key.</em>"
+
+    mo.md(f"""
     # CoRE Stack 02 — Know Your Micro-Watershed
 
     Interactive browser app edition of `02_know_your_micro_watershed.ipynb`.
-    Inspect a micro-watershed's **fortnightly water balance** (rain, evaporation, runoff), **terrain**, **groundwater extraction stage**, **cropping intensity (2017–2024)**, **land cover**, and **upstream/downstream links** from live public CoRE Stack layers.
-    *Running as an interactive app — want to edit the Python code directly? [Open editable Python code ↗](./corestack_02_know_your_micro_watershed_code.html).*
+    Inspect a micro-watershed's **fortnightly water balance** (rain, evaporation, runoff, and net change), **terrain**, **groundwater extraction stage**, **cropping intensity (2017–2024)**, **land cover**, and **upstream/downstream links** from live public CoRE Stack layers.
+    {mode_hint}
     """)
 
 
@@ -73,25 +90,44 @@ def _(mo):
         label="Or type state/district/tehsil",
     )
     year_slider = mo.ui.slider(start=2017, stop=2024, step=1, value=2023, label="Land-cover year", show_value=True)
-    mo.hstack([tehsil_picker, custom_tehsil_mws, year_slider], gap=1)
+    mo.hstack([tehsil_picker, custom_tehsil_mws, year_slider], justify="start", wrap=True, gap=1)
     return custom_tehsil_mws, tehsil_picker, year_slider
 
 
 @app.cell
-def _(custom_tehsil_mws, np, pd, requests, tehsil_picker, urljoin):
+def _(custom_tehsil_mws, np, pd, re, requests, tehsil_picker, urljoin):
     STAC_BASE = "https://spatio-temporal-asset-catalog.s3.ap-south-1.amazonaws.com/CorestackCatalogs_merged_collection/tehsil_wise/"
-    c_parts = [p.strip().lower().replace(" ", "_") for p in custom_tehsil_mws.value.split("/") if p.strip()]
-    st_s, dt_s, th_s = tuple(c_parts[:3]) if len(c_parts) == 3 else tehsil_picker.value
+    raw_custom = custom_tehsil_mws.value.strip()
+    custom_warn = None
+    if raw_custom:
+        c_parts = [p.strip().lower().replace(" ", "_") for p in raw_custom.split("/") if p.strip()]
+        if len(c_parts) == 3 and all(re.fullmatch(r"[a-z0-9_-]+", p) for p in c_parts):
+            st_s, dt_s, th_s = tuple(c_parts)
+        else:
+            st_s, dt_s, th_s = tehsil_picker.value
+            custom_warn = (
+                f"Ignored custom path `{raw_custom}` — expected `state/district/tehsil` "
+                "(e.g. `bihar/nalanda/hilsa`). Showing selected dropdown tehsil."
+            )
+    else:
+        st_s, dt_s, th_s = tehsil_picker.value
+
     prefix = f"{st_s}_{dt_s}_{th_s}"
     col_url = urljoin(STAC_BASE, f"{st_s}/{dt_s}/{th_s}/")
 
-    def _fetch_wfs_geojson(suffix: str, max_features: int = 80):
+    def _fetch_wfs_geojson(suffix: str, max_features: int = 500):
         item_name = f"{prefix}_{suffix}"
         item_url = urljoin(col_url, f"{item_name}/{item_name}.json")
-        item_meta = requests.get(item_url, timeout=20).json()
-        href = item_meta["assets"]["data"]["href"]
+        r_meta = requests.get(item_url, timeout=20)
+        r_meta.raise_for_status()
+        href = (r_meta.json().get("assets") or {}).get("data", {}).get("href", "")
+        if not href:
+            return {"features": []}
         sep = "&" if "?" in href else "?"
-        return requests.get(f"{href}{sep}maxFeatures={max_features}", timeout=30).json()
+        wfs_url = href if "maxFeatures=" in href else f"{href}{sep}maxFeatures={max_features}"
+        r_wfs = requests.get(wfs_url, timeout=30)
+        r_wfs.raise_for_status()
+        return r_wfs.json()
 
     wb_feats = []
     terrain_rows = []
@@ -99,23 +135,32 @@ def _(custom_tehsil_mws, np, pd, requests, tehsil_picker, urljoin):
     lulc_rows = []
     soge_rows = []
     conn_rows = []
+    missing_aux = []
     mode_msg = "Offline Fallback Snapshot"
 
     try:
-        wb_gj = _fetch_wfs_geojson("water_balance_fortnightly_vector", 60)
-        wb_feats = wb_gj.get("features", [])
-        tr_gj = _fetch_wfs_geojson("terrain_vector", 60)
-        terrain_rows = [f.get("properties", {}) for f in tr_gj.get("features", [])]
-        cr_gj = _fetch_wfs_geojson("cropping_intensity_vector", 60)
-        crop_rows = [f.get("properties", {}) for f in cr_gj.get("features", [])]
-        lu_gj = _fetch_wfs_geojson("land_use_land_cover_vector", 60)
-        lulc_rows = [f.get("properties", {}) for f in lu_gj.get("features", [])]
-        sg_gj = _fetch_wfs_geojson("stage_of_groundwater_extraction_vector", 60)
-        soge_rows = [f.get("properties", {}) for f in sg_gj.get("features", [])]
-        cn_gj = _fetch_wfs_geojson("mws_connectivity_vector", 60)
-        conn_rows = [f.get("properties", {}) for f in cn_gj.get("features", [])]
+        wb_gj = _fetch_wfs_geojson("water_balance_fortnightly_vector", 500)
+        wb_feats = [f for f in wb_gj.get("features", []) if isinstance(f, dict) and isinstance(f.get("properties"), dict)]
         if wb_feats:
-            mode_msg = f"Live CoRE Stack STAC + WFS ({st_s}/{dt_s}/{th_s} · {len(wb_feats)} micro-watersheds loaded)"
+            aux_targets = [
+                ("terrain_vector", terrain_rows),
+                ("cropping_intensity_vector", crop_rows),
+                ("land_use_land_cover_vector", lulc_rows),
+                ("stage_of_groundwater_extraction_vector", soge_rows),
+                ("mws_connectivity_vector", conn_rows),
+            ]
+            for suf, bucket in aux_targets:
+                try:
+                    gj_aux = _fetch_wfs_geojson(suf, 500)
+                    bucket.extend(
+                        (f.get("properties") or {})
+                        for f in gj_aux.get("features", [])
+                        if isinstance(f, dict) and isinstance(f.get("properties"), dict)
+                    )
+                except Exception:
+                    missing_aux.append(suf)
+            aux_note = f" · optional layers unavailable: {', '.join(missing_aux)}" if missing_aux else ""
+            mode_msg = f"Live CoRE Stack STAC + WFS ({st_s}/{dt_s}/{th_s} · {len(wb_feats)} micro-watersheds loaded{aux_note})"
     except Exception as exc:
         mode_msg = f"Offline Fallback Snapshot ({exc})"
 
@@ -162,7 +207,12 @@ def _(custom_tehsil_mws, np, pd, requests, tehsil_picker, urljoin):
             {"uid": "12_4804", "upstream": "12_4803", "downstream": ""},
         ]
 
-    wb_by_uid = {str(f["properties"].get("uid", i)): f for i, f in enumerate(wb_feats)}
+    wb_by_uid = {}
+    for _i, _f in enumerate(wb_feats):
+        _p = _f.get("properties") or {}
+        _u_key = str(_p.get("uid") or _p.get("UID") or _i)
+        wb_by_uid[_u_key] = _f
+
     terrain_df = pd.DataFrame(terrain_rows)
     crop_df = pd.DataFrame(crop_rows)
     lulc_df = pd.DataFrame(lulc_rows)
@@ -171,6 +221,7 @@ def _(custom_tehsil_mws, np, pd, requests, tehsil_picker, urljoin):
     return (
         conn_df,
         crop_df,
+        custom_warn,
         lulc_df,
         mode_msg,
         soge_df,
@@ -181,11 +232,24 @@ def _(custom_tehsil_mws, np, pd, requests, tehsil_picker, urljoin):
 
 
 @app.cell
-def _(mo, wb_by_uid):
+def _(conn_df, mo, wb_by_uid):
     uid_list = sorted(wb_by_uid.keys())
+    # Prefer a default micro-watershed that has both upstream and downstream links in this tehsil
+    default_uid = uid_list[min(1, len(uid_list) - 1)]
+    if not conn_df.empty:
+        uid_col_c = next((c for c in conn_df.columns if c.lower() == "uid"), None)
+        if uid_col_c:
+            for _, crow in conn_df.iterrows():
+                _u_conn = str(crow.get(uid_col_c, ""))
+                if _u_conn in wb_by_uid:
+                    up_s = str(crow.get("upstream", "") or "").replace("[", "").replace("]", "").replace("'", "").strip()
+                    dn_s = str(crow.get("downstream", "") or "").replace("[", "").replace("]", "").replace("'", "").strip()
+                    if up_s and dn_s:
+                        default_uid = _u_conn
+                        break
     mws_picker = mo.ui.dropdown(
         options=uid_list,
-        value=uid_list[min(1, len(uid_list) - 1)],
+        value=default_uid,
         label="Choose Micro-Watershed (uid)",
     )
     mws_picker
@@ -198,6 +262,8 @@ def _(
     PolyCollection,
     conn_df,
     crop_df,
+    custom_warn,
+    json,
     lulc_df,
     mo,
     mode_msg,
@@ -211,39 +277,97 @@ def _(
     wb_feats,
     year_slider,
 ):
+    plt.close("all")
+
+    def _num(val, default: float = 0.0) -> float:
+        v = pd.to_numeric(val, errors="coerce")
+        if pd.isna(v) or not np.isfinite(float(v)):
+            return default
+        return float(v)
+
+    def _lookup_row(df, target_uid: str):
+        if df.empty:
+            return pd.Series(dtype=object)
+        ucol = next((c for c in df.columns if c.lower() == "uid"), None)
+        if not ucol:
+            return pd.Series(dtype=object)
+        m = df[df[ucol].astype(str) == target_uid]
+        return m.iloc[0] if not m.empty else pd.Series(dtype=object)
+
     sel_uid = str(mws_picker.value)
-    feat = wb_by_uid[sel_uid]
-    props = feat["properties"]
+    feat = wb_by_uid.get(sel_uid) or next(iter(wb_by_uid.values()))
+    props = feat.get("properties") or {}
 
-    # 1. Fortnightly water balance series (ISO date keys YYYY-MM-DD)
+    # 1. Fortnightly water balance series (live CoRE Stack stores JSON strings {"Precipitation","RunOff","ET","DeltaG","G"} per ISO date)
     date_keys = sorted(k for k in props.keys() if len(k) == 10 and k[4] == "-" and k[7] == "-")
-    wb_series = pd.Series({k: pd.to_numeric(props[k], errors="coerce") for k in date_keys}).dropna()
-    wb_series.index = pd.to_datetime(wb_series.index)
+    dg_map, precip_map, et_map = {}, {}, {}
+    for dk in date_keys:
+        raw_v = props.get(dk)
+        if raw_v is None:
+            continue
+        if isinstance(raw_v, str) and raw_v.strip().startswith("{"):
+            try:
+                obj = json.loads(raw_v)
+                dg_v = _num(obj.get("DeltaG"), np.nan)
+                if np.isfinite(dg_v):
+                    dg_map[dk] = dg_v
+                p_v = _num(obj.get("Precipitation"), np.nan)
+                if np.isfinite(p_v):
+                    precip_map[dk] = p_v
+                e_v = _num(obj.get("ET"), np.nan)
+                if np.isfinite(e_v):
+                    et_map[dk] = e_v
+            except Exception:
+                pass
+        elif isinstance(raw_v, dict):
+            dg_v = _num(raw_v.get("DeltaG"), np.nan)
+            if np.isfinite(dg_v):
+                dg_map[dk] = dg_v
+        else:
+            dg_v = _num(raw_v, np.nan)
+            if np.isfinite(dg_v):
+                dg_map[dk] = dg_v
 
-    fig_wb, ax_wb = plt.subplots(figsize=(10, 3.4))
-    ax_wb.axhline(0, color="#64748b", linewidth=0.9, linestyle="--")
-    ax_wb.fill_between(wb_series.index, wb_series.values, 0, where=wb_series.values >= 0, color="#3b82f6", alpha=0.28, label="Surplus (ΔG ≥ 0)")
-    ax_wb.fill_between(wb_series.index, wb_series.values, 0, where=wb_series.values < 0, color="#ef4444", alpha=0.25, label="Deficit (ΔG < 0)")
-    ax_wb.plot(wb_series.index, wb_series.values, color="#0ea5e9", linewidth=1.4)
-    ax_wb.set_title(f"Fortnightly Water Balance (ΔG = P − ET − Q) · Micro-Watershed {sel_uid}")
+    wb_series = pd.Series(dg_map, dtype=float)
+    if not wb_series.empty:
+        wb_series.index = pd.to_datetime(wb_series.index)
+        wb_series = wb_series.sort_index()
+
+    fig_wb, ax_wb = plt.subplots(figsize=(10, 3.6))
+    if not wb_series.empty:
+        ax_wb.axhline(0, color="#64748b", linewidth=0.9, linestyle="--")
+        ax_wb.fill_between(wb_series.index, wb_series.values, 0, where=wb_series.values >= 0, color="#3b82f6", alpha=0.28, label="Surplus (ΔG ≥ 0)")
+        ax_wb.fill_between(wb_series.index, wb_series.values, 0, where=wb_series.values < 0, color="#ef4444", alpha=0.25, label="Deficit (ΔG < 0)")
+        ax_wb.plot(wb_series.index, wb_series.values, color="#0ea5e9", linewidth=1.4, label="Net Water Balance (ΔG)")
+        if precip_map:
+            p_ser = pd.Series(precip_map, dtype=float)
+            p_ser.index = pd.to_datetime(p_ser.index)
+            p_ser = p_ser.sort_index()
+            ax_wb.plot(p_ser.index, p_ser.values, color="#10b981", linewidth=0.9, alpha=0.65, label="Rainfall (P)")
+        ax_wb.legend(loc="upper right", fontsize=8, ncol=2)
+    else:
+        ax_wb.text(0.5, 0.5, "No fortnightly water balance dates available for this micro-watershed", ha="center", va="center")
+    ax_wb.set_title(f"Fortnightly Water Balance (ΔG = Rain − Evaporation − Runoff) · Micro-Watershed {sel_uid}")
     ax_wb.set_ylabel("mm / fortnight")
-    ax_wb.legend(loc="upper right", fontsize=8)
     ax_wb.grid(axis="y", alpha=0.2)
     fig_wb.tight_layout()
 
-    # 2. Annual ΔG + Cropping Intensity & LULC breakdown
+    # 2. Annual ΔG + Cropping Intensity breakdown
     years = list(range(2017, 2025))
-    annual_dg = [float(wb_series[wb_series.index.year == y].sum()) if len(wb_series[wb_series.index.year == y]) else 0.0 for y in years]
-    crop_row = crop_df[crop_df["uid"].astype(str) == sel_uid].iloc[0] if (not crop_df.empty and (crop_df["uid"].astype(str) == sel_uid).any()) else pd.Series(dtype=float)
-    single_k = [float(pd.to_numeric(crop_row.get(f"single_kharif_cropped_area_{y}", 0.0), errors="coerce") or 0.0) for y in years]
-    doubly = [float(pd.to_numeric(crop_row.get(f"doubly_cropped_area_{y}", 0.0), errors="coerce") or 0.0) for y in years]
-    triply = [float(pd.to_numeric(crop_row.get(f"triply_cropped_area_{y}", 0.0), errors="coerce") or 0.0) for y in years]
+    annual_dg = [
+        float(wb_series[wb_series.index.year == y].sum()) if (not wb_series.empty and len(wb_series[wb_series.index.year == y])) else 0.0
+        for y in years
+    ]
+    crop_row = _lookup_row(crop_df, sel_uid)
+    single_k = [_num(crop_row.get(f"single_kharif_cropped_area_{y}", 0.0)) for y in years]
+    doubly = [_num(crop_row.get(f"doubly_cropped_area_{y}", 0.0)) for y in years]
+    triply = [_num(crop_row.get(f"triply_cropped_area_{y}", 0.0)) for y in years]
 
     fig_ag, (ax1, ax2) = plt.subplots(2, 1, figsize=(9.5, 5.2), sharex=True)
     ax1.bar(years, annual_dg, color=["#38bdf8" if v >= 0 else "#f97316" for v in annual_dg], width=0.58)
     ax1.axhline(0, color="#64748b", linewidth=0.8)
     ax1.set_ylabel("Annual ΔG sum (mm)")
-    ax1.set_title(f"Annual Water Balance vs Cropping Intensity · MWS {sel_uid}")
+    ax1.set_title(f"Annual Water Balance vs Cropping Intensity · Micro-Watershed {sel_uid}")
     ax2.bar(years, single_k, label="Single Kharif (ha)", color="#84cc16", width=0.58)
     ax2.bar(years, doubly, bottom=single_k, label="Doubly Cropped (ha)", color="#16a34a", width=0.58)
     ax2.bar(years, triply, bottom=np.array(single_k) + np.array(doubly), label="Triply Cropped (ha)", color="#15803d", width=0.58)
@@ -251,9 +375,9 @@ def _(
     ax2.legend(loc="upper left", fontsize=8, ncol=3)
     fig_ag.tight_layout()
 
-    # 3. Terrain + LULC for chosen year
-    tr_row = terrain_df[terrain_df["uid"].astype(str) == sel_uid].iloc[0] if (not terrain_df.empty and (terrain_df["uid"].astype(str) == sel_uid).any()) else pd.Series(dtype=float)
-    lu_row = lulc_df[lulc_df["uid"].astype(str) == sel_uid].iloc[0] if (not lulc_df.empty and (lulc_df["uid"].astype(str) == sel_uid).any()) else pd.Series(dtype=float)
+    # 3. Terrain + Land Cover for chosen year
+    tr_row = _lookup_row(terrain_df, sel_uid)
+    lu_row = _lookup_row(lulc_df, sel_uid)
     yr_sel = int(year_slider.value)
     lulc_fields = [
         ("Cropland", f"cropland_area_{yr_sel}"),
@@ -262,33 +386,32 @@ def _(
         ("Built-up", f"built-up_area_{yr_sel}"),
         ("Kharif Water", f"k_water_area_{yr_sel}"),
     ]
-    lulc_vals = [float(pd.to_numeric(lu_row.get(k, 0.0), errors="coerce") or 0.0) for _, k in lulc_fields]
+    lulc_vals = [_num(lu_row.get(k, 0.0)) for _, k in lulc_fields]
     tr_fields = [("Plain", "plain_area"), ("Slopy", "slopy_area"), ("Hill Slope", "hill_slopes_area"), ("Valley", "valley_area"), ("Ridge", "ridge_area")]
-    tr_vals = [float(pd.to_numeric(tr_row.get(k, 0.0), errors="coerce") or 0.0) for _, k in tr_fields]
+    tr_vals = [_num(tr_row.get(k, 0.0)) for _, k in tr_fields]
 
     fig_lu, (axt, axl) = plt.subplots(1, 2, figsize=(10, 3.3))
     axt.barh([x[0] for x in tr_fields], tr_vals, color="#0284c7")
     axt.set_title("Terrain Composition (ha)")
     axl.barh([x[0] for x in lulc_fields], lulc_vals, color=["#84cc16", "#15803d", "#ca8a04", "#e11d48", "#0ea5e9"])
-    axl.set_title(f"Land Use / Land Cover · {yr_sel} (ha)")
+    axl.set_title(f"Land Use & Land Cover · {yr_sel} (ha)")
     fig_lu.tight_layout()
 
-    # 4. Upstream / Selected / Downstream micro-watershed map (pure Matplotlib GeoJSON renderer)
+    # 4. Upstream / Selected / Downstream micro-watershed map
     upstream_set = set()
     downstream_set = set()
-    if not conn_df.empty and "uid" in conn_df.columns:
-        c_match = conn_df[conn_df["uid"].astype(str) == sel_uid]
-        if not c_match.empty:
-            up_raw = str(c_match.iloc[0].get("upstream", "") or "")
-            dn_raw = str(c_match.iloc[0].get("downstream", "") or "")
-            upstream_set = {u.strip() for u in up_raw.replace("[", "").replace("]", "").replace("'", "").split(",") if u.strip()}
-            downstream_set = {u.strip() for u in dn_raw.replace("[", "").replace("]", "").replace("'", "").split(",") if u.strip()}
+    c_row = _lookup_row(conn_df, sel_uid)
+    if not c_row.empty:
+        up_raw = str(c_row.get("upstream", "") or "")
+        dn_raw = str(c_row.get("downstream", "") or "")
+        upstream_set = {u.strip() for u in up_raw.replace("[", "").replace("]", "").replace("'", "").replace('"', "").split(",") if u.strip() and u.strip().lower() != "none"}
+        downstream_set = {u.strip() for u in dn_raw.replace("[", "").replace("]", "").replace("'", "").replace('"', "").split(",") if u.strip() and u.strip().lower() != "none"}
 
     def _extract_rings(geom):
         if not geom:
             return []
         gt = geom.get("type")
-        coords = geom.get("coordinates", [])
+        coords = geom.get("coordinates") or []
         if gt == "Polygon":
             return [coords[0]] if coords else []
         if gt == "MultiPolygon":
@@ -298,7 +421,8 @@ def _(
     polys, colors, edges = [], [], []
     all_x, all_y = [], []
     for f in wb_feats:
-        u = str(f["properties"].get("uid", ""))
+        fp = f.get("properties") or {}
+        u = str(fp.get("uid") or fp.get("UID") or "")
         rings = _extract_rings(f.get("geometry"))
         col = "#f59e0b" if u == sel_uid else ("#a855f7" if u in upstream_set else ("#06b6d4" if u in downstream_set else "#e2e8f0"))
         ec = "#0f172a" if u == sel_uid else "#64748b"
@@ -312,7 +436,7 @@ def _(
                 all_y.extend(arr[:, 1])
 
     fig_map, axm = plt.subplots(figsize=(8.2, 5.2))
-    if polys:
+    if polys and all_x and all_y:
         pc = PolyCollection(polys, facecolors=colors, edgecolors=edges, linewidths=0.7, alpha=0.88)
         axm.add_collection(pc)
         axm.set_xlim(min(all_x), max(all_x))
@@ -332,17 +456,20 @@ def _(
     axm.set_axis_off()
     fig_map.tight_layout()
 
-    sg_match = soge_df[soge_df["uid"].astype(str) == sel_uid] if (not soge_df.empty and "uid" in soge_df.columns) else pd.DataFrame()
-    soge_class = str(sg_match.iloc[0].get("class", "Not recorded")) if not sg_match.empty else "Not recorded"
-    area_ha = float(pd.to_numeric(props.get("area_in_ha", 0.0), errors="coerce") or 0.0)
+    sg_row = _lookup_row(soge_df, sel_uid)
+    soge_class = str(sg_row.get("class", "Not recorded")) if not sg_row.empty else "Not recorded"
+    area_ha = _num(props.get("area_in_ha", 0.0))
 
-    mo.vstack(
+    blocks = []
+    if custom_warn:
+        blocks.append(mo.callout(mo.md(custom_warn), kind="warn"))
+    blocks.extend(
         [
             mo.callout(
                 mo.md(
                     f"**Source:** {mode_msg}\n\n"
-                    f"**Selected Micro-Watershed `{sel_uid}`** · Area: `{area_ha:.1f} ha` · Groundwater Stage (SoGE): **`{soge_class}`** · "
-                    f"Upstream links: `{len(upstream_set)}` · Downstream links: `{len(downstream_set)}`"
+                    f"**Selected Micro-Watershed `{sel_uid}`** · Area: `{area_ha:.1f} ha` · Groundwater Stage: **`{soge_class}`** · "
+                    f"Fortnights loaded: `{len(wb_series)}` · Upstream links: `{len(upstream_set)}` · Downstream links: `{len(downstream_set)}`"
                 ),
                 kind="success" if mode_msg.startswith("Live") else "warn",
             ),
@@ -350,9 +477,9 @@ def _(
             fig_ag,
             fig_lu,
             fig_map,
-        ],
-        gap=0.9,
+        ]
     )
+    mo.vstack(blocks, gap=0.9)
 
 
 if __name__ == "__main__":

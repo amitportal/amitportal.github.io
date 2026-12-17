@@ -720,7 +720,7 @@ export function createDelimitationTheatre({ delimitation: data }) {
     title: "India Open Delimitation",
     subtitle: "What makes a constituency work for the people who live in it?",
     links: [
-      { label: "Edit in Python (Marimo WASM) ↗", url: "./wasm/delimitation_link_cost.html" },
+      { label: "Launch Fair Seats App", url: "./wasm/delimitation_link_cost.html", marimoSlug: "delimitation_link_cost" },
       { label: "Related essays ↓", url: "#library-workbench" },
       { label: "How it works ↗", url: "https://india-open-delimitation.vercel.app/how-it-works" },
       { label: "Explore maps ↗", url: "https://india-open-delimitation.vercel.app" },

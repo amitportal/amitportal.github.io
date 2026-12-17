@@ -19,7 +19,8 @@ app = marimo.App(
 
 @app.cell
 def _():
-    import io
+    import re
+    import sys
     from urllib.parse import urljoin
 
     import marimo as mo
@@ -32,17 +33,32 @@ def _():
         pyodide_http.patch_all()
     except ImportError:
         pass
-    return mo, pd, requests, urljoin
+    return mo, pd, re, requests, sys, urljoin
 
 
 @app.cell
-def _(mo):
-    mo.md(r"""
+def _(mo, sys):
+    is_wasm = sys.platform == "emscripten"
+    is_edit = getattr(mo.app_meta(), "mode", "run") == "edit"
+    if is_wasm and is_edit:
+        mode_hint = (
+            '<em>Editing live Python code — modify any cell and re-run, or '
+            '<a href="./corestack_01_introduction.html" target="_blank" rel="noopener noreferrer">open clean App View ↗</a>.</em>'
+        )
+    elif is_wasm:
+        mode_hint = (
+            '<em>Running as an interactive app — want to inspect or edit the Python code directly? '
+            '<a href="./corestack_01_introduction_code.html" target="_blank" rel="noopener noreferrer">Open editable Python code in a new tab ↗</a>.</em>'
+        )
+    else:
+        mode_hint = "<em>Running locally in Marimo — public STAC and GeoServer layers load with zero API key.</em>"
+
+    mo.md(f"""
     # CoRE Stack 01 — Explore Tehsil Data APIs & Catalog Layers
 
     Interactive browser app edition of CoRE Stack's introductory notebook (`01_introduction.ipynb`).
     Pick any tehsil (or type `state/district/tehsil` below) to inspect live public CoRE Stack **STAC + GeoServer** layers with zero API key.
-    *Running as an interactive app — want to edit the Python code directly? [Open editable Python code ↗](./corestack_01_introduction_code.html).*
+    {mode_hint}
     """)
 
 
@@ -62,12 +78,7 @@ def _(mo):
     custom_tehsil_in = mo.ui.text(
         value="",
         placeholder="e.g. bihar/banka/banka",
-        label="Or type any state/district/tehsil",
-    )
-    api_key_input = mo.ui.text(
-        kind="password",
-        placeholder="Optional (used only for local API v2 calls)",
-        label="CoRE Stack API Key (optional)",
+        label="Or type state/district/tehsil",
     )
     api_endpoint_select = mo.ui.dropdown(
         options=[
@@ -81,7 +92,7 @@ def _(mo):
         value="/v2/get_tehsil_data/",
         label="Inspect CoRE Stack REST API v2 Endpoint",
     )
-    mo.hstack([tehsil_select, custom_tehsil_in, api_endpoint_select, api_key_input], widths=[1.1, 1.0, 1.0, 0.9], gap=1)
+    mo.hstack([tehsil_select, custom_tehsil_in, api_endpoint_select], justify="start", wrap=True, gap=1)
     return api_endpoint_select, custom_tehsil_in, tehsil_select
 
 
@@ -89,11 +100,11 @@ def _(mo):
 def _(api_endpoint_select, mo, pd):
     OPENAPI_CATALOG = {
         "/v2/get_tehsil_data/": (
-            "Return all precomputed micro-watershed and village tables for a tehsil (terrain, DEM, hydrology, cropping, LULC, Antyodaya, facilities, livestock).",
+            "Return all precomputed micro-watershed and village tables for a tehsil (terrain, elevation, hydrology, cropping, land cover, Antyodaya, facilities, livestock).",
             "state, district, tehsil",
         ),
         "/v2/get_mws_data/": (
-            "Return fortnightly precipitation, evapotranspiration, and runoff time series for one micro-watershed.",
+            "Return fortnightly rainfall, evaporation, and runoff time series for one micro-watershed.",
             "state, district, tehsil, mws_id",
         ),
         "/v2/get_mws_geometries/": (
@@ -110,7 +121,7 @@ def _(api_endpoint_select, mo, pd):
         ),
         "/v2/get_active_locations/": (
             "Return the nested list of states, districts, and blocks active on CoRE Stack.",
-            "(none — requires X-API-Key)",
+            "(none — requires X-API-Key for REST API; public STAC needs no key)",
         ),
     }
     ops_df = pd.DataFrame(
@@ -133,10 +144,24 @@ def _(api_endpoint_select, mo, pd):
 
 
 @app.cell
-def _(custom_tehsil_in, pd, requests, tehsil_select, urljoin):
+def _(custom_tehsil_in, pd, re, requests, tehsil_select, urljoin):
     STAC_ROOT = "https://spatio-temporal-asset-catalog.s3.ap-south-1.amazonaws.com/CorestackCatalogs_merged_collection/tehsil_wise/"
-    custom_parts = [p.strip().lower().replace(" ", "_") for p in custom_tehsil_in.value.split("/") if p.strip()]
-    state_s, district_s, tehsil_s = tuple(custom_parts[:3]) if len(custom_parts) == 3 else tehsil_select.value
+    raw_custom = custom_tehsil_in.value.strip()
+    custom_warning = None
+    if raw_custom:
+        parts = [p.strip().lower().replace(" ", "_") for p in raw_custom.split("/") if p.strip()]
+        valid_parts = len(parts) == 3 and all(re.fullmatch(r"[a-z0-9_-]+", p) for p in parts)
+        if valid_parts:
+            state_s, district_s, tehsil_s = tuple(parts)
+        else:
+            state_s, district_s, tehsil_s = tehsil_select.value
+            custom_warning = (
+                f"Ignored custom path `{raw_custom}` — expected exactly 3 parts `state/district/tehsil` "
+                "(letters, numbers, `_`, or `-`, e.g. `bihar/banka/banka`). Showing dropdown tehsil instead."
+            )
+    else:
+        state_s, district_s, tehsil_s = tehsil_select.value
+
     collection_url = urljoin(STAC_ROOT, f"{state_s}/{district_s}/{tehsil_s}/collection.json")
 
     FALLBACK_TERRAIN = pd.DataFrame(
@@ -155,11 +180,11 @@ def _(custom_tehsil_in, pd, requests, tehsil_select, urljoin):
         [
             {"name": "uid", "description": "Unique CoRE Stack micro-watershed identifier"},
             {"name": "area_in_ha", "description": "Micro-watershed area in hectares"},
-            {"name": "plain_area", "description": "Plain terrain share / area"},
-            {"name": "slopy_area", "description": "Moderate slope terrain area"},
-            {"name": "hill_slopes_area", "description": "Hill slope area"},
-            {"name": "valley_area", "description": "Valley bottom area"},
-            {"name": "ridge_area", "description": "Ridge area"},
+            {"name": "plain_area", "description": "Plain terrain area (ha)"},
+            {"name": "slopy_area", "description": "Moderate slope terrain area (ha)"},
+            {"name": "hill_slopes_area", "description": "Hill slope area (ha)"},
+            {"name": "valley_area", "description": "Valley bottom area (ha)"},
+            {"name": "ridge_area", "description": "Ridge area (ha)"},
         ]
     )
     assets_df = pd.DataFrame()
@@ -169,7 +194,7 @@ def _(custom_tehsil_in, pd, requests, tehsil_select, urljoin):
         col_resp = requests.get(collection_url, timeout=20)
         col_resp.raise_for_status()
         col_json = col_resp.json()
-        item_links = [lk for lk in col_json.get("links", []) if lk.get("rel") == "item"]
+        item_links = [lk for lk in col_json.get("links", []) if lk.get("rel") == "item" and lk.get("href")]
         stac_items = [
             {
                 "item_id": lk["href"].split("/")[-1].replace(".json", ""),
@@ -179,30 +204,40 @@ def _(custom_tehsil_in, pd, requests, tehsil_select, urljoin):
         ]
         terrain_link = next((x["href"] for x in stac_items if x["item_id"].endswith("_terrain_vector")), None)
         if terrain_link:
-            item_json = requests.get(terrain_link, timeout=20).json()
+            item_resp = requests.get(terrain_link, timeout=20)
+            item_resp.raise_for_status()
+            item_json = item_resp.json()
             cols_meta = item_json.get("properties", {}).get("table:columns", [])
             if cols_meta:
                 field_notes_df = pd.DataFrame(cols_meta)
             assets_df = pd.DataFrame(
                 [
                     {"Asset": k, "Title": v.get("title", ""), "Type": v.get("type", ""), "URL": v.get("href", "")}
-                    for k, v in item_json.get("assets", {}).items()
+                    for k, v in (item_json.get("assets") or {}).items()
                 ]
             )
-            data_href = item_json.get("assets", {}).get("data", {}).get("href", "")
+            data_href = (item_json.get("assets") or {}).get("data", {}).get("href", "")
             if data_href:
                 sep = "&" if "?" in data_href else "?"
-                wfs_resp = requests.get(f"{data_href}{sep}maxFeatures=120", timeout=25)
+                wfs_url = data_href if "maxFeatures=" in data_href else f"{data_href}{sep}maxFeatures=250"
+                wfs_resp = requests.get(wfs_url, timeout=25)
                 wfs_resp.raise_for_status()
                 feats = wfs_resp.json().get("features", [])
-                if feats:
-                    terrain_df = pd.DataFrame([f.get("properties", {}) for f in feats])
+                rows_live = [(f.get("properties") or {}) for f in feats if isinstance(f, dict)]
+                rows_live = [r for r in rows_live if r]
+                if rows_live:
+                    terrain_df = pd.DataFrame(rows_live)
                     live_mode = f"Live CoRE Stack STAC + WFS ({state_s}/{district_s}/{tehsil_s} · {len(terrain_df)} micro-watersheds)"
+                else:
+                    live_mode = f"Live STAC catalog found ({len(stac_items)} layers), but terrain WFS returned 0 features — showing sample terrain rows."
+        else:
+            live_mode = f"Live STAC catalog found ({len(stac_items)} layers), but no terrain_vector layer exists for `{state_s}/{district_s}/{tehsil_s}`."
     except Exception as exc:
         live_mode = f"Offline Fallback Snapshot ({exc})"
     return (
         assets_df,
         collection_url,
+        custom_warning,
         field_notes_df,
         live_mode,
         stac_items,
@@ -230,6 +265,7 @@ def _(
     assets_df,
     col_picker,
     collection_url,
+    custom_warning,
     field_notes_df,
     live_mode,
     mo,
@@ -237,20 +273,23 @@ def _(
     stac_items,
     terrain_df,
 ):
-    selected_cols = col_picker.value or list(terrain_df.columns[:6])
-    view_df = terrain_df[selected_cols]
-    csv_bytes = view_df.to_csv(index=False).encode("utf-8")
-
-    mo.vstack(
-        [
-            mo.md("## 2. Live Tehsil STAC Catalog & Terrain Dataset"),
-            mo.callout(
-                mo.md(
-                    f"**Data Source:** {live_mode}\n\n"
-                    f"**STAC Collection:** `{collection_url}` · **Published Layers in Tehsil:** `{len(stac_items)}`"
-                ),
-                kind="success" if live_mode.startswith("Live") else "warn",
+    selected_cols = [c for c in col_picker.value if c in terrain_df.columns]
+    blocks = [mo.md("## 2. Live Tehsil STAC Catalog & Terrain Dataset")]
+    if custom_warning:
+        blocks.append(mo.callout(mo.md(custom_warning), kind="warn"))
+    blocks.append(
+        mo.callout(
+            mo.md(
+                f"**Data Source:** {live_mode}\n\n"
+                f"**STAC Collection:** `{collection_url}` · **Published Layers in Tehsil:** `{len(stac_items)}`"
             ),
+            kind="success" if live_mode.startswith("Live CoRE Stack") else "warn",
+        )
+    )
+    if selected_cols:
+        view_df = terrain_df[selected_cols]
+        csv_bytes = view_df.to_csv(index=False).encode("utf-8")
+        blocks.append(
             mo.hstack(
                 [
                     col_picker,
@@ -263,17 +302,25 @@ def _(
                 ],
                 justify="space-between",
                 align="end",
-            ),
-            mo.ui.table(view_df.head(50), selection=None),
+                wrap=True,
+            )
+        )
+        blocks.append(mo.ui.table(view_df.head(50), selection=None))
+    else:
+        blocks.append(col_picker)
+        blocks.append(mo.callout(mo.md("Select at least one column above to preview and download the terrain table."), kind="info"))
+
+    blocks.extend(
+        [
             mo.md("### STAC Field Descriptions (`table:columns`)"),
             mo.ui.table(field_notes_df, selection=None),
             mo.md("### Published Downloads & QGIS Style Assets (`terrain_vector`)"),
-            mo.ui.table(assets_df, selection=None) if not assets_df.empty else mo.md("No asset table returned."),
+            mo.ui.table(assets_df, selection=None) if not assets_df.empty else mo.md("No asset table returned for this layer."),
             mo.md("### All Published Layers in This Tehsil Collection"),
-            mo.ui.table(pd.DataFrame(stac_items), selection=None) if stac_items else mo.md("Offline mode active."),
-        ],
-        gap=0.8,
+            mo.ui.table(pd.DataFrame(stac_items), selection=None) if stac_items else mo.md("Offline fallback mode active."),
+        ]
     )
+    mo.vstack(blocks, gap=0.8)
 
 
 if __name__ == "__main__":

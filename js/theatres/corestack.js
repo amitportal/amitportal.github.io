@@ -295,12 +295,16 @@ export function createCoreStackTheatre({ corestack: d }) {
       "Survey",
       "What can a village survey tell us?",
       "Mission Antyodaya records conditions in villages. The project groups responses into 21 indicators. Compare the share of villages in each group, then explore combinations that raise a question.",
-      "Choose an indicator and a separate profile",
-      "The chart shows national shares for one indicator. The profile combines several indicators. Changing one does not recalculate the other.",
+      "Compare an indicator and a multi-indicator profile",
+      "The bars show national shares for the selected indicator; the highlight strip below shows the chosen multi-indicator profile across India.",
       ({ select, say, detail }) => {
         function update() {
+          const cat = categories[category];
           const a = d.antyodaya_profiles[profile];
-          say(fmt(a.villages) + " villages · " + a.pct + "%", a.rule);
+          say(
+            `${cat.name}: ${cat.low_pct.toFixed(1)}% Low / ${cat.med_pct.toFixed(1)}% Med / ${cat.high_pct.toFixed(1)}% High`,
+            `Profile (${a.title}): ${a.villages.toLocaleString("en-US")} villages (${a.pct}%) — ${a.rule}`,
+          );
         }
         select(
           "Mission Antyodaya indicator",
@@ -337,7 +341,7 @@ export function createCoreStackTheatre({ corestack: d }) {
         const pad = small ? 20 : 38;
         const barW = w - pad * 2;
 
-        text(c, "Mission Antyodaya 2020 · 6,31,249 Surveyed Villages", w / 2, 24, 12.5, dim);
+        text(c, "Mission Antyodaya 2020 · 631,249 Surveyed Villages", w / 2, 24, 12.5, dim);
         text(c, a.name, w / 2, 50, small ? 16 : 21, ink, w - 28);
 
         // Exact 100%-stacked linear composition bar (zero O(n²) area×height distortion)
@@ -365,7 +369,16 @@ export function createCoreStackTheatre({ corestack: d }) {
           box(c, pad + labelW, ry - 8, (rowSpan * n * p) / 100, 16, cols[i], 4);
           text(c, n.toFixed(1) + "%", w - pad, ry, small ? 13 : 16, cols[i], valW - 4, "right", "mono");
         });
-        text(c, "Exact linear share of 6,31,249 surveyed villages (Low + Medium + High = 100%)", w / 2, h - 18, small ? 11 : 12.5, dim, w - 20);
+        const prof = d.antyodaya_profiles[profile];
+        text(
+          c,
+          `Profile: ${prof.title} — ${prof.villages.toLocaleString("en-US")} villages (${prof.pct}%)`,
+          w / 2,
+          h - 18,
+          small ? 10.5 : 12.5,
+          blue,
+          w - 20,
+        );
       },
     ),
     chapter(
@@ -404,7 +417,7 @@ export function createCoreStackTheatre({ corestack: d }) {
         const padR = small ? 88 : 118;
         const span = Math.max(70, w - padL - padR);
         const maxM = 200;
-        text(c, "20th Livestock Census · Millions Across 5,13,599 Villages", w / 2, 24, small ? 12 : 15, dim, w - 20);
+        text(c, "20th Livestock Census · Millions Across 513,599 Villages", w / 2, 24, small ? 12 : 15, dim, w - 20);
         animals.forEach((a, i) => {
           const y = h * (0.22 + i * 0.135);
           const active = herd === 0 || herd === (i < 2 ? 1 : 2);
@@ -470,25 +483,25 @@ export function createCoreStackTheatre({ corestack: d }) {
         slug: "corestack_02_know_your_micro_watershed",
         tag: "02 · Hydrology",
         title: "Know Your Micro-Watershed",
-        desc: "Plot fortnightly water balance (ΔG), cropping intensity, LULC, SoGE groundwater class, and upstream/downstream catchment maps.",
+        desc: "Plot fortnightly water balance (rain, evaporation, runoff), terrain shares, groundwater extraction stage, cropping intensity (2017–2024), and upstream/downstream links.",
       },
       {
         slug: "corestack_03_surface_waterbodies",
         tag: "03 · Storage",
         title: "Surface Waterbodies Analysis",
-        desc: "Compare Kharif, Rabi, and perennial Zaid seasonal water spreads against historical union footprints across Jamui and Banka.",
+        desc: "Compare monsoon (Kharif), post-monsoon (Rabi), and year-round (Zaid) surface water spreads against each pond or tank's full historical footprint across Jamui and Banka.",
       },
       {
         slug: "corestack_04_know_your_village",
         tag: "04 · Village Data",
         title: "Know Your Village",
-        desc: "Inspect Mission Antyodaya 2020 tiers, public facility proximity, 20th Livestock Census herds, and downloadable GeoJSON boundaries.",
+        desc: "Inspect Mission Antyodaya 2020 tiers, travel distances to schools, health centres, and banks, 20th Livestock Census herds, and downloadable GeoJSON boundaries.",
       },
       {
         slug: "corestack_05_use_stac",
-        tag: "05 · STAC & QML",
-        title: "Query & QML-Style STAC Layers",
-        desc: "Query api.stac.core-stack.org live, parse published QGIS .qml style XMLs, and plot official stream-order drainage maps in Python.",
+        tag: "05 · Map Catalog",
+        title: "Search & Style Map Layers (STAC)",
+        desc: "Search CoRE Stack's public map catalog by place or keyword, load official QGIS map style files (.qml), and render stream-order drainage maps live.",
       },
     ];
     container.innerHTML = `
@@ -498,7 +511,7 @@ export function createCoreStackTheatre({ corestack: d }) {
             <span class="badge cyan">5 Interactive Browser Apps · Live CoRE Stack Data (Code Editable)</span>
             <h4>Run All 5 CoRE Stack Village &amp; Watershed Apps Live in Your Browser</h4>
             <p>
-              Each tool opens immediately as an interactive app fetching live CoRE Stack tehsil, watershed, waterbody, and village layers with zero API key — and you can click <strong>Edit Code</strong> any time to open the full Python notebook.
+              Each tool opens immediately as an interactive app fetching live CoRE Stack tehsil, watershed, waterbody, and village layers with zero API key — and you can click <strong>Edit Code ✎</strong> any time to open the full Python notebook.
             </p>
           </div>
         </div>
@@ -511,8 +524,8 @@ export function createCoreStackTheatre({ corestack: d }) {
               <h5>${nb.title}</h5>
               <p>${nb.desc}</p>
               <div class="catalog-links">
-                <button type="button" class="btn btn-primary" data-open-marimo="${nb.slug}">Launch App ↗</button>
-                <a class="mini-link" href="./wasm/${nb.slug}_code.html" target="_blank" rel="noopener noreferrer">Edit Code ✎</a>
+                <button type="button" class="btn btn-primary" data-open-marimo="${nb.slug}">Launch App</button>
+                <button type="button" class="btn btn-secondary" data-open-marimo="${nb.slug}_code">Edit Code ✎</button>
                 <a class="mini-link" href="./wasm/${nb.slug}.html" target="_blank" rel="noopener noreferrer">Full Screen ↗</a>
               </div>
             </article>
