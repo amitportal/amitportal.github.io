@@ -75,7 +75,7 @@ def check_demos(page, base):
                 set_value("#theatre-scrubber", 63)
                 assert not errors, (lab, index, errors)
                 overflow = page.evaluate("""() => [...document.querySelectorAll(
-                    'body,.delimitation-tabs,.theatre-shell,.theatre-controls-bar,.theatre-sandbox,.choices,.vote-grid,.mini-controls'
+                    'body,.delimitation-tabs,.theatre-shell,.theatre-controls-bar,.theatre-sandbox,.choices,.vote-grid,.mini-controls,.f20-applet-panel,.cs-marimo-panel'
                 )].filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.className || el.tagName)""")
                 assert not overflow, (width, lab, index, overflow)
         print(f"Checked all chapters at {width}px")
@@ -102,6 +102,14 @@ def check_demos(page, base):
         assert "match" in outcome()
     click(".options .choices button", 2)
     assert "blank" in outcome()
+    assert page.locator(".f20-applet-panel").is_visible()
+    click("[data-mount-f20-applet]")
+    assert page.locator(".f20-inline-stage").is_visible()
+    assert "wasm/form20former_applet.html" in (page.locator(".f20-inline-iframe").get_attribute("src") or "")
+    click("[data-mount-f20-applet]")
+
+    click('[data-theatre="corestack"]')
+    assert page.locator(".cs-marimo-panel [data-open-marimo]").count() == 5
 
     click('[data-theatre="unroll"]')
     click(".act-pill", 2)
@@ -111,26 +119,31 @@ def check_demos(page, base):
     click(".options .choices button", 1)
     assert "follows" in outcome()
 
+    # Exercise Living Rights & Hero motion controls
     for group in page.locator(".mini-controls").all():
         for button in group.locator("button").all():
             button.evaluate("el => el.click()")
         group.locator(".motion-btn").evaluate("el => el.click()")
     assert page.locator(".motion-btn[aria-pressed=false]").count() == 8
 
-    # Avoid fetching third-party tiles in the automated regression check.
-    page.locator("#map-roads").evaluate("el => { if (el.checked) el.click() }")
-    page.evaluate("location.hash = '#atlas'")
-    page.wait_for_function("document.querySelector('#map-area').options.length === 116")
-    for layer in range(3):
-        click("#map-mode button", layer)
-        for year in range(8):
-            click("#map-years button", year)
-            assert "mm" in page.locator("#map-result").inner_text()
-    click("#himachal")
-    page.wait_for_function("document.querySelector('#map-area').options.length === 68")
-    click("#map-mode button", 1)
-    assert page.locator("#map-area option").count() == 36
-    assert "31,564" in page.locator("#map-result").inner_text()
+    # Exercise Step + on Essay Workbench across all 13 models to guarantee live stepping
+    page.wait_for_selector("#library-workbench .cdemo-pick-btn")
+    pick_btns = page.locator("#library-workbench .cdemo-pick-btn")
+    assert pick_btns.count() == 13
+    for idx in range(13):
+        click("#library-workbench .cdemo-pick-btn", idx)
+        before_txt = page.locator("#library-workbench .cdemo-readout").inner_text()
+        click("#library-workbench .cdemo-step-btn")
+        after_txt = page.locator("#library-workbench .cdemo-readout").inner_text()
+        assert after_txt != before_txt, f"Step + did not update model index {idx}"
+
+    # Verify Treatise Reader opens companion model expanded by default + renders native inline plots
+    page.evaluate("location.hash = '#concept-time-delimited-currency'")
+    page.wait_for_selector("#concept-modal-backdrop.open")
+    assert page.locator("#concept-modal-demo .cdemo-grid").is_visible()
+    assert page.locator("#concept-modal-body [data-inline-plot] canvas").count() == 2
+    assert page.locator("#concept-modal-body .concept-figure-btn").count() == 0
+    click("#concept-modal-close")
 
     page.locator("#catalog-search").fill("zznomatch")
     assert page.locator(".catalog-card").count() == 0
@@ -138,7 +151,7 @@ def check_demos(page, base):
     page.locator("#cmd-input").fill("migration flows")
     page.keyboard.press("Enter")
     page.wait_for_selector("#work-india_internal_migration_mapping:target")
-    print("Field maps and portfolio navigation passed.")
+    print("Portfolio labs, essay workbench, inline plots, and navigation passed.")
 
     page.goto(urljoin(base, "musings.html"), wait_until="domcontentloaded")
     page.wait_for_selector("#tax-matrix span")
@@ -147,7 +160,52 @@ def check_demos(page, base):
         assert page.locator("#tax-matrix span").count() == teams * 5
         assert f"{(teams - 1) * 5} avoidable" in page.locator("#tax-counts").inner_text()
     assert not errors, errors
-    print("Lab controls, Living Rights and Musings passed.")
+
+    page.goto(urljoin(base, "profile.html"), wait_until="domcontentloaded")
+    page.wait_for_selector("[data-domain-filter]")
+    for domain in ("policy", "frugal-ai", "geospatial", "institutions", "all"):
+        click(f'[data-domain-filter="{domain}"]')
+        assert page.locator(f'[data-domain-filter="{domain}"]').get_attribute("aria-pressed") == "true"
+        assert page.locator("#profile-filter-status").inner_text().strip()
+    click("#theme-toggle")
+    assert page.locator("#theme-toggle").get_attribute("aria-pressed") == "true"
+    click("#theme-toggle")
+    for width in (320, 390, 768, 1180, 1440):
+        page.set_viewport_size({"width": width, "height": 950})
+        overflow = page.evaluate("""() => [...document.querySelectorAll(
+            'body,.site-nav,.profile-hero,.profile-stat-card,.conviction-grid,.pillar-grid,.role-list,.systems-grid,.pub-list,.edu-grid'
+        )].filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.className || el.tagName)""")
+        assert not overflow, ("profile.html", width, overflow)
+
+    page.goto(urljoin(base, "notebook.html"), wait_until="domcontentloaded")
+    page.wait_for_selector(".nb-entry")
+    assert page.locator(".nb-entry [data-inline-plot] canvas").count() >= 1
+    for kind in ("lab", "research", "book", "writing", "all"):
+        click(f'[data-nb-kind="{kind}"]')
+        assert page.locator(f'[data-nb-kind="{kind}"]').get_attribute("aria-pressed") == "true"
+    page.locator("#nb-search").fill("NYAY")
+    assert page.locator(".nb-entry").count() >= 1
+    click("#nb-reset")
+    click('[data-open-marimo="nyay_land_mechanisms"]')
+    page.wait_for_selector("#marimo-modal-backdrop.open")
+    assert "wasm/nyay_land_mechanisms.html" in (page.locator("#marimo-iframe").get_attribute("src") or "")
+    click("#marimo-modal-close")
+    click('[data-open-marimo="form20former_applet"]')
+    page.wait_for_selector("#marimo-modal-backdrop.open")
+    assert "wasm/form20former_applet.html" in (page.locator("#marimo-iframe").get_attribute("src") or "")
+    click("#marimo-modal-close")
+    click('[data-open-marimo="corestack_05_use_stac"]')
+    page.wait_for_selector("#marimo-modal-backdrop.open")
+    assert "wasm/corestack_05_use_stac.html" in (page.locator("#marimo-iframe").get_attribute("src") or "")
+    click("#marimo-modal-close")
+    for width in (320, 390, 768, 1180, 1440):
+        page.set_viewport_size({"width": width, "height": 950})
+        overflow = page.evaluate("""() => [...document.querySelectorAll(
+            'body,.site-nav,.nb-hero,.nb-featured-applet,.nb-marimo-grid,.nb-feed,.nb-entry'
+        )].filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.className || el.tagName)""")
+        assert not overflow, ("notebook.html", width, overflow)
+    assert not errors, errors
+    print("Lab controls, Living Rights, Musings, Profile and Notebook passed.")
 
 
 if __name__ == "__main__":

@@ -22,6 +22,8 @@ ROOT = Path(__file__).resolve().parent.parent
 
 PUBLIC_FILES_GLOBS = [
     "index.html",
+    "notebook.html",
+    "profile.html",
     "musings.html",
     "README.md",
     "css/*.css",
@@ -31,6 +33,8 @@ PUBLIC_FILES_GLOBS = [
     "data/india-states/*.json",
     "assets/*.svg",
     "scripts/*.py",
+    "notebooks/*.py",
+    "writings/*",
 ]
 
 GENERIC_PROHIBITED_PATTERNS = [
@@ -89,7 +93,7 @@ def check_git_isolation(preserved_local_files: list[str], errors: list[str]) -> 
         if (
             any(path.endswith(ext) for ext in (".pdf", ".docx"))
             or path in preserved_local_files
-            or path.startswith((".env", ".applications", ".backup", ".references", "important-", "draft_"))
+            or path.startswith((".env", ".applications", ".backup", ".profile", ".references", "important-", "draft_"))
         ):
             errors.append(f"Untracked or staged private file visible to Git: {line}")
 
@@ -151,19 +155,7 @@ def check_assets_json_and_dom(errors: list[str]) -> None:
         errors.append("Expected exactly 36 states/UTs in delimitation.states")
 
     hp = data["delimitation"]["himachal"]
-    water = json.loads((ROOT / "data/bhavnagar.json").read_text(encoding="utf-8"))
-    if len(water) != 116 or len({f["properties"]["uid"] for f in water}) != 116:
-        errors.append("Expected 116 distinct Bhavnagar catchments")
-    for feature in water:
-        props = feature["properties"]
-        for field in ("Precipitation", "RunOff", "ET"):
-            if len(props[field]) != 8 or not all(0 <= v < float("inf") for v in props[field]):
-                errors.append(f"Invalid water series for {props['uid']} {field}")
-    shapes = json.loads((ROOT / "data/himachal.json").read_text(encoding="utf-8"))
-    seats = {row["properties"]["id"]: row["properties"]["population"]
-             for row in shapes if "id" in row["properties"]}
-    if len(shapes) != 104 or seats != {row["id"]: row["pop"] for row in hp["assembly"]}:
-        errors.append("Himachal maps must match the 68-seat baseline and 36-seat lab scenario")
+    seats = {row["id"]: row["pop"] for row in hp["assembly"]}
 
     drawing = json.loads((ROOT / "data/boundaries.json").read_text(encoding="utf-8"))
     local = drawing["local"]
@@ -173,7 +165,7 @@ def check_assets_json_and_dom(errors: list[str]) -> None:
     if not drawing["fingerprint"].startswith(hp["frozen_sha256"]):
         errors.append("The drawing and the constituency lab use different assignments")
     if {key: seat["population"] for key, seat in assembly.items()} != seats:
-        errors.append("The drawing and the field map must show the same Assembly seats")
+        errors.append("The drawing and portfolio benchmarks must show the same Assembly seats")
     if len(sides) != 2 or not sides.issubset(assembly) or not local["boundary"]:
         errors.append("The local view needs two Assembly seats and a shared boundary")
     for side in sides:
@@ -225,7 +217,7 @@ def check_assets_json_and_dom(errors: list[str]) -> None:
     if {d["code"] for d in hp["districts"]} != {r["id"] for r in hp["esre_audit"]}:
         errors.append("District shapes and isolation checks must cover the same areas")
 
-    for html_name in ("index.html", "musings.html"):
+    for html_name in ("index.html", "notebook.html", "profile.html", "musings.html"):
         html_path = ROOT / html_name
         if not html_path.exists():
             errors.append(f"Missing HTML page: {html_name}")
@@ -252,6 +244,34 @@ def check_assets_json_and_dom(errors: list[str]) -> None:
         "assets/concepts/instant-delivery-architecture.webp",
         "assets/concepts/lifetime-of-banknotes.webp",
         "assets/concepts/year-of-depreciation.webp",
+        "assets/form20-proof/type1_2022_tharad.webp",
+        "assets/form20-proof/type2_2014_dabhoi_reordered.webp",
+        "assets/form20-proof/type3_2017_mahuva_omitted_valid.webp",
+        "assets/form20-proof/type4_2007_tankara_borderless.webp",
+        "assets/form20-proof/type5_2007_abdasa_ro_defect.webp",
+        "assets/form20-proof/type6_2019_kheralu_scan.webp",
+        "data/writings_feed.json",
+        "feed.xml",
+        "wasm/form20former_applet.html",
+        "wasm/form20former_notebook.html",
+        "wasm/nyay_land_mechanisms.html",
+        "wasm/nyay_land_mechanisms_code.html",
+        "wasm/time_delimited_currency.html",
+        "wasm/time_delimited_currency_code.html",
+        "wasm/public_information_tax.html",
+        "wasm/public_information_tax_code.html",
+        "wasm/delimitation_link_cost.html",
+        "wasm/delimitation_link_cost_code.html",
+        "wasm/corestack_01_introduction.html",
+        "wasm/corestack_01_introduction_code.html",
+        "wasm/corestack_02_know_your_micro_watershed.html",
+        "wasm/corestack_02_know_your_micro_watershed_code.html",
+        "wasm/corestack_03_surface_waterbodies.html",
+        "wasm/corestack_03_surface_waterbodies_code.html",
+        "wasm/corestack_04_know_your_village.html",
+        "wasm/corestack_04_know_your_village_code.html",
+        "wasm/corestack_05_use_stac.html",
+        "wasm/corestack_05_use_stac_code.html",
     ]:
         asset_path = ROOT / req_asset
         if not asset_path.exists() or asset_path.stat().st_size == 0:
@@ -270,8 +290,10 @@ def check_assets_json_and_dom(errors: list[str]) -> None:
             errors.append(f"Expected 12 concept treatises in commons_archive.json, got {len(commons.get('concepts', []))}")
 
     page_js_pairs = [
-        ("index.html", ["app.js", "living-rights-animations.js", "library.js"]),
-        ("musings.html", ["musings.js"]),
+        ("index.html", ["app.js", "living-rights-animations.js", "library.js", "marimo-runner.js"]),
+        ("notebook.html", ["notebook.js", "marimo-runner.js"]),
+        ("profile.html", ["profile.js"]),
+        ("musings.html", ["musings.js", "marimo-runner.js"]),
     ]
     for html_name, scripts in page_js_pairs:
         html_ids = set(re.findall(r'id="([^"]+)"', (ROOT / html_name).read_text(encoding="utf-8")))

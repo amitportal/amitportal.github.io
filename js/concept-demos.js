@@ -132,6 +132,9 @@ const DEMO_DELIVERY = {
   intro:
     "Road vehicles haul three times more metal and driver mass than essentials across Bangalore (4.00× total mass, driving 7–11% of global emissions). Shift motors and switching into overhead solar cables, using banked curved switch rails (tan φ = v²/gR) so branching pods never brake or swing.",
   defaults: { modeIdx: 0, junction: 1, dwplrTarget: 90 },
+  step(st) {
+    st.modeIdx = (st.modeIdx + 1) % DELIVERY_MODES.length;
+  },
   controls() {
     return [
       {
@@ -406,6 +409,9 @@ const DEMO_CURRENCY = {
   intro:
     "Every banknote prints its issue year and 10% step values. Banks stop issuing notes older than 2 years; ordinary households spend or deposit in Year 3 at ₹0 loss with full cash privacy, while unbanked vaults step down 1%/day on the 1st–10th of each month (staying flat 11th–month-end) to ₹0 on 10 October.",
   defaults: { view: 1, day: 125, fullYears: 3 },
+  step(st) {
+    st.day = ((st.day + 30 - 1) % 365) + 1;
+  },
   controls(st) {
     return [
       {
@@ -494,10 +500,12 @@ const DEMO_CURRENCY = {
       ],
     };
   },
-  render(c, w, h, _t, st) {
+  render(c, w, h, t, st) {
     paintBackdrop(c, w, h, true);
     const small = w < 460;
     const totalYears = st.fullYears + 1;
+    // Live animated circulation/decay phase pulse
+    const animFrac = (t * 0.14) % 1;
 
     // Top-right mini banknote schematic showing printed Issue Year + 90%..10% ladder
     const noteW = small ? 132 : 168;
@@ -577,6 +585,14 @@ const DEMO_CURRENCY = {
       }
       line(c, pts, gold, 2.5);
 
+      // Animated circulating household pulse vs decaying hoarded vault pulse
+      const aDayTotal = Math.max(1, Math.round(animFrac * totalYears * 365));
+      const aYr = Math.min(totalYears, Math.floor((aDayTotal - 1) / 365) + 1);
+      const aVal = aYr < totalYears ? 100 : year4DayInfo(((aDayTotal - 1) % 365) + 1).value;
+      const ax = padL + animFrac * chartW;
+      dot(c, ax, topY + 2, 4.2, mint);
+      dot(c, ax, botY - (aVal / 100) * chartH, 4.5, aVal > 0 ? gold : red);
+
       for (let yr = 0; yr <= totalYears; yr++) {
         const tx = xAtYr(yr);
         line(c, [[tx, topY], [tx, botY]], "#ffffff24", 1, [2, 4]);
@@ -589,7 +605,7 @@ const DEMO_CURRENCY = {
       const sx = padL + (st.day / 365) * chartW;
       const sy = botY - (curVal / 100) * chartH;
       line(c, [[sx, topY], [sx, botY]], ink + "88", 1.2, [3, 3]);
-      dot(c, sx, sy, 5.5, curVal === 100 ? mint : curVal > 0 ? gold : red);
+      dot(c, sx, sy, 6 + Math.sin(t * 4) * 1.1, curVal === 100 ? mint : curVal > 0 ? gold : red);
       dot(c, sx, topY + 2, 4, mint);
     } else {
       // Exact 365-day intra-month step schedule (1st–10th ramp + 11th–30th flat plateau)
@@ -606,6 +622,11 @@ const DEMO_CURRENCY = {
       }
       line(c, pts, gold, 2.6);
 
+      // Animated live pulse tracing the 365-day step staircase
+      const aDay = Math.max(1, Math.min(365, Math.round(1 + animFrac * 364)));
+      const aInfo = year4DayInfo(aDay);
+      dot(c, xAtDay(aDay), botY - (aInfo.value / 100) * chartH, 4.6, aInfo.value > 0 ? mint : red);
+
       let acc = 1;
       for (let m = 0; m < 12; m++) {
         const mx = xAtDay(acc);
@@ -620,7 +641,7 @@ const DEMO_CURRENCY = {
       const sx = xAtDay(st.day);
       const sy = botY - (info.value / 100) * chartH;
       line(c, [[sx, topY], [sx, botY]], ink + "88", 1.2, [3, 3]);
-      dot(c, sx, sy, 6, info.value > 0 ? gold : red);
+      dot(c, sx, sy, 6 + Math.sin(t * 4) * 1.1, info.value > 0 ? gold : red);
       text(c, `${info.dayInMonth} ${info.monthName}: ₹${info.value}`, Math.min(w - padR - 56, Math.max(padL + 56, sx)), Math.max(topY + 14, sy - 16), 10.5, ink, 118, "center", "mono");
     }
   },
@@ -647,6 +668,11 @@ const DEMO_LAND = {
   intro:
     "Owners self-declare value D semi-annually. Under-declaring below D* = V/1.15 (87% of true value V) creates falling forfeiture exposure max(0, V − 1.15D), while over-declaring or hoarding extra plots raises 10-year tax carry 10·τ·D — forming a convex U-shaped cost bowl minimized at truthful valuation.",
   defaults: { typeIdx: 4, extraCount: 2, declPct: 75 },
+  step(st) {
+    st.typeIdx = (st.typeIdx + 1) % LAND_TYPES.length;
+    if (!LAND_TYPES[st.typeIdx].allowMulti) st.extraCount = 1;
+    else st.extraCount = st.typeIdx === 4 ? 2 : 1;
+  },
   controls(st) {
     const tObj = LAND_TYPES[st.typeIdx];
     return [
@@ -714,40 +740,154 @@ const DEMO_LAND = {
       ],
     };
   },
-  render(c, w, h, _t, st) {
+  render(c, w, h, t, st) {
     paintBackdrop(c, w, h, true);
-    const small = w < 460;
+    const small = w < 480;
     const V = 20; // ₹20 Lakhs true value
     const lt = LAND_TYPES[st.typeIdx];
     const mult = lt.allowMulti ? st.extraCount : 1;
     const effRate = lt.rate * mult;
     const declL = (V * st.declPct) / 100;
+    const curLoss = Math.max(0, V - 1.15 * declL);
+    const curTax10 = declL * effRate * 10;
+    const curTot = curLoss + curTax10;
 
-    text(c, `Convex Harberger Cost Scissors · ${lt.label} × ${mult} (${(effRate * 100).toFixed(1)}%/yr)`, w / 2, 19, small ? 11 : 13.2, ink, w - 20);
-    text(c, "Falling under-declaration forfeiture max(0, V−1.15D) crosses rising 10-yr tax 10·τ·D at D* = 87% V", w / 2, 37, small ? 9 : 10.6, dim, w - 20);
+    text(
+      c,
+      `7% Hold ~50% of Farm Area  ·  Self-Assessed Redistribution (${lt.label} × ${mult})`,
+      w / 2,
+      18,
+      small ? 10 : 12.8,
+      ink,
+      w - 20,
+    );
+    text(
+      c,
+      "Left: 50-parcel concentration & live release to landless cultivators  ·  Right: Truth Scissors C(D)",
+      w / 2,
+      36,
+      small ? 8.6 : 10.2,
+      dim,
+      w - 20,
+    );
 
-    const padL = small ? 42 : 52;
-    const padR = 18;
-    const topY = 56;
-    const botY = h - 52;
-    const cw = w - padL - padR;
+    // ===== LEFT HALF (46%): 7% Hold ~50% Agrarian/Urban Concentration & Live Redistribution Grid =====
+    const lx0 = 14;
+    const lw = Math.round(w * 0.45) - 16;
+    const topY = 54;
+    const botY = h - 48;
+    const gridH = botY - topY;
+    strokeBox(c, lx0, topY, lw, gridH, "#0b1c2e", "#2b4764", 8, 1);
+
+    // 50 land parcels (10 cols × 5 rows): top 25 parcels = 50% area held by top 7% landlords / idle speculators
+    // Calculate how many of those 25 hoarded parcels unlock under current tax + buyout pressure
+    const releaseFrac =
+      lt.id === "primary"
+        ? 0.0
+        : lt.id === "cult"
+          ? (st.declPct < 87 ? 0.32 : 0.08)
+          : clamp01((effRate / 0.08) * 0.72 + (st.declPct < 87 ? 0.28 : 0.05));
+    const releasedCount = Math.round(releaseFrac * 25);
+    const animTransferIdx = releasedCount > 0 ? Math.floor(t * 2.2) % releasedCount : -1;
+
+    text(c, "50 PARCELS: TOP 7% OWN 50% AREA", lx0 + lw / 2, topY + 14, small ? 8 : 9, gold, lw - 12, "center", "mono");
+
+    const cols = 10;
+    const rows = 5;
+    const gx0 = lx0 + 10;
+    const gy0 = topY + 26;
+    const gw = lw - 20;
+    const gh = gridH - 64;
+    const cellW = gw / cols;
+    const cellH = gh / rows;
+
+    for (let r = 0; r < rows; r++) {
+      for (let colIdx = 0; colIdx < cols; colIdx++) {
+        const idx = r * cols + colIdx;
+        const cx = gx0 + colIdx * cellW + 2;
+        const cy = gy0 + r * cellH + 2;
+        const pw = cellW - 4;
+        const ph = cellH - 4;
+        const isTopHalf = idx < 25;
+        let fill = "#285e73"; // active smallholders / 93%
+        let rim = null;
+
+        if (isTopHalf) {
+          if (idx < releasedCount) {
+            fill = idx === animTransferIdx ? ink : mint;
+            rim = mint;
+          } else {
+            fill = lt.id === "primary" || lt.id === "cult" ? blue + "bb" : red + "bb";
+          }
+        }
+        box(c, cx, cy, pw, ph, fill, 3);
+        if (rim && idx === animTransferIdx) {
+          strokeBox(c, cx - 1, cy - 1, pw + 2, ph + 2, null, gold, 4, 1.5);
+        }
+      }
+    }
+
+    // Animated redistribution pulse across parcel separator when parcels unlock
+    const sepY = gy0 + gh * 0.5;
+    line(c, [[gx0, sepY], [gx0 + gw, sepY]], gold + "cc", 1.3, [4, 3]);
+    if (releasedCount > 0) {
+      const pu = (t * 0.55) % 1;
+      const px = gx0 + ((animTransferIdx % cols) + 0.5) * cellW;
+      const py0 = gy0 + (Math.floor(animTransferIdx / cols) + 0.5) * cellH;
+      const py1 = gy0 + gh - 6;
+      line(c, [[px, py0], [px, py1]], mint + "99", 1.3, [2, 2]);
+      dot(c, px, lerp(py0, py1, pu), 3.4, gold);
+    }
+
+    const statusY = botY - 24;
+    text(
+      c,
+      releasedCount > 0
+        ? `${releasedCount}/25 hoarded parcels released to landless`
+        : lt.id === "primary"
+          ? "Primary home shielded at 1.0% · 0 forced sale"
+          : "Active cultivated farm stays with cultivator (0.5%)",
+      lx0 + lw / 2,
+      statusY,
+      small ? 7.8 : 8.8,
+      releasedCount > 0 ? mint : blue,
+      lw - 10,
+      "center",
+      "mono",
+    );
+    text(
+      c,
+      "Red = Hoarded 7% · Mint = Unlocked · Teal = 93% Base",
+      lx0 + lw / 2,
+      statusY + 13,
+      small ? 7.4 : 8.2,
+      dim,
+      lw - 10,
+    );
+
+    // ===== RIGHT HALF (50%): Convex Harberger Truth Scissors C(D) =====
+    const rx0 = Math.round(w * 0.5) + 22;
+    const rx1 = w - 16;
+    const cw = Math.max(90, rx1 - rx0);
     const ch = botY - topY;
-    const maxY = 22; // Lakhs on Y axis
-    const xAtPct = (p) => padL + ((p - 40) / 90) * cw;
+    const maxY = 22;
+    const xAtPct = (p) => rx0 + ((p - 40) / 90) * cw;
     const yAtL = (lakhs) => botY - clamp01(lakhs / maxY) * ch;
 
     for (const lv of [0, 5, 10, 15, 20]) {
       const gy = yAtL(lv);
-      line(c, [[padL, gy], [w - padR, gy]], "#ffffff16", 1);
-      text(c, `₹${lv}L`, padL - 6, gy, 9, dim, 36, "right", "mono");
+      line(c, [[rx0, gy], [rx1, gy]], "#ffffff16", 1);
+      text(c, `₹${lv}L`, rx0 - 5, gy, 8.5, dim, 34, "right", "mono");
     }
 
-    // Vertical kink line at D* = 100 / 1.15 = 86.96% where state-buyout forfeiture hits 0
+    // Shaded Under-Declaration Forfeiture Zone (< 87%) & Truth Zone (87–100%)
     const kinkX = xAtPct(100 / 1.15);
-    line(c, [[kinkX, topY], [kinkX, botY]], mint + "55", 1.3, [4, 4]);
-    text(c, "D* = 87% (₹17.4L)", kinkX, topY + 10, 9, mint);
+    const trueX = xAtPct(100);
+    box(c, rx0, topY, kinkX - rx0, ch, red + "14", 0);
+    box(c, kinkX, topY, trueX - kinkX, ch, mint + "16", 0);
+    line(c, [[kinkX, topY], [kinkX, botY]], mint + "66", 1.2, [4, 4]);
+    text(c, "D* 87%", kinkX, topY + 10, 8.5, mint);
 
-    // True intersecting curves + their convex sum C(D)
     const forfeitPts = [];
     const tax10Pts = [];
     const totalCostPts = [];
@@ -759,46 +899,52 @@ const DEMO_LAND = {
       tax10Pts.push([xAtPct(p), yAtL(tax10)]);
       totalCostPts.push([xAtPct(p), yAtL(loss115 + tax10)]);
     }
-    line(c, forfeitPts, red, 2.1);
-    line(c, tax10Pts, gold, 2.1);
-    line(c, totalCostPts, mint, 2.8);
+    line(c, forfeitPts, red, 2);
+    line(c, tax10Pts, gold, 2);
+    line(c, totalCostPts, mint, 2.7);
 
-    // Scrubber at st.declPct
+    // Animated equilibrium tracer dot along the convex cost bowl C(D)
+    const sweepPct = 40 + ((t * 16) % 90);
+    const sweepD = (V * sweepPct) / 100;
+    const sweepTot = Math.max(0, V - 1.15 * sweepD) + sweepD * effRate * 10;
+    dot(c, xAtPct(sweepPct), yAtL(sweepTot), 3.6, ink);
+
     const sx = xAtPct(st.declPct);
-    const curLoss = Math.max(0, V - 1.15 * declL);
-    const curTax10 = declL * effRate * 10;
-    const curTot = curLoss + curTax10;
     line(c, [[sx, topY], [sx, botY]], ink + "88", 1.2, [3, 3]);
-    dot(c, sx, yAtL(curLoss), 4.5, red);
-    dot(c, sx, yAtL(curTax10), 4.5, gold);
-    dot(c, sx, yAtL(curTot), 6, mint);
-    text(c, `Total ₹${curTot.toFixed(1)}L`, Math.min(w - padR - 46, Math.max(padL + 46, sx)), Math.max(topY + 24, yAtL(curTot) - 13), 10, mint, 96, "center", "mono");
+    dot(c, sx, yAtL(curLoss), 4.2, red);
+    dot(c, sx, yAtL(curTax10), 4.2, gold);
+    dot(c, sx, yAtL(curTot), 6 + Math.sin(t * 4) * 1, mint);
+    text(
+      c,
+      `C(D) ₹${curTot.toFixed(1)}L`,
+      Math.min(rx1 - 42, Math.max(rx0 + 42, sx)),
+      Math.max(topY + 22, yAtL(curTot) - 13),
+      9.2,
+      mint,
+      88,
+      "center",
+      "mono",
+    );
 
-    for (const p of [40, 60, 80, 100, 120]) {
-      text(c, p + "%", xAtPct(p), botY + 13, 9.2, p === 100 ? mint : dim, 34, "center", "mono");
+    for (const p of [40, 70, 100, 130]) {
+      text(c, p + "%", xAtPct(p), botY + 13, 8.8, p === 100 ? mint : dim, 34, "center", "mono");
     }
 
-    const ly = h - 16;
+    const ly = h - 14;
     [
       [mint, "Total Cost Bowl C(D)"],
-      [red, "Forfeiture max(0, V−1.15D)"],
-      [gold, "10-Yr Tax Carry 10·τ·D"],
+      [red, "Forfeiture (115% State)"],
+      [gold, "10-Yr Tax Carry 10·τ·m·D"],
     ].forEach(([col, lbl], i) => {
-      const lx = padL + i * (cw / 3);
-      dot(c, lx + 4, ly, 4, col);
-      text(c, lbl, lx + 11, ly, small ? 8.3 : 9.6, col, cw / 3 - 13, "left");
+      const seg = (w - 28) / 3;
+      const lx = 14 + i * seg;
+      dot(c, lx + 4, ly, 3.6, col);
+      text(c, lbl, lx + 11, ly, small ? 8 : 9.3, col, seg - 14, "left");
     });
   },
 };
 
 /* ==================== MODEL 4: RECONCEPTUALISED NYAY (2019) ==================== */
-
-const NYAY_PRESETS = [
-  { label: "Essay Case (₹7k true → ₹4k)", trueWage: 7000, declWage: 4000, trueWealth: 120000, declWealth: 75000, exempt: false, repeat: false },
-  { label: "Honest Vulnerable (₹3.5k)", trueWage: 3500, declWage: 3500, trueWealth: 40000, declWealth: 40000, exempt: false, repeat: false },
-  { label: "Repeat Cheater (Asset Call)", trueWage: 7000, declWage: 4000, trueWealth: 120000, declWealth: 75000, exempt: false, repeat: true },
-  { label: "Pregnant / Differently-Abled", trueWage: 5000, declWage: 3500, trueWealth: 60000, declWealth: 50000, exempt: true, repeat: false },
-];
 
 const DEMO_NYAY = {
   id: "reconceptualised-nyay",
@@ -806,170 +952,176 @@ const DEMO_NYAY = {
   year: "2019",
   pillar: "political-economy",
   is3D: false,
-  title: "Reconceptualised NYAY: Incentive-Compatibility & Statistical Pre-Flagging",
-  eyebrow: "2019 Social Security Blueprint · q* Deterrence Threshold & ₹2L Cap",
+  title: "Reconceptualised NYAY: All Four Propositions in One View",
+  eyebrow: "2019 Social Security Blueprint · Self-Declaration, Pre-Flagged Audits, ₹2L Cap & Humane Shield",
   intro:
-    "Applicants self-declare income d (topped up to ₹6,000) and wealth (≤ ₹2,00,000). Under-reporting gains (6000 − d) if uncalled, but loses (w − d − 1) if called to public work at d + ₹1 — so concentrating a 1.5% population audit inside a ≤3.5% statistically flagged anomaly tail makes conditional call risk q > q* and deters cheating.",
-  defaults: { presetIdx: 0, declWage: 4000 },
+    "All four pillars operate simultaneously without a corruptible inspectorate: honest poor households self-file for an instant top-up to ₹6,000/mo; concentrating a 1.5% population audit inside a ≤3.5% statistically pre-flagged anomaly tail creates ~43% work-call risk (> break-even q*); repeat cheaters face asset buyout at declared wealth (capped at ₹2,00,000); and pregnant women, infant mothers, and differently-abled citizens are strictly exempt.",
+  defaults: { trueWage: 7000, declWage: 4000, declWealth: 75000 },
+  step(st) {
+    const wages = [5500, 7000, 9000, 11000];
+    const nextIdx = (wages.indexOf(st.trueWage) + 1) % wages.length;
+    st.trueWage = wages[nextIdx];
+    st.declWage = Math.min(st.declWage, Math.max(2500, st.trueWage - 2500));
+  },
   controls() {
     return [
       {
-        type: "pills",
-        key: "presetIdx",
-        label: "Worked cases from the 2019 blueprint",
-        options: NYAY_PRESETS.map((p, i) => ({ value: i, label: p.label })),
-        onChange: (next, cur) => {
-          cur.declWage = NYAY_PRESETS[next].declWage;
-        },
+        type: "slider",
+        key: "trueWage",
+        label: "Strategic cheater's true monthly income w (honest poor shown alongside at ₹3,500)",
+        min: 4500,
+        max: 12000,
+        step: 500,
+        format: (v) => fmtInr(v) + "/mo",
       },
       {
         type: "slider",
         key: "declWage",
-        label: "Self-declared monthly income d (NYAY top-up below ₹6,000)",
+        label: "Cheater's self-declared monthly income d (NYAY tops up below ₹6,000)",
         min: 2000,
-        max: 7500,
+        max: 6000,
         step: 500,
         format: (v) => fmtInr(v) + "/mo",
+      },
+      {
+        type: "slider",
+        key: "declWealth",
+        label: "Repeat cheater's declared wealth (vs ₹1.20L true wealth · ₹2L eligibility cap)",
+        min: 40000,
+        max: 120000,
+        step: 5000,
+        format: (v) => fmtInr(v),
       },
     ];
   },
   summarize(st) {
-    const p = NYAY_PRESETS[st.presetIdx];
-    const decl = st.declWage;
-    const nyayGrant = Math.max(0, 6000 - decl);
-    const underRep = Math.max(0, p.trueWage - decl);
-    const workCallWage = decl + 1;
-    const wageLossIfCalled = Math.max(0, p.trueWage - workCallWage);
-    const wealthLoss = p.repeat ? Math.max(0, p.trueWealth - p.declWealth) : 0;
+    const wTrue = st.trueWage;
+    const d = Math.min(st.declWage, wTrue);
+    const nyayGrant = Math.max(0, 6000 - d);
+    const workOffer = d + 1;
+    const lossIfCalled = Math.max(0, wTrue - workOffer);
+    const qFlag = 0.43; // 1.5% population audit concentrated inside 3.5% anomaly tail
+    const qStar = nyayGrant > 0 && nyayGrant + lossIfCalled > 0 ? nyayGrant / (nyayGrant + lossIfCalled) : 0;
+    const expectedCheat = (1 - qFlag) * nyayGrant - qFlag * lossIfCalled;
+    const wealthLoss = Math.max(0, 120000 - st.declWealth);
+    const deterred = expectedCheat < 0 || nyayGrant === 0;
 
-    if (p.exempt) {
-      return {
-        headline: "Humane safeguard active: no punitive work call or buyout",
-        summary:
-          "The essay explicitly protects pregnant women, mothers with infants, differently-abled persons, and severely disadvantaged groups from harsh deterrence actions.",
-        metrics: [
-          { k: "NYAY Support", v: fmtInr(nyayGrant) + "/mo", tone: "mint" },
-          { k: "Penalty Exemption", v: "Protected", tone: "cyan" },
-          { k: "Wealth Ceiling", v: "₹2,00,000", tone: "gold" },
-          { k: "Bureaucratic Bribe", v: "₹0 (self-filed)", tone: "mint" },
-        ],
-      };
-    }
-    if (underRep === 0 || nyayGrant === 0) {
-      return {
-        headline: `Honest / Non-claimant declaration (${fmtInr(decl)}/mo): zero audit downside`,
-        summary:
-          "When declared income matches true earnings (or ≥ ₹6,000), a public work offer at Declared + ₹1 imposes zero loss. Genuine poor households receive support without chasing local inspectors.",
-        metrics: [
-          { k: "True / Declared Wage", v: fmtInr(p.trueWage), tone: "mint" },
-          { k: "NYAY Top-Up", v: fmtInr(nyayGrant) + "/mo", tone: "cyan" },
-          { k: "Break-Even Audit q*", v: "0% (Truthful)", tone: "mint" },
-          { k: "Wealth Ceiling", v: "₹2,00,000", tone: "gold" },
-        ],
-      };
-    }
-    const qStar = (nyayGrant / (nyayGrant + wageLossIfCalled)) * 100;
     return {
-      headline: p.repeat
-        ? `Repeat cheater: -${fmtInr(wealthLoss)} asset buyout at declared ${fmtInr(p.declWealth)}`
-        : `Deterrence threshold q* = ${qStar.toFixed(1)}% conditional call risk (met via 1.5% / 3.5% flag pool)`,
+      headline: deterred
+        ? `All 4 pillars aligned: cheater expected gain = ${expectedCheat < 0 ? "-" : ""}${fmtInr(Math.abs(expectedCheat))}/mo (q = 43% > q* = ${(qStar * 100).toFixed(0)}%)`
+        : `Borderline case: q* = ${(qStar * 100).toFixed(0)}% vs 43% tail — repeat asset buyout (-${fmtInr(wealthLoss)}) closes the gap`,
       summary:
-        `Uncalled gain is +${fmtInr(nyayGrant)}/mo while work-call loss is -${fmtInr(wageLossIfCalled)}/mo (@ ${fmtInr(workCallWage)}). Concentrating a 1.5% population audit inside a 3.5% statistically flagged anomaly tail yields q ≈ 43% > q* (${qStar.toFixed(1)}%), making expected cheating gain negative!`,
+        `Honest poor household (₹3,500) gets +₹2,500/mo with ₹0 audit downside; under-reporter (w=${fmtInr(wTrue)}, d=${fmtInr(d)}) faces ${fmtInr(nyayGrant)} gain vs -${fmtInr(lossIfCalled)} call loss at q ≈ 43%; repeat offender loses ${fmtInr(wealthLoss)} on asset buyout; pregnant/infant/differently-abled applicants stay fully exempt.`,
       metrics: [
-        { k: "Tempted NYAY Gain", v: `+${fmtInr(nyayGrant)}/mo`, tone: "gold" },
-        { k: "Work Call Loss", v: `-${fmtInr(wageLossIfCalled)}/mo`, tone: "coral" },
-        { k: "Break-Even q* (Flagged)", v: `${qStar.toFixed(1)}% (< 43% tail)`, tone: "cyan" },
-        { k: "Repeat Asset Loss", v: p.repeat ? `-${fmtInr(wealthLoss)}` : `${fmtInr(p.trueWealth - p.declWealth)} at risk`, tone: "purple" },
+        { k: "1 · Honest Poor (₹3.5k)", v: "+₹2,500 → ₹6k/mo", tone: "mint" },
+        { k: "2 · Cheater E[Δ] @ 43%", v: `${expectedCheat < 0 ? "-" : "+"}${fmtInr(Math.abs(expectedCheat))}/mo`, tone: expectedCheat <= 0 ? "mint" : "coral" },
+        { k: "3 · Repeat Asset Loss", v: `-${fmtInr(wealthLoss)} (Cap ₹2L)`, tone: "purple" },
+        { k: "4 · Humane Shield", v: "Exempt & Protected", tone: "cyan" },
+      ],
+      propositions: [
+        "Self-File Without Bribes: Poor households (≤ ₹2L net wealth, no urban pucca-home collateral) self-declare income and receive instant top-up to ₹6,000/mo.",
+        `Statistical Pre-Flagging: Concentrating a 1.5% exemplary audit into the ≤3.5% anomaly tail creates q ≈ 43% conditional call risk (> q* = ${(qStar * 100).toFixed(0)}%) at Declared + ₹1.`,
+        `Repeat-Cheater Asset Buyout: Consented purchase of non-sentimental assets at declared ${fmtInr(st.declWealth)} vs ₹1.20L true value inflicts -${fmtInr(wealthLoss)} loss, making non-poor actively refuse mistaken inclusion.`,
+        "Humane Constitutional Exemptions: Pregnant women, mothers with infants, differently-abled persons, and severely disadvantaged groups are never subjected to punitive work calls or buyouts.",
       ],
     };
   },
-  render(c, w, h, _t, st) {
+  render(c, w, h, t, st) {
     paintBackdrop(c, w, h, true);
-    const small = w < 480;
-    const p = NYAY_PRESETS[st.presetIdx];
-    const decl = st.declWage;
-    const nyayGrant = Math.max(0, 6000 - decl);
-    const workOffer = decl + 1;
-    const underRep = Math.max(0, p.trueWage - decl);
-    const lossIfCalled = Math.max(0, p.trueWage - workOffer);
+    const small = w < 500;
+    const wTrue = st.trueWage;
+    const d = Math.min(st.declWage, wTrue);
+    const nyayGrant = Math.max(0, 6000 - d);
+    const workOffer = d + 1;
+    const lossIfCalled = Math.max(0, wTrue - workOffer);
+    const qFlag = 0.43;
+    const qStar = nyayGrant > 0 && nyayGrant + lossIfCalled > 0 ? nyayGrant / (nyayGrant + lossIfCalled) : 0;
+    const expectedCheat = (1 - qFlag) * nyayGrant - qFlag * lossIfCalled;
+    const wealthLoss = Math.max(0, 120000 - st.declWealth);
 
-    text(c, `NYAY Self-Declaration & Deterrence Math · True Wage w = ${fmtInr(p.trueWage)}/mo`, w / 2, 19, small ? 11 : 13.2, ink, w - 20);
-    text(c, "Left: Monthly payoffs  ·  Right: Expected net cheating gain E[Δ(q)] vs conditional call risk q", w / 2, 37, small ? 8.8 : 10.5, dim, w - 20);
+    text(c, "Reconceptualised NYAY · Complete 4-Pillar Self-Enforcing Architecture", w / 2, 17, small ? 10.5 : 13, ink, w - 20);
 
-    // Left panel (44% width): Exact linear payoff bars
-    const leftW = w * 0.43;
-    const barTop = 64;
-    const barBot = h - 54;
-    const maxPay = 11000;
-    const cols = [
-      { lbl: "Honest", val: Math.max(p.trueWage, 6000), col: mint },
-      { lbl: "Uncalled", val: p.trueWage + nyayGrant, col: underRep > 0 ? gold : dim },
-      { lbl: p.exempt ? "Exempt" : "Called", val: p.exempt ? p.trueWage + nyayGrant : workOffer, col: p.exempt ? blue : underRep > 0 ? red : mint },
+    // ===== TOP HALF: Animated Statistical Pre-Flagging & Humane Shield Pipeline =====
+    const pipeTop = 32;
+    const pipeH = Math.round(h * 0.42);
+    const pyMid = pipeTop + pipeH * 0.5;
+    const padX = 16;
+    const xSrc = padX + (small ? 44 : 58);
+    const xMid = w * 0.48;
+    const xDst = w - padX - (small ? 58 : 78);
+    const bwSrc = small ? 82 : 108;
+    const bwMid = small ? 102 : 138;
+    const bwDst = small ? 108 : 148;
+
+    // 3 live lanes: Honest Poor (top), Humane Shield (mid), Flagged Anomaly Tail (bottom)
+    const lanes = [
+      { y: pipeTop + pipeH * 0.2, col: mint, midLbl: "Verified Poor", dstLbl: "Instant ₹6,000 Floor", speed: 0.38 },
+      { y: pipeTop + pipeH * 0.5, col: blue, midLbl: "Humane Shield", dstLbl: "Zero Penalty Exempt", speed: 0.31 },
+      { y: pipeTop + pipeH * 0.82, col: expectedCheat <= 0 ? gold : red, midLbl: "≤3.5% Flag Tail", dstLbl: "1.5% Call → q ≈ 43%", speed: 0.46 },
     ];
-    const cw3 = (leftW - 24) / 3;
-    cols.forEach((cl, i) => {
-      const cx = 16 + (i + 0.5) * cw3;
-      const bw = Math.min(44, cw3 * 0.68);
-      const maxH = barBot - barTop;
-      const bh = (cl.val / maxPay) * maxH;
-      box(c, cx - bw / 2, barTop, bw, maxH, "#102337", 5);
-      box(c, cx - bw / 2, barBot - bh, bw, bh, cl.col, 5);
-      text(c, fmtInr(cl.val), cx, barBot - bh - 10, small ? 8.5 : 10, cl.col, cw3 + 4, "center", "mono");
-      text(c, cl.lbl, cx, barBot + 14, small ? 8.8 : 10, ink, cw3);
+
+    lanes.forEach((ln, i) => {
+      line(c, [[xSrc + bwSrc / 2, pyMid], [xMid - bwMid / 2, ln.y]], ln.col + "88", 1.6);
+      line(c, [[xMid + bwMid / 2, ln.y], [xDst - bwDst / 2, ln.y]], ln.col + "cc", 1.8);
+      pulseDot(c, xSrc + bwSrc / 2, pyMid, xMid - bwMid / 2, ln.y, t * ln.speed + i * 0.25, 3, ink);
+      pulseDot(c, xMid + bwMid / 2, ln.y, xDst - bwDst / 2, ln.y, t * ln.speed + i * 0.25 + 0.5, 3.2, ln.col);
+
+      strokeBox(c, xMid - bwMid / 2, ln.y - 13, bwMid, 26, "#0d2236", ln.col, 6, 1.3);
+      text(c, ln.midLbl, xMid, ln.y, small ? 8.2 : 9.4, ln.col, bwMid - 8);
+
+      strokeBox(c, xDst - bwDst / 2, ln.y - 13, bwDst, 26, "#0d2236", ln.col, 6, 1.3);
+      text(c, ln.dstLbl, xDst, ln.y, small ? 8 : 9.2, ink, bwDst - 8);
     });
 
-    // Right panel (52% width): Incentive-compatibility curve E[Δ(q)] = (1-q)*nyayGrant - q*lossIfCalled
-    const rx0 = w * 0.49;
-    const rx1 = w - 18;
-    const rw = rx1 - rx0;
-    const zeroY = (barTop + barBot) * 0.5;
-    const halfH = (barBot - barTop) * 0.44;
-    const scaleY = Math.max(2500, nyayGrant, lossIfCalled);
+    strokeBox(c, xSrc - bwSrc / 2, pyMid - 28, bwSrc, 56, "#10283d", gold, 8, 1.5);
+    text(c, "Self-Declared", xSrc, pyMid - 9, small ? 8.8 : 10, gold, bwSrc - 8);
+    text(c, "ID + Consent", xSrc, pyMid + 7, small ? 8 : 9, ink, bwSrc - 8);
+    text(c, "₹0 Bribe", xSrc, pyMid + 20, 8.2, mint, bwSrc - 8, "center", "mono");
 
-    strokeBox(c, rx0, barTop, rw, barBot - barTop, "#0c1e31", "#2b4764", 7, 1);
-    line(c, [[rx0 + 8, zeroY], [rx1 - 8, zeroY]], ink + "66", 1.2, [4, 4]);
-    text(c, "E[Δ] = ₹0 (Truthful dominates below)", rx0 + 12, zeroY - 9, 8.5, dim, rw - 20, "left");
+    // ===== BOTTOM HALF: Simultaneous 4-Proposition Outcome Matrix (Zero Clicking Needed!) =====
+    const matTop = pipeTop + pipeH + 10;
+    const matH = h - matTop - 12;
+    const gap = 8;
+    const cardW = (w - padX * 2 - gap * 3) / 4;
+    const cards = [
+      {
+        num: "01 · HONEST POOR",
+        title: "w = ₹3,500",
+        stat: "+₹2,500 → ₹6,000",
+        sub: "d + ₹1 work = ₹0 loss",
+        col: mint,
+      },
+      {
+        num: "02 · CHEATER (w→d)",
+        title: `${fmtInr(wTrue)} → ${fmtInr(d)}`,
+        stat: `E[Δ] ${expectedCheat < 0 ? "-" : "+"}${fmtInr(Math.abs(expectedCheat))}`,
+        sub: `q*=${(qStar * 100).toFixed(0)}% vs 43% tail`,
+        col: expectedCheat <= 0 ? mint : red,
+      },
+      {
+        num: "03 · REPEAT ASSET",
+        title: `Decl ${fmtInr(st.declWealth)}`,
+        stat: `-${fmtInr(wealthLoss)} Call`,
+        sub: "Cap ≤ ₹2L · No Pucca",
+        col: purple,
+      },
+      {
+        num: "04 · HUMANE SHIELD",
+        title: "Pregnant / Disabled",
+        stat: "100% Protected",
+        sub: "No harsh work/buyout",
+        col: blue,
+      },
+    ];
 
-    const xAtQ = (q) => rx0 + 12 + q * (rw - 24);
-    const yAtGain = (g) => zeroY - Math.max(-1, Math.min(1, g / scaleY)) * halfH;
-
-    if (!p.exempt && underRep > 0 && nyayGrant > 0) {
-      const g0 = nyayGrant;
-      const g1 = -lossIfCalled;
-      const qStar = g0 / (g0 + lossIfCalled);
-      const qFlagTail = 0.43; // 1.5% population audit concentrated inside 3.5% flagged anomaly tail
-
-      // Shaded deterrence zone q >= qStar
-      const qStarX = xAtQ(qStar);
-      box(c, qStarX, barTop + 2, rx1 - 10 - qStarX, barBot - barTop - 4, mint + "16", 4);
-      line(c, [[xAtQ(0), yAtGain(g0)], [xAtQ(1), yAtGain(g1)]], gold, 2.4);
-      dot(c, qStarX, zeroY, 5, mint);
-      text(c, `q* = ${(qStar * 100).toFixed(0)}%`, qStarX, zeroY + 15, 9.2, mint, 72, "center", "mono");
-
-      const flagX = xAtQ(qFlagTail);
-      const flagGain = (1 - qFlagTail) * g0 - qFlagTail * lossIfCalled;
-      line(c, [[flagX, barTop + 8], [flagX, barBot - 8]], blue + "aa", 1.3, [3, 3]);
-      dot(c, flagX, yAtGain(flagGain), 5, blue);
-      text(c, "Flag tail 43%", flagX, barTop + 14, 8.5, blue, 76, "center", "mono");
-    } else {
-      line(c, [[xAtQ(0), zeroY], [xAtQ(1), zeroY]], mint, 2.4);
-      text(c, p.exempt ? "Humane Exemption Protected" : "Honest Filing · 0 Cheating Incentive", (rx0 + rx1) / 2, zeroY - 22, 9.8, mint, rw - 16);
-    }
-    text(c, "q = 0%", xAtQ(0), barBot + 14, 8.5, dim, 40, "left", "mono");
-    text(c, "q = 100%", xAtQ(1), barBot + 14, 8.5, dim, 54, "right", "mono");
-
-    // Bottom wealth cap & repeat-offender banner
-    text(
-      c,
-      p.repeat
-        ? `Repeat Cheater Asset Call: True Wealth ${fmtInr(p.trueWealth)} bought at Declared ${fmtInr(p.declWealth)} (-${fmtInr(p.trueWealth - p.declWealth)})`
-        : `Wealth Cap ₹2,00,000 · Statistical pre-flagging concentrates 1.5% audit into ≤3.5% anomaly tail (q ≈ 43%)`,
-      w / 2,
-      h - 14,
-      small ? 8.6 : 10,
-      p.repeat ? red : dim,
-      w - 24,
-    );
+    cards.forEach((cd, i) => {
+      const cx = padX + i * (cardW + gap);
+      strokeBox(c, cx, matTop, cardW, matH, "#0b1d30", cd.col + "aa", 8, 1.3);
+      text(c, cd.num, cx + cardW / 2, matTop + 15, small ? 7.4 : 8.4, cd.col, cardW - 8, "center", "mono");
+      text(c, cd.title, cx + cardW / 2, matTop + matH * 0.38, small ? 8.2 : 9.6, ink, cardW - 8);
+      text(c, cd.stat, cx + cardW / 2, matTop + matH * 0.64, small ? 8.8 : 10.6, cd.col, cardW - 6, "center", "mono");
+      text(c, cd.sub, cx + cardW / 2, matTop + matH - 13, small ? 7.2 : 8.3, dim, cardW - 8);
+    });
   },
 };
 
@@ -999,6 +1151,9 @@ const DEMO_CLIMATE = {
   intro:
     "Erratic heat shifts pollinators to higher altitudes and threatens 5–15% staple yields while grid outages rot unstored harvests. Combine decentralized solar canals, FPO micro-mills, 1-acre-per-10–20k Play-Farms, twice-daily cooked eRTF, and a 40%→10% workforce transition with elder pensions.",
   defaults: { shockIdx: 1, stageIdx: 3 },
+  step(st) {
+    st.stageIdx = (st.stageIdx + 1) % CLIMATE_STAGES.length;
+  },
   controls() {
     return [
       {
@@ -1140,6 +1295,9 @@ const DEMO_LADKI = {
   intro:
     "Accommodating individual women inside male hierarchies leaves root cages intact, and handing out a scooty or phone under 12-hour curfews yields deadweight loss. Interlock curfew-free post-10+2 housing, women-coded rural transit, 150-day SHG/MGNREGA work, open Panchayat voting, and peer solar grids.",
   defaults: { stageIdx: 3 },
+  step(st) {
+    st.stageIdx = (st.stageIdx + 1) % FEMINIST_STAGES.length;
+  },
   controls() {
     return [
       {
@@ -1266,6 +1424,10 @@ const DEMO_SCIENCE = {
   intro:
     "A closed Gurukul cult locks both hind leg and front leg inside a sacred fence, swallowing contradictions and endorsing unverified claims. Science keeps the hind leg on reproducible proof, probes forward with the front leg, and lifts the hind leg whenever experiment refutes the old foundation.",
   defaults: { mode: 1, caseIdx: 0 },
+  step(st) {
+    st.caseIdx = (st.caseIdx + 1) % SCIENCE_CASES.length;
+    if (st.caseIdx === 0) st.mode = st.mode === 1 ? 0 : 1;
+  },
   controls() {
     return [
       {
@@ -1399,6 +1561,9 @@ const DEMO_EDUCATION = {
   intro:
     "Purely technical institutes built engineering capability while starving empathy, dissent, and cross-class solidarity — and fee-walled private liberal arts serve only the wealthy. Lift universities into need-blind free-speech spaces with IIT Humanities schools, Civic Hackathons, and Global South exchanges.",
   defaults: { stageIdx: 3 },
+  step(st) {
+    st.stageIdx = (st.stageIdx + 1) % EDU_STAGES.length;
+  },
   controls() {
     return [
       {
@@ -1493,6 +1658,9 @@ const DEMO_PLATFORMS = {
   intro:
     "Unlike spoken conversation in air, digital bits pass through opaque tracking servers that can manipulate voters. Any platform reaching >1 million citizens — and every political party or leader website — falls under four statutory tiers audited by an independent, open-source-elected Digital Transparency Agency (DTA, 3-year lifetime term cap).",
   defaults: { tierIdx: 3, openShare: 55 },
+  step(st) {
+    st.tierIdx = (st.tierIdx + 1) % PLATFORM_TIERS.length;
+  },
   controls() {
     return [
       {
@@ -1604,6 +1772,10 @@ const DEMO_AADHAAR = {
   intro:
     "Constitutional bodily autonomy means a citizen may at most share — never part ways with — their biometrics. Guarantee uninterrupted negligible-cost internet as a right, open-source UIDAI's code, enforce Virtual ID (VID) via encrypted official clients, and replace researcher harassment with Good-Samaritan bug bounties.",
   defaults: { mode: 1, stressIdx: 0 },
+  step(st) {
+    st.stressIdx = (st.stressIdx + 1) % AADHAAR_STRESS.length;
+    if (st.stressIdx === 0) st.mode = st.mode === 1 ? 0 : 1;
+  },
   controls() {
     return [
       {
@@ -1707,6 +1879,10 @@ const DEMO_WITBD = {
   intro:
     "Design a social contract where the state is physically and structurally unable to invade recognized rights: police and military share the same public internet as citizens, open-source non-lethal policing gear cannot fire unless recording, and communities own ad-hoc power grids and listening circles.",
   defaults: { mode: 1, testIdx: 0 },
+  step(st) {
+    st.testIdx = (st.testIdx + 1) % WITBD_TESTS.length;
+    if (st.testIdx === 0) st.mode = st.mode === 1 ? 0 : 1;
+  },
   controls() {
     return [
       {
@@ -1857,6 +2033,9 @@ const DEMO_EXPANDED = {
   intro:
     "Rights expand when collective state and technological capacity expands. Explore how four concrete conversions — a 7-hour workday with 4h apprenticeships, 300M shared vehicles, live-location cooked PDS, and offline LAN + audio-library squares — turn wasted capacity into universal guarantees.",
   defaults: { domIdx: 0, mobilization: 75 },
+  step(st) {
+    st.domIdx = (st.domIdx + 1) % EXPANDED_DOMAINS.length;
+  },
   controls() {
     return [
       {
@@ -1961,9 +2140,9 @@ const LAYER_META = [
       "reimagining-instant-delivery-economy-and-infrastructure-futuristic-ideas",
       "impact-of-climate-change-on-food-security-and-its-effect-on-food-growers-from-a-marginalized-background",
     ],
-    systems: ["CoRE Stack Village Atlas (116 Catchments · 4.21M Facilities)"],
-    systemAnchor: "#atlas",
-    systemActionLabel: "Open 3D Water Atlas ↑",
+    systems: ["CoRE Stack Village Atlas (600,000+ Villages · 4.21M Facilities)"],
+    systemAnchor: "#lab-corestack",
+    systemActionLabel: "Open CoRE Stack Village Lab ↑",
   },
   {
     id: "layer-2",
@@ -2025,6 +2204,9 @@ const DEMO_CONSTELLATION = {
   intro:
     "Five years of independent study (2014–2019) connected physics, cognitive neuroscience, political economy, and justice directly into twelve policy proposals (2019–2023) and five deployed public tools (2024–2026). Click any 3D deck below or drag to orbit.",
   defaults: { layerFocus: 0 },
+  step(st) {
+    st.layerFocus = (st.layerFocus + 1) % 5;
+  },
   controls() {
     return [
       {
@@ -2410,7 +2592,15 @@ export function mountConceptWorkbench(containerEl, opts = {}) {
     syncLoop();
   });
   stepBtn.addEventListener("click", () => {
-    simTime += 0.8;
+    const model = CONCEPT_DEMOS[activeId];
+    const st = getState(activeId);
+    if (typeof model.step === "function") {
+      model.step(st);
+      syncModeBar();
+      renderControls();
+      renderReadoutAndActions();
+    }
+    simTime += 0.9;
     paint();
   });
   viewBtn.addEventListener("click", () => {
@@ -2475,12 +2665,23 @@ export function mountConceptWorkbench(containerEl, opts = {}) {
     document.addEventListener("visibilitychange", onVisChange);
   }
 
+  const MARIMO_FOR_DEMO = {
+    "reconceptualised-nyay": { slug: "nyay_land_mechanisms", label: "Edit NYAY & Land Math in Python (Marimo WASM) ↗" },
+    "land-re-acquisition-and-re-distribution": { slug: "nyay_land_mechanisms", label: "Edit Land & NYAY Math in Python (Marimo WASM) ↗" },
+    "time-delimited-currency": { slug: "time_delimited_currency", label: "Edit Currency Curve in Python (Marimo WASM) ↗" },
+    "epistemic-constellation": { slug: "delimitation_link_cost", label: "Edit Delimitation Math in Python (Marimo WASM) ↗" },
+  };
+
   function renderReadoutAndActions() {
     const model = CONCEPT_DEMOS[activeId];
     const st = getState(activeId);
     const info = model.summarize(st, archive);
 
-    readoutBox.innerHTML = `<strong class="cdemo-readout-head">${escHtml(info.headline)}</strong><p class="cdemo-readout-text">${escHtml(info.summary)}</p>`;
+    const propsHtml =
+      info.propositions && info.propositions.length
+        ? `<ol class="cdemo-props-list">${info.propositions.map((pr) => `<li>${escHtml(pr)}</li>`).join("")}</ol>`
+        : "";
+    readoutBox.innerHTML = `<strong class="cdemo-readout-head">${escHtml(info.headline)}</strong><p class="cdemo-readout-text">${escHtml(info.summary)}</p>${propsHtml}`;
     metricsGrid.innerHTML = (info.metrics || [])
       .map(
         (m) =>
@@ -2489,6 +2690,15 @@ export function mountConceptWorkbench(containerEl, opts = {}) {
       .join("");
 
     actionsRow.innerHTML = "";
+    const marimoSpec = MARIMO_FOR_DEMO[activeId];
+    if (marimoSpec) {
+      const mBtn = document.createElement("button");
+      mBtn.type = "button";
+      mBtn.className = "cdemo-link-btn cdemo-marimo-btn";
+      mBtn.dataset.openMarimo = marimoSpec.slug;
+      mBtn.textContent = marimoSpec.label;
+      actionsRow.appendChild(mBtn);
+    }
     if (mode === "full") {
       if (activeId === "epistemic-constellation") {
         const layerId = info.layerActionId || "all";
@@ -2663,6 +2873,7 @@ export function mountConceptWorkbench(containerEl, opts = {}) {
   return {
     setDemo,
     setConstellationLayer,
+    resize: resizeCanvas,
     destroy,
     getActiveId: () => activeId,
   };

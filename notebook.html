@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Notebook — Writings, Books, Research &amp; Marimo Python Labs | Amit Kumar</title>
+  <meta name="description" content="Living notebook of Amit Kumar: regular writings, ideas in progress, book recommendations, research commentary, article marginalia, and editable browser-native Marimo WebAssembly Python labs.">
+  <meta name="author" content="Amit Kumar">
+  <link rel="icon" type="image/png" sizes="64x64" href="./assets/favicon.png">
+  <link rel="icon" href="./favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png">
+  <link rel="alternate" type="application/rss+xml" title="Amit Kumar — Living Notebook RSS" href="./feed.xml">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Amit Kumar — Living Notebook, Books, Research &amp; Python Labs">
+  <meta property="og:description" content="Regular writings, reading notes, research commentary, and editable Marimo WebAssembly Python notebooks you can run and modify right in the browser.">
+  <meta property="og:url" content="https://amitportal.github.io/notebook.html">
+  <meta property="og:image" content="https://amitportal.github.io/assets/og-card.svg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:creator" content="@amit_portal">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-nav">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <img src="./assets/favicon.png" alt="Amit Kumar" width="32" height="32">
+        <span>Amit Kumar</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary menu">
+        <a class="nav-link nav-page-link" href="./index.html">← Portfolio</a>
+        <a class="nav-link active" href="#stream">Stream</a>
+        <a class="nav-link" href="#marimo-labs">Marimo Python Labs</a>
+        <a class="nav-link" href="#authoring">How It Updates</a>
+        <span class="nav-divider" aria-hidden="true"></span>
+        <a class="nav-link nav-page-link" href="./profile.html">Profile ↗</a>
+        <a class="nav-link nav-page-link" href="./musings.html">Musings ↗</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle color theme">Light Mode</button>
+        <button type="button" class="icon-btn mobile-menu-btn" id="mobile-menu-btn" aria-expanded="false" aria-controls="mobile-nav-drawer" aria-label="Open navigation menu">
+          <span aria-hidden="true">☰</span>
+          <span>Menu</span>
+        </button>
+      </div>
+    </div>
+
+    <nav class="mobile-nav-drawer" id="mobile-nav-drawer" aria-label="Mobile menu" hidden>
+      <div class="container mobile-nav-list">
+        <a class="mobile-nav-link accent" href="./index.html">← Back to Main Portfolio</a>
+        <a class="mobile-nav-link" href="#stream">Writings, Books &amp; Research Stream</a>
+        <a class="mobile-nav-link" href="#marimo-labs">Editable Marimo Python Labs</a>
+        <a class="mobile-nav-link" href="#authoring">How Entries Are Added</a>
+        <a class="mobile-nav-link accent" href="./profile.html">Full Personal &amp; Work Profile ↗</a>
+        <a class="mobile-nav-link accent" href="./musings.html">Musings &amp; Public Info Tax ↗</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main">
+    <!-- HERO -->
+    <section class="nb-hero">
+      <div class="container">
+        <div class="eyebrow">Living Notebook · Writings · Books · Research · Interactive Apps</div>
+        <h1 class="nb-title">Working Notes, Reading &amp; <span class="accent">Interactive Browser Apps</span></h1>
+        <p class="lead" style="max-width:74ch">
+          A living public workspace for essays, book recommendations, research commentary, and browser-native Python apps that open ready to play right away — with one-click access to view and edit the underlying Python code whenever you want.
+        </p>
+        <div class="nb-hero-actions">
+          <a class="btn btn-primary" href="#marimo-labs">Open Interactive Apps ↓</a>
+          <a class="btn btn-secondary" href="./feed.xml" target="_blank" rel="noopener noreferrer">RSS Feed (feed.xml) ↗</a>
+          <a class="btn btn-secondary" href="./index.html#library">644 Books &amp; 12 Archival Treatises →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- LIVE INTERACTIVE MARIMO APPS (CODE EDITABLE ANY TIME) -->
+    <section class="section section-alt" id="marimo-labs">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">Runs Right in Your Browser · Zero Server · Code Editable Any Time</div>
+          <h2>Play with the models live — or click Edit Code to change the Python</h2>
+          <p class="lead">
+            Every tool below opens directly as a working interactive app with editable inputs and sliders. Want to inspect or rewrite the Python formulas underneath? Click <strong>Edit Code ✎</strong> on any card or inside the top bar of any running app.
+          </p>
+        </div>
+
+        <article class="nb-featured-applet">
+          <div>
+            <div class="catalog-meta">
+              <span class="badge emerald">Featured Interactive App · Runs in Browser · Code Editable</span>
+              <a class="mini-link" href="./index.html#lab-form20">Paired With Form20Former Lab →</a>
+            </div>
+            <h3>Form20Former v2 — Fast, Low-Cost Booth-Result Digitisation App</h3>
+            <p>
+              Upload an official Indian election Form 20 PDF, scan image, or CSV table — or try built-in historical cases including blind headerless sheets and the 2007 Abdasa Returning Officer <code>=SUM()</code> bug (<code>131 != 503</code>). Checks every polling booth's vote sum automatically and stops for human review instead of guessing (zero digit fabrication).
+            </p>
+          </div>
+          <div class="catalog-links">
+            <button type="button" class="btn btn-primary" data-open-marimo="form20former_applet">Launch Digitisation App ↗</button>
+            <button type="button" class="btn btn-secondary" data-open-marimo="form20former_notebook">Edit Python Code ✎</button>
+            <a class="mini-link" href="./wasm/form20former_applet.html" target="_blank" rel="noopener noreferrer">Full Screen ↗</a>
+          </div>
+        </article>
+
+        <div class="nb-marimo-grid">
+          <article class="nb-marimo-card">
+            <div class="catalog-meta"><span class="badge gold">Policy Simulator · Interactive App</span></div>
+            <h3>Test Self-Declared Income &amp; Land Taxes</h3>
+            <p>Change income guarantees, tax rates (0.5%–4.0%), buyout prices, and audit rates to see whether telling the truth beats cheating under NYAY and land redistribution.</p>
+            <div class="catalog-links">
+              <button type="button" class="btn btn-primary" data-open-marimo="nyay_land_mechanisms">Launch App ↗</button>
+              <button type="button" class="btn btn-secondary" data-open-marimo="nyay_land_mechanisms_code">Edit Code ✎</button>
+              <a class="mini-link" href="./wasm/nyay_land_mechanisms.html" target="_blank" rel="noopener noreferrer">Full Screen ↗</a>
+            </div>
+          </article>
+
+          <article class="nb-marimo-card">
+            <div class="catalog-meta"><span class="badge cyan">Monetary Design · Interactive App</span></div>
+            <h3>Time-Limited Banknotes vs Hidden Cash Hoards</h3>
+            <p>Pick a banknote denomination, hoard size, and monthly step-drop window (days 1–10 vs flat days 11–end) to compare ordinary households against unbanked vaults.</p>
+            <div class="catalog-links">
+              <button type="button" class="btn btn-primary" data-open-marimo="time_delimited_currency">Launch App ↗</button>
+              <button type="button" class="btn btn-secondary" data-open-marimo="time_delimited_currency_code">Edit Code ✎</button>
+              <a class="mini-link" href="./wasm/time_delimited_currency.html" target="_blank" rel="noopener noreferrer">Full Screen ↗</a>
+            </div>
+          </article>
+
+          <article class="nb-marimo-card">
+            <div class="catalog-meta"><span class="badge emerald">Public Data &amp; AI · Interactive App</span></div>
+            <h3>Public Information Tax &amp; Booth-Result Check</h3>
+            <p>Calculate avoidable cloud OCR waste across 200 million scanned pages, then edit your own booth vote row to test when an automated reader should stop instead of guessing.</p>
+            <div class="catalog-links">
+              <button type="button" class="btn btn-primary" data-open-marimo="public_information_tax">Launch App ↗</button>
+              <button type="button" class="btn btn-secondary" data-open-marimo="public_information_tax_code">Edit Code ✎</button>
+              <a class="mini-link" href="./wasm/public_information_tax.html" target="_blank" rel="noopener noreferrer">Full Screen ↗</a>
+            </div>
+          </article>
+
+          <article class="nb-marimo-card">
+            <div class="catalog-meta"><span class="badge violet">Governance · Interactive App</span></div>
+            <h3>Fair Seat Sizes &amp; State Representation</h3>
+            <p>Adjust target Assembly seat sizes, Parliament nesting ratios, or enter any state of your own to see how open rules reshape representation in 2026.</p>
+            <div class="catalog-links">
+              <button type="button" class="btn btn-primary" data-open-marimo="delimitation_link_cost">Launch App ↗</button>
+              <button type="button" class="btn btn-secondary" data-open-marimo="delimitation_link_cost_code">Edit Code ✎</button>
+              <a class="mini-link" href="./wasm/delimitation_link_cost.html" target="_blank" rel="noopener noreferrer">Full Screen ↗</a>
+            </div>
+          </article>
+        </div>
+
+        <div class="nb-suite-head" id="corestack-marimo-labs">
+          <div class="eyebrow">CoRE Stack Rural Planning · 5 Live Interactive Browser Apps</div>
+          <h3>Explore Indian villages, watersheds &amp; waterbodies right in your browser</h3>
+          <p class="lead">
+            Converted from the five official CoRE Stack notebooks (Hilsa, Banka, Jamui, Masalia — plus custom tehsil input). Each opens directly as an interactive app fetching live public data with zero API key, with one-click access to the Python code.
+          </p>
+        </div>
+
+        <div class="nb-marimo-grid">
+          <article class="nb-marimo-card">
+            <div class="catalog-meta"><span class="badge cyan">CoRE Stack 01 · Interactive App</span></div>
+            <h3>01 · Explore Tehsil Data &amp; Catalog Layers</h3>
+            <p>Inspect CoRE Stack's public tehsil datasets, check available layers and column definitions, and download terrain CSV tables for any active block.</p>
+            <div class="catalog-links">
+              <button type="button" class="btn btn-primary" data-open-marimo="corestack_01_introduction">Launch App ↗</button>
+              <button type="button" class="btn btn-secondary" data-open-marimo="corestack_01_introduction_code">Edit Code ✎</button>
+              <a class="mini-link" href="./wasm/corestack_01_introduction.html" target="_blank" rel="noopener noreferrer">Full Screen ↗</a>
+            </div>
+          </article>
+
+          <article class="nb-marimo-card">
+            <div class="catalog-meta"><span class="badge cyan">CoRE Stack 02 · Interactive App</span></div>
+            <h3>02 · Know Your Micro-Watershed</h3>
+            <p>Plot fortnightly water balance (rain, evaporation, runoff), terrain shares, groundwater extraction stage, cropping intensity (2017–2024), and upstream/downstream links.</p>
+            <div class="catalog-links">
+              <button type="button" class="btn btn-primary" data-open-marimo="corestack_02_know_your_micro_watershed">Launch App ↗</button>
+              <button type="button" class="btn btn-secondary" data-open-marimo="corestack_02_know_your_micro_watershed_code">Edit Code ✎</button>
+              <a class="mini-link" href="./wasm/corestack_02_know_your_micro_watershed.html" target="_blank" rel="noopener noreferrer">Full Screen ↗</a>
+            </div>
+          </article>
+
+          <article class="nb-marimo-card">
+            <div class="catalog-meta"><span class="badge cyan">CoRE Stack 03 · Interactive App</span></div>
+            <h3>03 · Analyse Surface Waterbodies</h3>
+            <p>Compare monsoon (Kharif), post-monsoon (Rabi), and year-round (Zaid) surface water storage across ponds, tanks, and reservoirs in Jamui, Banka, or your own tehsil.</p>
+            <div class="catalog-links">
+              <button type="button" class="btn btn-primary" data-open-marimo="corestack_03_surface_waterbodies">Launch App ↗</button>
+              <button type="button" class="btn btn-secondary" data-open-marimo="corestack_03_surface_waterbodies_code">Edit Code ✎</button>
+              <a class="mini-link" href="./wasm/corestack_03_surface_waterbodies.html" target="_blank" rel="noopener noreferrer">Full Screen ↗</a>
+            </div>
+          </article>
+
+          <article class="nb-marimo-card">
+            <div class="catalog-meta"><span class="badge cyan">CoRE Stack 04 · Interactive App</span></div>
+            <h3>04 · Know Your Village</h3>
+            <p>Inspect Mission Antyodaya village survey indicators, travel distances to schools, clinics, and banks, Livestock Census counts, and downloadable village GeoJSON maps.</p>
+            <div class="catalog-links">
+              <button type="button" class="btn btn-primary" data-open-marimo="corestack_04_know_your_village">Launch App ↗</button>
+              <button type="button" class="btn btn-secondary" data-open-marimo="corestack_04_know_your_village_code">Edit Code ✎</button>
+              <a class="mini-link" href="./wasm/corestack_04_know_your_village.html" target="_blank" rel="noopener noreferrer">Full Screen ↗</a>
+            </div>
+          </article>
+
+          <article class="nb-marimo-card">
+            <div class="catalog-meta"><span class="badge emerald">CoRE Stack 05 · Interactive App</span></div>
+            <h3>05 · Search &amp; Style Map Layers (STAC)</h3>
+            <p>Search CoRE Stack's public catalog by place or keyword, load official QGIS <code>.qml</code> cartography styles, and render stream-order drainage maps live.</p>
+            <div class="catalog-links">
+              <button type="button" class="btn btn-primary" data-open-marimo="corestack_05_use_stac">Launch App ↗</button>
+              <button type="button" class="btn btn-secondary" data-open-marimo="corestack_05_use_stac_code">Edit Code ✎</button>
+              <a class="mini-link" href="./wasm/corestack_05_use_stac.html" target="_blank" rel="noopener noreferrer">Full Screen ↗</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- LIVING STREAM: WRITINGS, BOOKS, RESEARCH & LINKS -->
+    <section class="section" id="stream">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">Living Stream · Regularly Updated</div>
+          <h2>Writings, research commentary, books &amp; links</h2>
+          <p class="lead">
+            Filter by entry type, topic tag, or search across every note. Entries support rich interactive plots, embedded Marimo Python labs, and direct permalinks.
+          </p>
+        </div>
+
+        <div class="nb-toolbar">
+          <div class="filter-tabs" id="nb-kind-tabs" role="group" aria-label="Filter stream by entry type">
+            <button type="button" class="filter-tab active" data-nb-kind="all" aria-pressed="true">All Entries</button>
+            <button type="button" class="filter-tab" data-nb-kind="writing" aria-pressed="false">Writings &amp; Ideas</button>
+            <button type="button" class="filter-tab" data-nb-kind="research" aria-pressed="false">Research Commentary</button>
+            <button type="button" class="filter-tab" data-nb-kind="book" aria-pressed="false">Book Notes</button>
+            <button type="button" class="filter-tab" data-nb-kind="link" aria-pressed="false">Links &amp; Marginalia</button>
+            <button type="button" class="filter-tab" data-nb-kind="lab" aria-pressed="false">Python Labs</button>
+          </div>
+          <input type="search" class="catalog-search" id="nb-search" placeholder="Search writings, books, papers, or tags…" aria-label="Search Notebook entries">
+        </div>
+
+        <div class="nb-tag-row" id="nb-tags" aria-label="Filter by topic tag"></div>
+        <div class="catalog-meta-row">
+          <span id="nb-count" role="status" aria-live="polite">Loading Notebook entries…</span>
+          <button type="button" id="nb-reset" hidden>Clear filters</button>
+        </div>
+
+        <div class="nb-feed" id="nb-feed">
+          <p class="lib-empty">Loading living Notebook stream…</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- AUTHORING WORKFLOW REFERENCE -->
+    <section class="section section-alt" id="authoring">
+      <div class="container">
+        <div class="collab-panel">
+          <div>
+            <div class="eyebrow">Open Publishing Workflow</div>
+            <h2>How new notes, rich visuals &amp; Marimo labs get published here</h2>
+            <p class="lead">
+              Drop a new Markdown or raw HTML entry into <code>writings/</code> (with optional inline web plots via <code>{{plot:...}}</code>, embedded editable Python notebooks via <code>{{marimo:...}}</code>, or <code>promote_to: [home]</code> to feature a note on the main page), or add a Python notebook in <code>notebooks/</code>, then rebuild with one command:
+            </p>
+            <pre class="nb-cmd-box"><code>uv run --no-project --with marimo python scripts/build_writings.py --export-wasm</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <h3 style="margin-bottom:6px">Amit Kumar — Living Notebook</h3>
+          <p style="margin:0;color:var(--text-secondary);max-width:54ch;font-size:0.9rem">
+            Ongoing writings, reading notes, research commentary, and editable browser-native Marimo Python labs.
+          </p>
+        </div>
+        <div class="anchor-bar" style="margin-top:0">
+          <a class="anchor-pill" href="./index.html">← Main Portfolio</a>
+          <a class="anchor-pill" href="./profile.html">Full Profile ↗</a>
+          <a class="anchor-pill" href="./musings.html">Musings &amp; Notes ↗</a>
+          <a class="anchor-pill" href="./feed.xml" target="_blank" rel="noopener noreferrer">RSS feed.xml ↗</a>
+          <a class="anchor-pill" href="https://substack.com/@amitportal" target="_blank" rel="noopener noreferrer">Substack</a>
+          <a class="anchor-pill" href="https://github.com/amitportal" target="_blank" rel="noopener noreferrer">@amitportal</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Interactive Marimo Browser App & Editable Code Modal -->
+  <div class="marimo-backdrop" id="marimo-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="marimo-modal-title">
+    <div class="marimo-dialog">
+      <div class="marimo-topbar">
+        <div class="marimo-title-wrap">
+          <span class="badge emerald">Interactive Browser App · Code Editable</span>
+          <h3 id="marimo-modal-title">Interactive Python App</h3>
+        </div>
+        <div class="marimo-actions">
+          <button type="button" class="icon-btn" id="marimo-edit-code">Edit Python Code ✎</button>
+          <a class="icon-btn" id="marimo-open-tab" href="./notebook.html" target="_blank" rel="noopener noreferrer">Full Screen ↗</a>
+          <a class="icon-btn" id="marimo-source-link" href="./notebook.html" target="_blank" rel="noopener noreferrer">View .py</a>
+          <button type="button" class="icon-btn concept-close-btn" id="marimo-modal-close" aria-label="Close app">Close ✕</button>
+        </div>
+      </div>
+      <div class="marimo-frame-wrap">
+        <div class="marimo-loading" id="marimo-loading">Starting interactive app in your browser… Click Edit Python Code above any time to inspect or modify the code.</div>
+        <iframe id="marimo-iframe" class="marimo-iframe" title="Interactive Marimo Browser App" loading="lazy"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/notebook.js"></script>
+</body>
+</html>

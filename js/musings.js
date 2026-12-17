@@ -7,6 +7,7 @@
  */
 
 import { mountConceptWorkbench } from "./concept-demos.js";
+import { initMarimoRunner } from "./marimo-runner.js";
 import { beginStage3D, bindOrbitDrag, createOrbitState, onPortfolio3DReady } from "./portfolio-3d.js";
 import { dim, ink, mint, red, text } from "./theatres/story.js";
 
@@ -232,5 +233,6 @@ function initMusingsWorkbench() {
 
 initTheme();
 initMobileMenu();
+initMarimoRunner();
 initPublicInfoTaxCalculator();
 initMusingsWorkbench();

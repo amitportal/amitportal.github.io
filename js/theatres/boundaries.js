@@ -2930,7 +2930,7 @@ export function createBoundaryTheatre(benchmarks) {
       { label: "Boundary solver ↗", url: `${SOURCE_URL}/solver_ac.py` },
       { label: "GitHub (AGPL-3.0) ↗", url: PROJECT_URL },
       { label: "SocArXiv Paper ↗", url: "https://osf.io/preprints/socarxiv/utwg3_v1" },
-      { label: "Compare Himachal maps ↓", url: "#himachal" },
+      { label: "Edit in Python (Marimo WASM) ↗", url: "./wasm/delimitation_link_cost.html" },
     ],
     acts,
     render,

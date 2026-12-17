@@ -1,0 +1,300 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-12-17T20:34:09Z",
+  "count": 8,
+  "notebooks": [
+    {
+      "slug": "corestack_01_introduction",
+      "mode": "edit",
+      "wasm_url": "./wasm/corestack_01_introduction.html",
+      "source_path": "notebooks/corestack_01_introduction.py",
+      "size_kb": 59.0
+    },
+    {
+      "slug": "corestack_02_know_your_micro_watershed",
+      "mode": "edit",
+      "wasm_url": "./wasm/corestack_02_know_your_micro_watershed.html",
+      "source_path": "notebooks/corestack_02_know_your_micro_watershed.py",
+      "size_kb": 71.3
+    },
+    {
+      "slug": "corestack_03_surface_waterbodies",
+      "mode": "edit",
+      "wasm_url": "./wasm/corestack_03_surface_waterbodies.html",
+      "source_path": "notebooks/corestack_03_surface_waterbodies.py",
+      "size_kb": 57.0
+    },
+    {
+      "slug": "corestack_04_know_your_village",
+      "mode": "edit",
+      "wasm_url": "./wasm/corestack_04_know_your_village.html",
+      "source_path": "notebooks/corestack_04_know_your_village.py",
+      "size_kb": 62.0
+    },
+    {
+      "slug": "corestack_05_use_stac",
+      "mode": "edit",
+      "wasm_url": "./wasm/corestack_05_use_stac.html",
+      "source_path": "notebooks/corestack_05_use_stac.py",
+      "size_kb": 59.4
+    },
+    {
+      "slug": "delimitation_link_cost",
+      "mode": "edit",
+      "wasm_url": "./wasm/delimitation_link_cost.html",
+      "source_path": "notebooks/delimitation_link_cost.py",
+      "size_kb": 38.7
+    },
+    {
+      "slug": "form20former_applet",
+      "mode": "run",
+      "wasm_url": "./wasm/form20former_applet.html",
+      "source_path": "notebooks/form20former_applet.py",
+      "size_kb": 435.2
+    },
+    {
+      "slug": "form20former_notebook",
+      "mode": "edit",
+      "wasm_url": "./wasm/form20former_notebook.html",
+      "source_path": "notebooks/form20former_applet.py",
+      "size_kb": 436.2
+    },
+    {
+      "slug": "nyay_land_mechanisms",
+      "mode": "edit",
+      "wasm_url": "./wasm/nyay_land_mechanisms.html",
+      "source_path": "notebooks/nyay_land_mechanisms.py",
+      "size_kb": 51.4
+    },
+    {
+      "slug": "public_information_tax",
+      "mode": "edit",
+      "wasm_url": "./wasm/public_information_tax.html",
+      "source_path": "notebooks/public_information_tax.py",
+      "size_kb": 43.6
+    },
+    {
+      "slug": "time_delimited_currency",
+      "mode": "edit",
+      "wasm_url": "./wasm/time_delimited_currency.html",
+      "source_path": "notebooks/time_delimited_currency.py",
+      "size_kb": 42.7
+    }
+  ],
+  "entries": [
+    {
+      "slug": "form20former-browser-digitisation-applet",
+      "title": "Form20Former v2 — Working Proof, 6-Type Tutorial & Live Booth-Result Digitisation App",
+      "date": "2026-12-18",
+      "kind": "lab",
+      "kind_label": "Interactive Python Lab",
+      "status": "evergreen",
+      "status_label": "Evergreen",
+      "summary": "True working proof and step-by-step tutorial across 10 real official Gujarat Form 20 PDFs (2002–2024) covering 6 distinct document types — 221/221 clean booths verified at 100% plus 17/17 Returning Officer =SUM() defects caught with zero fabricated digits.",
+      "tags": [
+        "Form20Former",
+        "Frugal AI",
+        "Elections",
+        "Tutorial",
+        "marimo-app"
+      ],
+      "author_or_source": "Amit Kumar · india-boothresults v0.4.0 · Harvard Dataverse doi:10.7910/DVN/FBG1EJ",
+      "external_url": "https://huggingface.co/amitportal/india-boothresults",
+      "external_label": "Hugging Face Model Weights",
+      "marimo_slug": "form20former_applet",
+      "promote_to": [
+        "home"
+      ],
+      "words": 1222,
+      "read_minutes": 6,
+      "html": "<p>Public-interest AI should never be a black box you have to take on faith. Anyone should be able to upload an official Indian Election Commission <strong>Form 20 Final Result Sheet</strong>, watch the tool read it, see whether every polling booth's votes add up to the printed total, and inspect the exact Python code underneath.</p>\n<p>Below is the live browser app, a 4-step tutorial on how to digitise and audit any Form 20 file yourself, and empirical proof tested on <strong>10 real official Gujarat Form 20 PDFs spanning 9 elections (2002–2024) and 6 completely different document types</strong>.</p>\n<div class=\"nb-marimo-embed\"><div class=\"nb-marimo-embed-copy\"><span class=\"badge emerald\">Interactive Browser App · Runs Immediately (Code Editable)</span><strong>Launch Form20Former v2 — Fast Booth-Result Digitisation App</strong><span>Opens ready to play right in your browser — or click Edit Code any time to inspect and modify the Python.</span></div><div class=\"nb-marimo-embed-actions\"><button type=\"button\" class=\"btn btn-primary\" data-open-marimo=\"form20former_applet\">Launch Interactive App ↗</button><button type=\"button\" class=\"btn btn-secondary\" data-open-marimo=\"form20former_notebook\">Edit Python Code ↗</button><a class=\"mini-link\" href=\"./wasm/form20former_applet.html\" target=\"_blank\" rel=\"noopener noreferrer\">Full Screen ↗</a></div></div>\n<h4>Step-by-Step Tutorial: How to Digitise & Audit Any Form 20 PDF in 4 Steps</h4>\n<ul><li><strong>Step 1 — Upload a PDF, scan image, or CSV and pick your scope:</strong> Open the app above (<code>Table & PDF Digitiser</code>), drop in any official Form 20 file (or select one of the built-in historical sheets), and pick <code>Single Page (fast inspect)</code> or <code>All Pages in PDF (full constituency)</code>.</li><li><strong>Step 2 — Automatic routing between digital text and pure image scans:</strong> If the PDF has selectable text (<code>>= 20</code> non-rule words — Types 1–5 below), <strong>Coordinate-Stream Virtual Grid Recovery</strong> fixes rotated <code>0°/90°/180°/270°</code> coordinates, clusters numeric columns without needing drawn table lines, and strips title banners in under 3 seconds right inside browser WebAssembly. If the PDF is a pure photocopy scan (<code>0</code> embedded text words — Type 6 below), <strong>OpenCV 4-Way Rotation + Hough Deskew + Gridline Erasure</strong> slices every ruled cell at <code>200 DPI</code> and hands them to <code>Form20VisualCellNetV2</code> (<code>4.39M</code> parameters) to read digits and distinguish genuinely blank paper (<code>NULL</code>) from a printed <code>0</code> (<code>~21s</code> per 247-cell sideways scan under local <code>marimo run notebooks/form20former_applet.py</code> with native CPU SIMD).</li><li><strong>Step 3 — Reading table structure even without headers or standard column order:</strong> <code>Form20AxialFormer-Nano</code> (<code>3.99M</code> parameters, <code>7.03 MB</code> CPU model) looks across every row and down every column simultaneously to identify serial numbers, polling stations, candidates, NOTA, rejected votes, valid totals, grand totals, tendered votes, and empty placeholder columns. Dual-hypothesis search automatically handles both standard sheets (<code>with_valid</code>) and statutory sheets that omit the <code>Total of Valid Votes</code> column (<code>omitted_valid</code>).</li><li><strong>Step 4 — Automatic math & safety check (<code>numeric_cells_changed = 0</code>):</strong> A sheet is marked <strong>ACCEPTED</strong> only if <strong>100% of audited booths</strong> pass exact horizontal vote addition and the sheet passes the statistical safety cutoff (<code>s(T) <= 0.35</code>, called <em>split-conformal abstention</em>). If a Returning Officer's own Excel sheet truncated its <code>=SUM()</code> formula (Type 5B below), the tool refuses to silently accept the wrong official total, flags the exact formula bug, and outputs both the printed total and the true all-candidate sum without changing a single source vote (<code>numeric_cells_changed = 0</code>).</li></ul>\n<h4>Live Working Proof Across 10 Official Gujarat Form 20 PDFs (6 Distinct Document Types · 2002–2024)</h4>\n<p>Every row below comes from uploading the actual official ECI Form 20 PDF (archived on <a href=\"https://doi.org/10.7910/DVN/FBG1EJ\" target=\"_blank\" rel=\"noopener noreferrer\">Harvard Dataverse <code>doi:10.7910/DVN/FBG1EJ</code> ↗</a>) directly into the live deployed Marimo app in Chromium.</p>\n<div class=\"proof-table-wrap\">\n<table class=\"proof-table\">\n<thead>\n<tr>\n<th>#</th>\n<th>Election &amp; Constituency</th>\n<th>Form 20 Document Type</th>\n<th>Runtime &amp; Route</th>\n<th>Booths Verified</th>\n<th>Safety Score <code>s(T)</code></th>\n<th>Verdict</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1</td>\n<td>2022 Assembly · AC 8 Tharad</td>\n<td><strong>Type 1:</strong> Wide post-2008 ruled digital PDF (21 cols, 6 pp.)</td>\n<td>Browser WASM · Coord Grid (2.59 s)</td>\n<td><code>49 / 49</code> (100%)</td>\n<td><code>0.0576 &lt;= 0.35</code></td>\n<td><strong>ACCEPTED</strong></td>\n</tr>\n<tr>\n<td>2</td>\n<td>2024 Lok Sabha · AC 1 Abdasa</td>\n<td><strong>Type 1:</strong> Multi-page Lok Sabha digital PDF (18 cols, 13 pp.)</td>\n<td>Browser WASM · Coord Grid (1.44 s)</td>\n<td><code>32 / 32</code> (100%)</td>\n<td><code>0.0512 &lt;= 0.35</code></td>\n<td><strong>ACCEPTED</strong></td>\n</tr>\n<tr>\n<td>3</td>\n<td>2012 Assembly · AC 10 Danta (ST)</td>\n<td><strong>Type 2:</strong> Rotated <code>90°</code> landscape-in-portrait digital PDF</td>\n<td>Browser WASM · 90° Visual Map (0.41 s)</td>\n<td><code>14 / 14</code> (100%)</td>\n<td><code>0.0107 &lt;= 0.35</code></td>\n<td><strong>ACCEPTED</strong></td>\n</tr>\n<tr>\n<td>4</td>\n<td>2014 Lok Sabha · AC 140 Dabhoi</td>\n<td><strong>Type 2:</strong> Rotated <code>90°</code> + reordered <code>Tendered</code> before <code>Total</code></td>\n<td>Browser WASM · 90° Visual Map (0.46 s)</td>\n<td><code>15 / 15</code> (100%)</td>\n<td><code>0.0090 &lt;= 0.35</code></td>\n<td><strong>ACCEPTED</strong></td>\n</tr>\n<tr>\n<td>5</td>\n<td>2017 Assembly · AC 170 Mahuva (ST)</td>\n<td><strong>Type 3:</strong> Statutory variant omitting <code>Total of Valid Votes</code></td>\n<td>Browser WASM · Beam B <code>omitted_valid</code> (0.71 s)</td>\n<td><code>36 / 36</code> (100%)</td>\n<td><code>0.0105 &lt;= 0.35</code></td>\n<td><strong>ACCEPTED</strong></td>\n</tr>\n<tr>\n<td>6</td>\n<td>2004 Lok Sabha · AC 24 Jodiya</td>\n<td><strong>Type 4:</strong> Pre-2008 borderless ASCII-underscore Lok Sabha PDF</td>\n<td>Browser WASM · Virtual Grid (0.53 s)</td>\n<td><code>13 / 13</code> (100%)</td>\n<td><code>0.0260 &lt;= 0.35</code></td>\n<td><strong>ACCEPTED</strong></td>\n</tr>\n<tr>\n<td>7</td>\n<td>2007 Assembly · AC 14 Tankara</td>\n<td><strong>Type 4:</strong> Pre-2008 dense 31-booth borderless PDF (<code>find_tables()</code> fails)</td>\n<td>Browser WASM · Virtual Grid (0.91 s)</td>\n<td><code>31 / 31</code> (100%)</td>\n<td><code>0.0083 &lt;= 0.35</code></td>\n<td><strong>ACCEPTED</strong></td>\n</tr>\n<tr>\n<td>8</td>\n<td>2002 Assembly · AC 1 Abdasa</td>\n<td><strong>Type 5A:</strong> Preamble banner + 5 empty dummy cols (<code>D</code>–<code>H</code>) + merged guide row</td>\n<td>Browser WASM · Dummy Strip (0.41 s)</td>\n<td><code>18 / 18</code> (100%)</td>\n<td><code>0.0122 &lt;= 0.35</code></td>\n<td><strong>ACCEPTED</strong></td>\n</tr>\n<tr>\n<td>9</td>\n<td>2007 Assembly · AC 1 Abdasa</td>\n<td><strong>Type 5B:</strong> Official RO Excel <code>=SUM()</code> bug (sums first 3 of 6 cands; <code>131</code> vs <code>503</code>)</td>\n<td>Browser WASM · RO Forensics (0.52 s)</td>\n<td><code>17 / 17</code> caught (6,726 omitted votes)</td>\n<td>Held (<code>0</code> edits)</td>\n<td><strong>SOURCE DEFECT</strong></td>\n</tr>\n<tr>\n<td>10</td>\n<td>2019 Lok Sabha · AC 20 Kheralu</td>\n<td><strong>Type 6:</strong> Pure sideways <code>90°</code> image scan (<code>0</code> embedded text words)</td>\n<td>Live <code>marimo run</code> · OpenCV + <code>VisualCellNetV2</code> (20.9 s)</td>\n<td><code>13 / 13</code> (100%)</td>\n<td><code>0.0269 &lt;= 0.35</code></td>\n<td><strong>ACCEPTED</strong></td>\n</tr>\n</tbody>\n</table>\n</div>\n<p><strong>Summary:</strong> Across all <strong>9 clean official PDFs</strong>, <strong><code>221 / 221</code> booths (<code>100.0%</code>)</strong> passed exact horizontal vote conservation in live Marimo execution — and on the 10th file (<code>2007 AC 1 Abdasa</code>), <strong><code>17 / 17</code> booths (<code>100.0%</code>, <code>6,726</code> omitted tail votes)</strong> were flagged as an official Returning Officer spreadsheet truncation without changing a single source digit.</p>\n<h4>Live Deployed Marimo Snapshots Across All 6 Form 20 Types</h4>\n<div class=\"proof-gallery\">\n<figure class=\"proof-card\">\n<img src=\"./assets/form20-proof/type1_2022_tharad.webp\" alt=\"Live Marimo WASM screenshot of 2022 Gujarat Assembly AC 8 Tharad Form 20 PDF showing 49 of 49 booths verified\" loading=\"lazy\" decoding=\"async\">\n<figcaption><strong>Type 1 · Wide Post-2008 Digital PDF (2022 AC 8 Tharad):</strong> 21-column sheet recovered in 2.59 s in browser WebAssembly — <code>49 / 49</code> booths verified (<code>s(T) = 0.0576</code>).</figcaption>\n</figure>\n<figure class=\"proof-card\">\n<img src=\"./assets/form20-proof/type2_2014_dabhoi_reordered.webp\" alt=\"Live Marimo WASM screenshot of 2014 Lok Sabha AC 140 Dabhoi rotated 90 degrees with reordered Tendered column before Total\" loading=\"lazy\" decoding=\"async\">\n<figcaption><strong>Type 2 · Rotated 90° + Reordered Columns (2014 AC 140 Dabhoi):</strong> <code>Tendered Votes</code> sits before <code>Total</code> on a rotated page — <code>15 / 15</code> booths verified in 464 ms.</figcaption>\n</figure>\n<figure class=\"proof-card\">\n<img src=\"./assets/form20-proof/type3_2017_mahuva_omitted_valid.webp\" alt=\"Live Marimo WASM screenshot of 2017 Assembly AC 170 Mahuva omitting Total of Valid Votes column\" loading=\"lazy\" decoding=\"async\">\n<figcaption><strong>Type 3 · Omitted Total of Valid Votes (2017 AC 170 Mahuva):</strong> Dual-beam search switches to <code>omitted_valid</code> and proves <code>Candidates + NOTA + Rejected = Total</code> across <code>36 / 36</code> booths.</figcaption>\n</figure>\n<figure class=\"proof-card\">\n<img src=\"./assets/form20-proof/type4_2007_tankara_borderless.webp\" alt=\"Live Marimo WASM screenshot of 2007 Assembly AC 14 Tankara pre-2008 borderless PDF recovering 31 of 31 booths\" loading=\"lazy\" decoding=\"async\">\n<figcaption><strong>Type 4 · Pre-2008 Borderless PDF (2007 AC 14 Tankara):</strong> Zero drawn table lines (standard PDF table finders return 0 rows); coordinate-stream virtual grid verifies <code>31 / 31</code> booths (<code>s(T) = 0.0083</code>).</figcaption>\n</figure>\n<figure class=\"proof-card\">\n<img src=\"./assets/form20-proof/type5_2007_abdasa_ro_defect.webp\" alt=\"Live Marimo WASM screenshot catching the 2007 AC 1 Abdasa Returning Officer Excel SUM truncation bug across 17 booths\" loading=\"lazy\" decoding=\"async\">\n<figcaption><strong>Type 5B · Official Returning Officer =SUM() Bug (2007 AC 1 Abdasa):</strong> Catches truncated 3-of-6 candidate sums on <code>17 / 17</code> booths (<code>6,726</code> omitted votes, e.g., Cher Nani <code>131</code> vs <code>503</code>) while keeping <code>numeric_cells_changed = 0</code>.</figcaption>\n</figure>\n<figure class=\"proof-card\">\n<img src=\"./assets/form20-proof/type6_2019_kheralu_scan.webp\" alt=\"Live Marimo screenshot of 2019 Lok Sabha AC 20 Kheralu pure sideways image scan auto-rotated 90 degrees and verified 13 of 13 booths\" loading=\"lazy\" decoding=\"async\">\n<figcaption><strong>Type 6 · Pure Sideways 90° Image Scan (2019 AC 20 Kheralu):</strong> Zero embedded PDF text; OpenCV auto-rotates <code>90°</code>, deskews <code>0.309°</code>, erases ruled lines, and <code>VisualCellNetV2</code> + <code>AxialFormer-Nano</code> verify <code>13 / 13</code> booths (<code>100%</code>).</figcaption>\n</figure>\n</div>\n<p>The app is also paired directly underneath the interactive <a href=\"./index.html#lab-form20\">Form20Former v2 Lab</a>, and you can open its <a href=\"./wasm/form20former_notebook.html\">editable Python code</a> any time to inspect or change every layer.</p>",
+      "search_text": "form20former v2 — working proof, 6-type tutorial & live booth-result digitisation app true working proof and step-by-step tutorial across 10 real official gujarat form 20 pdfs (2002–2024) covering 6 distinct document types — 221/221 clean booths verified at 100% plus 17/17 returning officer =sum() defects caught with zero fabricated digits. amit kumar · india-boothresults v0.4.0 · harvard dataverse doi:10.7910/dvn/fbg1ej form20former frugal ai elections tutorial marimo-app public-interest ai should never be a black box you have to take on faith. anyone should be able to upload an official indian election commission form 20 final result sheet , watch the tool read it, see whether every polling booth's votes add up to the printed total, and inspect the exact python code underneath. below is the live browser app, a 4-step tutorial on how to digitise and audit any form 20 file yourself, and empirical proof tested on 10 real official gujarat form 20 pdfs spanning 9 elections (2002–2024) and 6 completely different document types . interactive browser app · runs immediately (code editable) launch form20former v2 — fast booth-result digitisation app opens ready to play right in your browser — or click edit code any time to inspect and modify the python. launch interactive app ↗ edit python code ↗ full screen ↗ step-by-step tutorial: how to digitise & audit any form 20 pdf in 4 steps step 1 — upload a pdf, scan image, or csv and pick your scope: open the app above ( table & pdf digitiser ), drop in any official form 20 file (or select one of the built-in historical sheets), and pick single page (fast inspect) or all pages in pdf (full constituency) . step 2 — automatic routing between digital text and pure image scans: if the pdf has selectable text ( >= 20 non-rule words — types 1–5 below), coordinate-stream virtual grid recovery fixes rotated 0°/90°/180°/270° coordinates, clusters numeric columns without needing drawn table lines, and strips title banners in under 3 seconds right inside browser webassembly. if the pdf is a pure photocopy scan ( 0 embedded text words — type 6 below), opencv 4-way rotation + hough deskew + gridline erasure slices every ruled cell at 200 dpi and hands them to form20visualcellnetv2 ( 4.39m parameters) to read digits and distinguish genuinely blank paper ( null ) from a printed 0 ( ~21s per 247-cell sideways scan under local marimo run notebooks/form20former_applet.py with native cpu simd). step 3 — reading table structure even without headers or standard column order: form20axialformer-nano ( 3.99m parameters, 7.03 mb cpu model) looks across every row and down every column simultaneously to identify serial numbers, polling stations, candidates, nota, rejected votes, valid totals, grand totals, tendered votes, and empty placeholder columns. dual-hypothesis search automatically handles both standard sheets ( with_valid ) and statutory sheets that omit the total of valid votes column ( omitted_valid ). step 4 — automatic math & safety check ( numeric_cells_changed = 0 ): a sheet is marked accepted only if 100% of audited booths pass exact horizontal vote addition and the sheet passes the statistical safety cutoff ( s(t) , called split-conformal abstention ). if a returning officer's own excel sheet truncated its =sum() formula (type 5b below), the tool refuses to silently accept the wrong official total, flags the exact formula bug, and outputs both the printed total and the true all-candidate sum without changing a single source vote ( numeric_cells_changed = 0 ). live working proof across 10 official gujarat form 20 pdfs (6 distinct document types · 2002–2024) every row below comes from uploading the actual official eci form 20 pdf (archived on harvard dataverse doi:10.7910/dvn/fbg1ej ↗ ) directly into the live deployed marimo app in chromium. # election & constituency form 20 document type runtime & route booths verified safety score s(t) verdict 1 2022 assembly · ac 8 tharad type 1: wide post-2008 ruled digital pdf (21 cols, 6 pp.) browser wasm · coord grid (2.59 s) 49 / 49 (100%) 0.0576 <= 0.35 accepted 2 2024 lok sabha · ac 1 abdasa type 1: multi-page lok sabha digital pdf (18 cols, 13 pp.) browser wasm · coord grid (1.44 s) 32 / 32 (100%) 0.0512 <= 0.35 accepted 3 2012 assembly · ac 10 danta (st) type 2: rotated 90° landscape-in-portrait digital pdf browser wasm · 90° visual map (0.41 s) 14 / 14 (100%) 0.0107 <= 0.35 accepted 4 2014 lok sabha · ac 140 dabhoi type 2: rotated 90° + reordered tendered before total browser wasm · 90° visual map (0.46 s) 15 / 15 (100%) 0.0090 <= 0.35 accepted 5 2017 assembly · ac 170 mahuva (st) type 3: statutory variant omitting total of valid votes browser wasm · beam b omitted_valid (0.71 s) 36 / 36 (100%) 0.0105 <= 0.35 accepted 6 2004 lok sabha · ac 24 jodiya type 4: pre-2008 borderless ascii-underscore lok sabha pdf browser wasm · virtual grid (0.53 s) 13 / 13 (100%) 0.0260 <= 0.35 accepted 7 2007 assembly · ac 14 tankara type 4: pre-2008 dense 31-booth borderless pdf ( find_tables() fails) browser wasm · virtual grid (0.91 s) 31 / 31 (100%) 0.0083 <= 0.35 accepted 8 2002 assembly · ac 1 abdasa type 5a: preamble banner + 5 empty dummy cols ( d – h ) + merged guide row browser wasm · dummy strip (0.41 s) 18 / 18 (100%) 0.0122 <= 0.35 accepted 9 2007 assembly · ac 1 abdasa type 5b: official ro excel =sum() bug (sums first 3 of 6 cands; 131 vs 503 ) browser wasm · ro forensics (0.52 s) 17 / 17 caught (6,726 omitted votes) held ( 0 edits) source defect 10 2019 lok sabha · ac 20 kheralu type 6: pure sideways 90° image scan ( 0 embedded text words) live marimo run · opencv + visualcellnetv2 (20.9 s) 13 / 13 (100%) 0.0269 <= 0.35 accepted summary: across all 9 clean official pdfs , 221 / 221 booths ( 100.0% ) passed exact horizontal vote conservation in live marimo execution — and on the 10th file ( 2007 ac 1 abdasa ), 17 / 17 booths ( 100.0% , 6,726 omitted tail votes) were flagged as an official returning officer spreadsheet truncation without changing a single source digit. live deployed marimo snapshots across all 6 form 20 types type 1 · wide post-2008 digital pdf (2022 ac 8 tharad): 21-column sheet recovered in 2.59 s in browser webassembly — 49 / 49 booths verified ( s(t) = 0.0576 ). type 2 · rotated 90° + reordered columns (2014 ac 140 dabhoi): tendered votes sits before total on a rotated page — 15 / 15 booths verified in 464 ms. type 3 · omitted total of valid votes (2017 ac 170 mahuva): dual-beam search switches to omitted_valid and proves candidates + nota + rejected = total across 36 / 36 booths. type 4 · pre-2008 borderless pdf (2007 ac 14 tankara): zero drawn table lines (standard pdf table finders return 0 rows); coordinate-stream virtual grid verifies 31 / 31 booths ( s(t) = 0.0083 ). type 5b · official returning officer =sum() bug (2007 ac 1 abdasa): catches truncated 3-of-6 candidate sums on 17 / 17 booths ( 6,726 omitted votes, e.g., cher nani 131 vs 503 ) while keeping numeric_cells_changed = 0 . type 6 · pure sideways 90° image scan (2019 ac 20 kheralu): zero embedded pdf text; opencv auto-rotates 90° , deskews 0.309° , erases ruled lines, and visualcellnetv2 + axialformer-nano verify 13 / 13 booths ( 100% ). the app is also paired directly underneath the interactive form20former v2 lab , and you can open its editable python code any time to inspect or change every layer."
+    },
+    {
+      "slug": "core-stack-geospatial-marimo-notebooks",
+      "title": "Five Interactive CoRE Stack Village, Watershed & Waterbody Apps You Can Run in Your Browser",
+      "date": "2026-12-18",
+      "kind": "lab",
+      "kind_label": "Interactive Python Lab",
+      "status": "evergreen",
+      "status_label": "Evergreen",
+      "summary": "All five CoRE Stack notebooks — tehsil datasets, micro-watershed water balance, surface ponds and reservoirs, village survey and livestock profiles, and public map catalog styling — now open directly as interactive browser apps with live data and one-click Python code editing.",
+      "tags": [
+        "CoRE Stack",
+        "Geospatial",
+        "Hydrology",
+        "Mission Antyodaya",
+        "marimo-app"
+      ],
+      "author_or_source": "Amit Kumar · CoRE Stack (IIT Delhi)",
+      "external_url": "https://docs.core-stack.org/",
+      "external_label": "CoRE Stack Official Docs",
+      "marimo_slug": "corestack_02_know_your_micro_watershed",
+      "promote_to": [
+        "home"
+      ],
+      "words": 309,
+      "read_minutes": 2,
+      "html": "<p>The five runnable CoRE Stack notebooks (<code>01_introduction</code> through <code>05_use_stac</code>) now run right inside your browser as ready-to-use interactive apps — no setup, no Colab login, and no API key required. Each tool fetches live public tehsil, watershed, waterbody, and village layers directly from CoRE Stack (with offline snapshots ready if disconnected) and lets you click <strong>Edit Python Code</strong> any time to customize the analysis.</p>\n<div class=\"nb-marimo-embed\"><div class=\"nb-marimo-embed-copy\"><span class=\"badge emerald\">Interactive Browser App · Runs Immediately (Code Editable)</span><strong>Launch CoRE Stack 02 — Know Your Micro-Watershed App</strong><span>Opens ready to play right in your browser — or click Edit Code any time to inspect and modify the Python.</span></div><div class=\"nb-marimo-embed-actions\"><button type=\"button\" class=\"btn btn-primary\" data-open-marimo=\"corestack_02_know_your_micro_watershed\">Launch Interactive App ↗</button><button type=\"button\" class=\"btn btn-secondary\" data-open-marimo=\"corestack_02_know_your_micro_watershed_code\">Edit Python Code ↗</button><a class=\"mini-link\" href=\"./wasm/corestack_02_know_your_micro_watershed.html\" target=\"_blank\" rel=\"noopener noreferrer\">Full Screen ↗</a></div></div>\n<h4>All Five Hosted CoRE Stack Browser Apps</h4>\n<ul><li><strong>01 · Explore Tehsil Data & Catalog Layers</strong> (<a href=\"./wasm/corestack_01_introduction.html\">Launch Full Screen</a> · <a href=\"./wasm/corestack_01_introduction_code.html\">Edit Code</a>) — Browse CoRE Stack API endpoints, column definitions, and downloadable terrain tables for Hilsa, Banka, Jamui, Masalia, or your own tehsil.</li><li><strong>02 · Know Your Micro-Watershed</strong> (<a href=\"./wasm/corestack_02_know_your_micro_watershed.html\">Launch Full Screen</a> · <a href=\"./wasm/corestack_02_know_your_micro_watershed_code.html\">Edit Code</a>) — Plot fortnightly rainfall, evaporation, and runoff, terrain composition, groundwater stage, cropping intensity (2017–2024), and upstream/downstream catchment maps.</li><li><strong>03 · Analyse Surface Waterbodies</strong> (<a href=\"./wasm/corestack_03_surface_waterbodies.html\">Launch Full Screen</a> · <a href=\"./wasm/corestack_03_surface_waterbodies_code.html\">Edit Code</a>) — Compare monsoon (Kharif), post-monsoon (Rabi), and year-round (Zaid) surface water storage across local ponds and tanks.</li><li><strong>04 · Know Your Village</strong> (<a href=\"./wasm/corestack_04_know_your_village.html\">Launch Full Screen</a> · <a href=\"./wasm/corestack_04_know_your_village_code.html\">Edit Code</a>) — Inspect Mission Antyodaya village indicators, travel distances to schools, clinics, and banks, Livestock Census counts, and downloadable village GeoJSON maps.</li><li><strong>05 · Search & Style Map Layers (STAC)</strong> (<a href=\"./wasm/corestack_05_use_stac.html\">Launch Full Screen</a> · <a href=\"./wasm/corestack_05_use_stac_code.html\">Edit Code</a>) — Search CoRE Stack's public catalog by place or keyword, read published QGIS <code>.qml</code> cartography styles, and plot stream-order drainage maps live.</li></ul>\n<p>You can also launch all five apps directly underneath the interactive <a href=\"./index.html#lab-corestack\">CoRE Stack Village Atlas Lab</a>.</p>",
+      "search_text": "five interactive core stack village, watershed & waterbody apps you can run in your browser all five core stack notebooks — tehsil datasets, micro-watershed water balance, surface ponds and reservoirs, village survey and livestock profiles, and public map catalog styling — now open directly as interactive browser apps with live data and one-click python code editing. amit kumar · core stack (iit delhi) core stack geospatial hydrology mission antyodaya marimo-app the five runnable core stack notebooks ( 01_introduction through 05_use_stac ) now run right inside your browser as ready-to-use interactive apps — no setup, no colab login, and no api key required. each tool fetches live public tehsil, watershed, waterbody, and village layers directly from core stack (with offline snapshots ready if disconnected) and lets you click edit python code any time to customize the analysis. interactive browser app · runs immediately (code editable) launch core stack 02 — know your micro-watershed app opens ready to play right in your browser — or click edit code any time to inspect and modify the python. launch interactive app ↗ edit python code ↗ full screen ↗ all five hosted core stack browser apps 01 · explore tehsil data & catalog layers ( launch full screen · edit code ) — browse core stack api endpoints, column definitions, and downloadable terrain tables for hilsa, banka, jamui, masalia, or your own tehsil. 02 · know your micro-watershed ( launch full screen · edit code ) — plot fortnightly rainfall, evaporation, and runoff, terrain composition, groundwater stage, cropping intensity (2017–2024), and upstream/downstream catchment maps. 03 · analyse surface waterbodies ( launch full screen · edit code ) — compare monsoon (kharif), post-monsoon (rabi), and year-round (zaid) surface water storage across local ponds and tanks. 04 · know your village ( launch full screen · edit code ) — inspect mission antyodaya village indicators, travel distances to schools, clinics, and banks, livestock census counts, and downloadable village geojson maps. 05 · search & style map layers (stac) ( launch full screen · edit code ) — search core stack's public catalog by place or keyword, read published qgis .qml cartography styles, and plot stream-order drainage maps live. you can also launch all five apps directly underneath the interactive core stack village atlas lab ."
+    },
+    {
+      "slug": "split-conformal-abstention-public-ai",
+      "title": "Why Public-Interest AI Across 200 Million Pages Needs a Specific, Cheap, and Quick Booth-Result Digitisation Tool, Not Cloud VLMs",
+      "date": "2026-12-17",
+      "kind": "lab",
+      "kind_label": "Interactive Python Lab",
+      "status": "evergreen",
+      "status_label": "Evergreen",
+      "summary": "Sending scanned Indian election records to giant cloud vision models burns crores, electricity, and truth through silent digit guessing. A tiny, cheap, purpose-built booth-result tool checks every row total and stops whenever the math does not add up.",
+      "tags": [
+        "frugal-ai",
+        "public-info-tax",
+        "elections",
+        "marimo-app"
+      ],
+      "author_or_source": "",
+      "external_url": "",
+      "external_label": "",
+      "marimo_slug": "public_information_tax",
+      "promote_to": [
+        "home",
+        "profile"
+      ],
+      "words": 278,
+      "read_minutes": 2,
+      "html": "<p>When public agencies turn clean database tables into scanned PDFs, every journalist, researcher, and civic team ends up paying a repeated <strong>Public Information Tax</strong> just to recover numbers that already sat in a spreadsheet.</p>\n<p>Auditing 6,238 real Form 20 election result pages across 30 Gujarat elections taught a clear lesson: general cloud Vision-Language Models (VLMs) do not only cost too much at million-page scale — they fail <strong>silently</strong>. On smudged digits, sideways scans, or empty candidate boxes, a fluent general model prefers inventing a plausible zero or plausible count over admitting it cannot read the cell.</p>\n<p>What public data actually needs is a <strong>small, cheap, quick, purpose-built booth-result digitisation tool</strong> that knows the exact rules of a polling-booth sheet. <strong><code>Form20Former v2</code></strong> pairs a 7.03 MB CPU table reader (<code>60.25 ms</code> per table on an ordinary laptop) with a visual blank-vs-zero reader (<code>100%</code> blank precision/recall) and an automatic safety stop (called <em>split-conformal abstention</em> in statistics, <code>0/97</code> silent false accepts on corrupted tables). Every booth's votes must add up to the printed total — and the moment a digit is smudged or an official total is wrong, the tool stops and hands that exact row to a human reviewer instead of guessing.</p>\n<div class=\"nb-marimo-embed\"><div class=\"nb-marimo-embed-copy\"><span class=\"badge emerald\">Interactive Browser App · Runs Immediately (Code Editable)</span><strong>Launch the Public Information Tax &amp; Booth-Check App</strong><span>Opens ready to play right in your browser — or click Edit Code any time to inspect and modify the Python.</span></div><div class=\"nb-marimo-embed-actions\"><button type=\"button\" class=\"btn btn-primary\" data-open-marimo=\"public_information_tax\">Launch Interactive App ↗</button><button type=\"button\" class=\"btn btn-secondary\" data-open-marimo=\"public_information_tax_code\">Edit Python Code ↗</button><a class=\"mini-link\" href=\"./wasm/public_information_tax.html\" target=\"_blank\" rel=\"noopener noreferrer\">Full Screen ↗</a></div></div>\n<p>Adjust the page counts and costs, or edit the booth vote counts right inside the app above to watch the check pass or stop for human review.</p>",
+      "search_text": "why public-interest ai across 200 million pages needs a specific, cheap, and quick booth-result digitisation tool, not cloud vlms sending scanned indian election records to giant cloud vision models burns crores, electricity, and truth through silent digit guessing. a tiny, cheap, purpose-built booth-result tool checks every row total and stops whenever the math does not add up.  frugal-ai public-info-tax elections marimo-app when public agencies turn clean database tables into scanned pdfs, every journalist, researcher, and civic team ends up paying a repeated public information tax just to recover numbers that already sat in a spreadsheet. auditing 6,238 real form 20 election result pages across 30 gujarat elections taught a clear lesson: general cloud vision-language models (vlms) do not only cost too much at million-page scale — they fail silently . on smudged digits, sideways scans, or empty candidate boxes, a fluent general model prefers inventing a plausible zero or plausible count over admitting it cannot read the cell. what public data actually needs is a small, cheap, quick, purpose-built booth-result digitisation tool that knows the exact rules of a polling-booth sheet. form20former v2 pairs a 7.03 mb cpu table reader ( 60.25 ms per table on an ordinary laptop) with a visual blank-vs-zero reader ( 100% blank precision/recall) and an automatic safety stop (called split-conformal abstention in statistics, 0/97 silent false accepts on corrupted tables). every booth's votes must add up to the printed total — and the moment a digit is smudged or an official total is wrong, the tool stops and hands that exact row to a human reviewer instead of guessing. interactive browser app · runs immediately (code editable) launch the public information tax & booth-check app opens ready to play right in your browser — or click edit code any time to inspect and modify the python. launch interactive app ↗ edit python code ↗ full screen ↗ adjust the page counts and costs, or edit the booth vote counts right inside the app above to watch the check pass or stop for human review."
+    },
+    {
+      "slug": "self-assessed-mechanism-design-sandbox",
+      "title": "Test Self-Declared Income & Land Taxes Live: Can Cheating Still Pay Off?",
+      "date": "2026-12-16",
+      "kind": "lab",
+      "kind_label": "Interactive Python Lab",
+      "status": "evergreen",
+      "status_label": "Evergreen",
+      "summary": "Change the income floor, land tax rates (0.5% to 4.0%), buyout multipliers (115% and 200%), and audit budget live in an interactive browser app to check whether telling the truth beats cheating.",
+      "tags": [
+        "mechanism-design",
+        "nyay",
+        "land-reform",
+        "political-economy",
+        "marimo-app"
+      ],
+      "author_or_source": "",
+      "external_url": "",
+      "external_label": "",
+      "marimo_slug": "nyay_land_mechanisms",
+      "promote_to": [
+        "home"
+      ],
+      "words": 232,
+      "read_minutes": 2,
+      "html": "<p>Discretionary welfare targeting and land valuation fail in India for the same reason: both rely on local inspectors who can be bribed, pressured, or captured.</p>\n<p>In both <a href=\"./index.html#concept-reconceptualised-nyay\">Reconceptualised NYAY</a> and <a href=\"./index.html#concept-land-re-acquisition-and-re-distribution\">Land Re-Acquisition & Re-Distribution</a>, citizens declare their own income, wealth, or land value paired with an explicit buyout or work-call clause. Lying becomes self-defeating without checking every single household:</p>\n<ul><li><strong>In NYAY:</strong> Focusing a 1.5% population check inside the top 3.5% most unusual claims lifts a cheater's chance of being called to work at their declared wage to roughly <code>43%</code>, making cheating lose money on average while exempting pregnant women, mothers of infants, and disabled citizens.</li><li><strong>In Land Redistribution:</strong> Where 7% of rural households hold roughly half of farm land, different annual tax rates (<code>0.5%</code> active farm vs <code>4.0%</code> vacant urban plot, multiplied for extra holdings) plus a <code>200%</code> landless-only forced buyout after three idle years unlock hoarded land without threatening active farmers or family homes.</li></ul>\n<div class=\"nb-marimo-embed\"><div class=\"nb-marimo-embed-copy\"><span class=\"badge emerald\">Interactive Browser App · Runs Immediately (Code Editable)</span><strong>Launch the NYAY &amp; Land Tax Interactive App</strong><span>Opens ready to play right in your browser — or click Edit Code any time to inspect and modify the Python.</span></div><div class=\"nb-marimo-embed-actions\"><button type=\"button\" class=\"btn btn-primary\" data-open-marimo=\"nyay_land_mechanisms\">Launch Interactive App ↗</button><button type=\"button\" class=\"btn btn-secondary\" data-open-marimo=\"nyay_land_mechanisms_code\">Edit Python Code ↗</button><a class=\"mini-link\" href=\"./wasm/nyay_land_mechanisms.html\" target=\"_blank\" rel=\"noopener noreferrer\">Full Screen ↗</a></div></div>\n<p>Change any income floor, tax rate, property value, or buyout price directly inside the app — or click <strong>Edit Python Code</strong> to modify the formulas themselves.</p>",
+      "search_text": "test self-declared income & land taxes live: can cheating still pay off? change the income floor, land tax rates (0.5% to 4.0%), buyout multipliers (115% and 200%), and audit budget live in an interactive browser app to check whether telling the truth beats cheating.  mechanism-design nyay land-reform political-economy marimo-app discretionary welfare targeting and land valuation fail in india for the same reason: both rely on local inspectors who can be bribed, pressured, or captured. in both reconceptualised nyay and land re-acquisition & re-distribution , citizens declare their own income, wealth, or land value paired with an explicit buyout or work-call clause. lying becomes self-defeating without checking every single household: in nyay: focusing a 1.5% population check inside the top 3.5% most unusual claims lifts a cheater's chance of being called to work at their declared wage to roughly 43% , making cheating lose money on average while exempting pregnant women, mothers of infants, and disabled citizens. in land redistribution: where 7% of rural households hold roughly half of farm land, different annual tax rates ( 0.5% active farm vs 4.0% vacant urban plot, multiplied for extra holdings) plus a 200% landless-only forced buyout after three idle years unlock hoarded land without threatening active farmers or family homes. interactive browser app · runs immediately (code editable) launch the nyay & land tax interactive app opens ready to play right in your browser — or click edit code any time to inspect and modify the python. launch interactive app ↗ edit python code ↗ full screen ↗ change any income floor, tax rate, property value, or buyout price directly inside the app — or click edit python code to modify the formulas themselves."
+    },
+    {
+      "slug": "coase-hidalgo-constituencies-research-note",
+      "title": "Why Electoral Constituencies Should Follow Shared Roads, Markets & Schools — Not Just Population Boxes",
+      "date": "2026-12-14",
+      "kind": "research",
+      "kind_label": "Research Commentary",
+      "status": "evergreen",
+      "status_label": "Evergreen",
+      "summary": "Treating a constituency as a real everyday community — linked by roads, markets, watersheds, schools, and clinics — explains why open, public map-drawing rules beat closed-door redistricting across all 36 Indian States and UTs.",
+      "tags": [
+        "delimitation",
+        "governance",
+        "political-economy",
+        "marimo-app"
+      ],
+      "author_or_source": "Ronald Coase (1937) · César Hidalgo (Why Information Grows) · Constitutional by Commitment (SocArXiv, 2026)",
+      "external_url": "https://osf.io/preprints/socarxiv/utwg3_v1",
+      "external_label": "Read SocArXiv Preprint",
+      "marimo_slug": "delimitation_link_cost",
+      "promote_to": [
+        "home"
+      ],
+      "words": 194,
+      "read_minutes": 1,
+      "html": "<p>Most redistricting debates treat constituency maps as a geometry puzzle: keep populations roughly equal and draw compact shapes. Yet neat shapes alone miss what a constituency is actually for.</p>\n<p>Drawing on Ronald Coase's work on how organizations handle coordination costs and César Hidalgo's <em>Why Information Grows</em> (the limits of how much local information any one person or office can carry), <a href=\"./index.html#lab-delimitation\">India Open Delimitation</a> models a constituency as an everyday governing unit that keeps people together along the roads, markets, watersheds, schools, and hospitals they already share — while strictly banning past votes, religion, and caste from the boundary rules.</p>\n<p>Paired with our 80-year discourse audit of <code>3,277,499</code> parliamentary and press records, a striking blind spot stands out: India's Constituent Assembly (1946–1950) linked linguistic federalism and seat representation in <code>12.45%</code> of relevant debates, whereas modern Parliament connects them in only <code>0.191%</code> (<code>0/404</code> Lok Sabha records).</p>\n<div class=\"nb-marimo-embed\"><div class=\"nb-marimo-embed-copy\"><span class=\"badge emerald\">Interactive Browser App · Runs Immediately (Code Editable)</span><strong>Launch the Fair Seat Sizes &amp; State Representation App</strong><span>Opens ready to play right in your browser — or click Edit Code any time to inspect and modify the Python.</span></div><div class=\"nb-marimo-embed-actions\"><button type=\"button\" class=\"btn btn-primary\" data-open-marimo=\"delimitation_link_cost\">Launch Interactive App ↗</button><button type=\"button\" class=\"btn btn-secondary\" data-open-marimo=\"delimitation_link_cost_code\">Edit Python Code ↗</button><a class=\"mini-link\" href=\"./wasm/delimitation_link_cost.html\" target=\"_blank\" rel=\"noopener noreferrer\">Full Screen ↗</a></div></div>",
+      "search_text": "why electoral constituencies should follow shared roads, markets & schools — not just population boxes treating a constituency as a real everyday community — linked by roads, markets, watersheds, schools, and clinics — explains why open, public map-drawing rules beat closed-door redistricting across all 36 indian states and uts. ronald coase (1937) · césar hidalgo (why information grows) · constitutional by commitment (socarxiv, 2026) delimitation governance political-economy marimo-app most redistricting debates treat constituency maps as a geometry puzzle: keep populations roughly equal and draw compact shapes. yet neat shapes alone miss what a constituency is actually for. drawing on ronald coase's work on how organizations handle coordination costs and césar hidalgo's why information grows (the limits of how much local information any one person or office can carry), india open delimitation models a constituency as an everyday governing unit that keeps people together along the roads, markets, watersheds, schools, and hospitals they already share — while strictly banning past votes, religion, and caste from the boundary rules. paired with our 80-year discourse audit of 3,277,499 parliamentary and press records, a striking blind spot stands out: india's constituent assembly (1946–1950) linked linguistic federalism and seat representation in 12.45% of relevant debates, whereas modern parliament connects them in only 0.191% ( 0/404 lok sabha records). interactive browser app · runs immediately (code editable) launch the fair seat sizes & state representation app opens ready to play right in your browser — or click edit code any time to inspect and modify the python. launch interactive app ↗ edit python code ↗ full screen ↗"
+    },
+    {
+      "slug": "spi6-vs-drought-vulnerability-field-note",
+      "title": "Why Less Rain in a District Does Not Mean Every Village Faces the Same Drought",
+      "date": "2026-12-10",
+      "kind": "research",
+      "kind_label": "Research Commentary",
+      "status": "working",
+      "status_label": "Working Note",
+      "summary": "Checks across 734 Indian districts show why district-wide rainfall shortfall (IMD SPI-6) and local village watershed drought vulnerability must stay separate in rural planning briefs.",
+      "tags": [
+        "climate",
+        "geospatial",
+        "core-stack",
+        "methodology"
+      ],
+      "author_or_source": "CEEW CRAVIS Atlas · CoRE Stack (IIT Delhi) Tehsil Reports",
+      "external_url": "https://docs.core-stack.org/",
+      "external_label": "CoRE Stack Docs",
+      "marimo_slug": "",
+      "promote_to": [],
+      "words": 145,
+      "read_minutes": 1,
+      "html": "<p>While bringing <strong>734 district climate-extreme profiles</strong> and <strong>534 zonal series</strong> from CEEW CRAVIS (observed India Meteorological Department <code>1981–2024</code> records plus <code>RCP4.5</code> and <code>RCP8.5</code> <code>2025–2099</code> projections) into CoRE Stack's automated block planning reports, it would have been easy to merge rainfall shortage and watershed vulnerability into a single warning badge.</p>\n<p>Data checks showed why that would mislead local planners. The six-month rainfall shortfall index (<code>IMD SPI-6</code>) measures how much less rain fell across a whole district, whereas CoRE Stack's local drought vulnerability index tracks how well a small catchment holds moisture through soil, slope, check-dams, crop choice, and surface ponds.</p>\n<p>Two blocks inside the same dry district experience very different crop and drinking-water shocks depending on groundwater recharge and local water storage. Keeping both measures separate in plain, readable JSON and YAML files keeps local planning briefs honest about what happens on the ground.</p>",
+      "search_text": "why less rain in a district does not mean every village faces the same drought checks across 734 indian districts show why district-wide rainfall shortfall (imd spi-6) and local village watershed drought vulnerability must stay separate in rural planning briefs. ceew cravis atlas · core stack (iit delhi) tehsil reports climate geospatial core-stack methodology while bringing 734 district climate-extreme profiles and 534 zonal series from ceew cravis (observed india meteorological department 1981–2024 records plus rcp4.5 and rcp8.5 2025–2099 projections) into core stack's automated block planning reports, it would have been easy to merge rainfall shortage and watershed vulnerability into a single warning badge. data checks showed why that would mislead local planners. the six-month rainfall shortfall index ( imd spi-6 ) measures how much less rain fell across a whole district, whereas core stack's local drought vulnerability index tracks how well a small catchment holds moisture through soil, slope, check-dams, crop choice, and surface ponds. two blocks inside the same dry district experience very different crop and drinking-water shocks depending on groundwater recharge and local water storage. keeping both measures separate in plain, readable json and yaml files keeps local planning briefs honest about what happens on the ground."
+    },
+    {
+      "slug": "step-staircase-demurrage-currency-note",
+      "title": "Why Banknotes That Lose Value Only 10 Days a Month Work Better in Everyday Markets",
+      "date": "2026-12-06",
+      "kind": "writing",
+      "kind_label": "Writing & Idea",
+      "status": "evergreen",
+      "status_label": "Evergreen",
+      "summary": "Money that shrinks every single day breaks everyday bazaar pricing. Stepping down unbanked old notes by 1% only on days 1–10 of their final year keeps daily trade flat while draining hidden vaults.",
+      "tags": [
+        "monetary-policy",
+        "mechanism-design",
+        "inline-plot",
+        "marimo-app"
+      ],
+      "author_or_source": "",
+      "external_url": "",
+      "external_label": "",
+      "marimo_slug": "time_delimited_currency",
+      "promote_to": [],
+      "words": 153,
+      "read_minutes": 1,
+      "html": "<p>Most expiring-cash (demurrage) proposals stumble on everyday life: if a ₹100 note changes value every morning, vegetable vendors and families face constant mental arithmetic at every stall.</p>\n<p>In <a href=\"./index.html#concept-time-delimited-currency\">Time-Delimited Currency</a>, ordinary households never hit the value-drop window at all — Years 1–2 circulate normally through banks and ATMs at full <code>₹100</code> face value, and Year 3 gives a full extra year to deposit or spend notes at <code>₹100</code> while banks quietly retire them. Even for hoarded cash kept outside banks into Year 4, stepping value down <code>-1%/day</code> only on the <strong>1st through 10th</strong> of each month keeps days <strong>11 through month-end</strong> completely flat (<code>0%</code> change).</p>\n<div class=\"inline-essay-plot\" data-inline-plot=\"currency-final-year\" aria-label=\"Interactive inline plot currency-final-year\"></div>\n<div class=\"nb-marimo-embed\"><div class=\"nb-marimo-embed-copy\"><span class=\"badge emerald\">Interactive Browser App · Runs Immediately (Code Editable)</span><strong>Launch the Time-Limited Banknotes Interactive App</strong><span>Opens ready to play right in your browser — or click Edit Code any time to inspect and modify the Python.</span></div><div class=\"nb-marimo-embed-actions\"><button type=\"button\" class=\"btn btn-primary\" data-open-marimo=\"time_delimited_currency\">Launch Interactive App ↗</button><button type=\"button\" class=\"btn btn-secondary\" data-open-marimo=\"time_delimited_currency_code\">Edit Python Code ↗</button><a class=\"mini-link\" href=\"./wasm/time_delimited_currency.html\" target=\"_blank\" rel=\"noopener noreferrer\">Full Screen ↗</a></div></div>",
+      "search_text": "why banknotes that lose value only 10 days a month work better in everyday markets money that shrinks every single day breaks everyday bazaar pricing. stepping down unbanked old notes by 1% only on days 1–10 of their final year keeps daily trade flat while draining hidden vaults.  monetary-policy mechanism-design inline-plot marimo-app most expiring-cash (demurrage) proposals stumble on everyday life: if a ₹100 note changes value every morning, vegetable vendors and families face constant mental arithmetic at every stall. in time-delimited currency , ordinary households never hit the value-drop window at all — years 1–2 circulate normally through banks and atms at full ₹100 face value, and year 3 gives a full extra year to deposit or spend notes at ₹100 while banks quietly retire them. even for hoarded cash kept outside banks into year 4, stepping value down -1%/day only on the 1st through 10th of each month keeps days 11 through month-end completely flat ( 0% change). interactive browser app · runs immediately (code editable) launch the time-limited banknotes interactive app opens ready to play right in your browser — or click edit code any time to inspect and modify the python. launch interactive app ↗ edit python code ↗ full screen ↗"
+    },
+    {
+      "slug": "foundational-reading-shelf-recommendations",
+      "title": "Six Foundational Books That Rewired How I Build Public Systems",
+      "date": "2026-12-02",
+      "kind": "book",
+      "kind_label": "Book Note & Recommendation",
+      "status": "evergreen",
+      "status_label": "Evergreen",
+      "summary": "Annotated recommendations across physics, information growth, polycentric commons, technology and dis-empowerment, mechanism design, and scarcity cognition — plus how each shaped my work.",
+      "tags": [
+        "books",
+        "reading-list",
+        "epistemology",
+        "political-economy"
+      ],
+      "author_or_source": "Feynman · Hidalgo · Ostrom · Seth · Weyl & Posner · Mullainathan & Shafir",
+      "external_url": "./index.html#books",
+      "external_label": "Browse Full 644-Book Archive",
+      "marimo_slug": "",
+      "promote_to": [],
+      "words": 240,
+      "read_minutes": 2,
+      "html": "<p>Readers often ask where to start inside the <a href=\"./index.html#books\">644-book reading archive</a>. These six books sit directly underneath the engineering and policy systems across this site:</p>\n<ul><li>*<em>Richard Feynman — </em>The Character of Physical Law<em>:</em>* The cleanest antidote to prestige-driven pseudoscience. If an assumption disagrees with nature or primary data, it is wrong — regardless of who endorsed it.</li><li>*<em>César Hidalgo — </em>Why Information Grows<em>:</em>* Connects thermodynamics, computational limits, and social coordination through personbytes and firmbytes — directly shaping how <code>India Open Delimitation</code> models constituencies as information-bounded governing units.</li><li>*<em>Elinor Ostrom — </em>Governing the Commons<em>:</em>* Destroys the false binary between privatized extraction and distant top-down bureaucracy, proving how polycentric local institutions maintain shared ecological and data commons.</li><li>*<em>Aaditeshwar Seth — </em>Technology and (Dis)Empowerment<em>:</em>* Essential empirical reading on why digital systems deployed without participatory design and community consent entrench asymmetry rather than solving it.</li><li>*<em>Eric Posner & Glen Weyl — </em>Radical Markets<em>:</em><em> Opened the door to self-assessed valuation and quadratic social choice — adapted in </em>Reconceptualised NYAY<em>, </em>Land Redistribution<em>, and </em>Expanded Right to Vote*.</li><li>*<em>Sendhil Mullainathan & Eldar Shafir — </em>Scarcity<em>:</em>* Shows how poverty imposes a cognitive bandwidth tax, explaining why public tools must cut bureaucratic friction and pair statistics with plain-language visual decoders.</li></ul>\n<p>I will keep adding individual book notes, newly read research papers, and article commentary here as my reading evolves.</p>",
+      "search_text": "six foundational books that rewired how i build public systems annotated recommendations across physics, information growth, polycentric commons, technology and dis-empowerment, mechanism design, and scarcity cognition — plus how each shaped my work. feynman · hidalgo · ostrom · seth · weyl & posner · mullainathan & shafir books reading-list epistemology political-economy readers often ask where to start inside the 644-book reading archive . these six books sit directly underneath the engineering and policy systems across this site: * richard feynman — the character of physical law : * the cleanest antidote to prestige-driven pseudoscience. if an assumption disagrees with nature or primary data, it is wrong — regardless of who endorsed it. * césar hidalgo — why information grows : * connects thermodynamics, computational limits, and social coordination through personbytes and firmbytes — directly shaping how india open delimitation models constituencies as information-bounded governing units. * elinor ostrom — governing the commons : * destroys the false binary between privatized extraction and distant top-down bureaucracy, proving how polycentric local institutions maintain shared ecological and data commons. * aaditeshwar seth — technology and (dis)empowerment : * essential empirical reading on why digital systems deployed without participatory design and community consent entrench asymmetry rather than solving it. * eric posner & glen weyl — radical markets : opened the door to self-assessed valuation and quadratic social choice — adapted in reconceptualised nyay , land redistribution , and expanded right to vote*. * sendhil mullainathan & eldar shafir — scarcity : * shows how poverty imposes a cognitive bandwidth tax, explaining why public tools must cut bureaucratic friction and pair statistics with plain-language visual decoders. i will keep adding individual book notes, newly read research papers, and article commentary here as my reading evolves."
+    }
+  ]
+}

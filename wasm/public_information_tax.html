@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" crossorigin="anonymous" href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/favicon.ico" />
+    <!-- Preload is necessary because we show these images when we disconnect from the server,
+    but at that point we cannot load these images from the server -->
+    <link rel="preload" crossorigin="anonymous" href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/gradient-yHQUC_QB.png" as="image" />
+    <link rel="preload" crossorigin="anonymous" href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/noise-60BoTA8O.png" as="image" />
+    <!-- Preload the fonts -->
+    <link rel="preload" href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/Lora-VariableFont_wght-CZceb_kH.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+    <link rel="preload" href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/PTSans-Regular-Bam3NpBI.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+    <link rel="preload" href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/PTSans-Bold-C_DwAp7Z.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+    <link rel="preload" href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/FiraMono-Regular-CEsLFVD9.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+    <link rel="preload" href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/FiraMono-Medium-D5MAsWEG.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+    <link rel="preload" href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/FiraMono-Bold-C6PDArdf.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="description" content="a marimo app" />
+    <link rel="apple-touch-icon" crossorigin="anonymous" href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/apple-touch-icon.png" />
+    <link rel="manifest" crossorigin="anonymous" href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/manifest.json" />
+
+    <style>body{--removed-body-scroll-bar-size:0px}</style>
+
+    <script data-marimo="true">
+      function __resizeIframe(obj) {
+        const scrollbarHeight = 20; // Max between windows, mac, and linux
+
+        function setHeight() {
+          // Guard against race condition where iframe isn't ready
+          if (!obj.contentWindow?.document?.documentElement) {
+            return;
+          }
+          const element = obj.contentWindow.document.documentElement;
+          // If there is no vertical scrollbar, we don't need to resize the iframe
+          if (element.scrollHeight === element.clientHeight) {
+            return;
+          }
+
+          // Create a new height that includes the scrollbar height if it's visible
+          const hasHorizontalScrollbar = element.scrollWidth > element.clientWidth;
+          const newHeight = element.scrollHeight + (hasHorizontalScrollbar ? scrollbarHeight : 0);
+
+          // Only update the height if it's different from the current height
+          if (obj.style.height !== `${newHeight}px`) {
+            obj.style.height = `${newHeight}px`;
+          }
+        }
+
+        // Resize the iframe to the height of the content and bottom scrollbar height
+        setHeight();
+
+        // Resize the iframe when the content changes
+        const resizeObserver = new ResizeObserver((_entries) => {
+          setHeight();
+        });
+        // Only observe if iframe content is ready
+        if (obj.contentWindow?.document?.body) {
+          resizeObserver.observe(obj.contentWindow.document.body);
+        }
+      }
+    </script>
+    <marimo-filename hidden>notebook.py</marimo-filename>
+    <!-- TODO(Trevor): Legacy, required by VS Code plugin. Remove when plugin is updated (see marimo/server/_templates/template.py) -->
+    <marimo-version data-version="0.26.1" hidden></marimo-version>
+    <marimo-user-config data-config="{&quot;display&quot;: {&quot;theme&quot;: &quot;light&quot;, &quot;code_editor_font_size&quot;: 14, &quot;cell_output&quot;: &quot;below&quot;, &quot;default_width&quot;: &quot;medium&quot;, &quot;dataframes&quot;: &quot;rich&quot;, &quot;default_table_page_size&quot;: 10, &quot;default_table_max_columns&quot;: 50, &quot;reference_highlighting&quot;: true, &quot;code_lens&quot;: true}, &quot;formatting&quot;: {&quot;line_length&quot;: 79, &quot;infer_types&quot;: &quot;off&quot;}, &quot;keymap&quot;: {&quot;preset&quot;: &quot;default&quot;, &quot;overrides&quot;: {}}, &quot;runtime&quot;: {&quot;auto_instantiate&quot;: false, &quot;auto_reload&quot;: &quot;off&quot;, &quot;reactive_tests&quot;: true, &quot;on_cell_change&quot;: &quot;autorun&quot;, &quot;watcher_on_save&quot;: &quot;lazy&quot;, &quot;output_max_bytes&quot;: 8000000, &quot;serve_cached_sessions_in_apps&quot;: false, &quot;std_stream_max_bytes&quot;: 1000000, &quot;pythonpath&quot;: [], &quot;default_sql_output&quot;: &quot;auto&quot;, &quot;default_auto_download&quot;: [], &quot;default_csv_encoding&quot;: &quot;utf-8&quot;, &quot;show_tracebacks&quot;: false, &quot;cache_cells&quot;: false, &quot;pin_modules&quot;: true}, &quot;save&quot;: {&quot;autosave&quot;: &quot;off&quot;, &quot;autosave_delay&quot;: 1000, &quot;format_on_save&quot;: false}, &quot;server&quot;: {&quot;host&quot;: &quot;127.0.0.1&quot;, &quot;port&quot;: null, &quot;proxy&quot;: null, &quot;base_url&quot;: &quot;&quot;, &quot;allow_origins&quot;: [], &quot;headless&quot;: false, &quot;watch&quot;: false, &quot;skew_protection&quot;: true, &quot;timeout&quot;: null, &quot;token_password&quot;: null, &quot;token_password_file&quot;: null, &quot;include_code&quot;: false, &quot;redirect_console_to_browser&quot;: false, &quot;skip_update_check&quot;: false, &quot;session_cookie_secure&quot;: false, &quot;session_cookie_partitioned&quot;: false, &quot;session_secret&quot;: null, &quot;browser&quot;: &quot;default&quot;, &quot;follow_symlink&quot;: false, &quot;disable_file_downloads&quot;: false}, &quot;package_management&quot;: {&quot;manager&quot;: &quot;uv&quot;}, &quot;language_servers&quot;: {&quot;pylsp&quot;: {&quot;enabled&quot;: false, &quot;enable_mypy&quot;: true, &quot;enable_ruff&quot;: true, &quot;enable_flake8&quot;: false, &quot;enable_pydocstyle&quot;: false, &quot;enable_pylint&quot;: false, &quot;enable_pyflakes&quot;: false}}, &quot;diagnostics&quot;: {&quot;sql_linter&quot;: true}, &quot;lint&quot;: {&quot;select&quot;: [], &quot;ignore&quot;: []}, &quot;experimental&quot;: {&quot;isolate_apps&quot;: false, &quot;debugger&quot;: false, &quot;line_timing&quot;: false, &quot;execution_type&quot;: &quot;relaxed&quot;}, &quot;snippets&quot;: {&quot;custom_paths&quot;: [], &quot;include_default_snippets&quot;: true}, &quot;datasources&quot;: {}, &quot;file_browser&quot;: null, &quot;sharing&quot;: null, &quot;venv&quot;: {&quot;path&quot;: null, &quot;writable&quot;: false}, &quot;cache&quot;: {&quot;verification&quot;: &quot;off&quot;, &quot;store&quot;: null, &quot;loader&quot;: &quot;lazy&quot;}, &quot;signing&quot;: {&quot;trusted_signers&quot;: {}, &quot;private_key_path&quot;: null}}" hidden></marimo-user-config>
+    <marimo-server-token data-token="unused" hidden></marimo-server-token>
+    <!-- /TODO -->
+    <title>Public Information Tax &amp; Quick Booth-Result Check App</title>
+    <script type="module" crossorigin src="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/index-BS9OPV3Q.js"></script>
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/rolldown-runtime-BWaJ3C7D.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/react-CaKr0epQ.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/react-dom-D1vpmnA3.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/compiler-runtime-9wvElW8N.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/isArrayLikeObject-DH7ctiDt.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/_baseSet-DAbS0RDv.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/objects-rLPlQ3X_.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/dist-COAsv3dY.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/jsx-runtime-lTuChwRC.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/fullscreen-1ZlO9MEQ.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/now-CtjbmM3c.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/clsx-DB0hHKMi.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/cn-BKfX5HOQ.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/useEvent-9NY2PKGK.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/menu-items-VvkswZPD.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/urls-Bmkau2Zk.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/uuid-BTvr7n5Y.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/config-CGU8CBNi.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/use-toast-B1oMBlNq.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/createLucideIcon-DrOsZ82w.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/check-DvDXCyTc.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/use-restore-focus-DoCpFgIj.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/circle-B6rWE--X.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/button-Cb9ETn9D.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/once-Cr6lHalz.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/numbers-DU2LW74J.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/input-3AN5uE3r.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/select-DIXNMrX4.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/toast-BDi22Oyo.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/tooltip-BXqG7rap.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/paths-Dy0H32lC.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/database-zap-Doxb5Eic.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/alert-dialog-Cl_n5y-X.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/requests-DCYXw25u.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/write-secret-modal-DbbX27NB.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/trash-2-D7BpN5uv.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/preload-helper-CRzLMJPS.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/purify.es-BXhPiKO5.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/errors-B5n99Weg.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/cjs-B2XXOp2p.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/dist-4gTaBdHM.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/marked.esm-Xy0JXi05.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/dist-hs9TsZfv.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/dist-CR_81mKA.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/capabilities-CVJpoLmI.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/dist-nQN6MJFa.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/dist-Dj1uoOq1.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/dist-DQOZjU_1.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/dist-DKeU3t07.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/dist-BUO58MVG.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/stex-DunGacnT.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/lru-wBHae9DZ.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/dist-DeVsmLP8.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/useAsyncData-SP3ZJH4Y.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/cells-DQqazDuD.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/_baseFlatten-Fcj9_CzB.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/_flatRest-BUIHfcAF.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/hasIn-BaGBDzqj.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/config-DYGb7JVP.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/state-DnV5ei1o.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/reload-safe-BEuG5oPF.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/copy-DoSmp4Cr.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/copy-sq6ZEctG.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/copy-icon-DoMz3N7F.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/ErrorBoundary-B4d5ET6l.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/chevron-right-DhBKN7P7.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/dropdown-menu-DxPuXOJ6.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/lazy-mount-v0sYPRtT.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/html-to-image-eqHUzR3C.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/download-DMkMBIOL.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/switch-K7d7X7IP.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/tabs-DL05ehq-.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/table-C3OYYCDi.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/chevron-left-Bt4RwxPa.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/eye-off-McXkW3zb.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/refresh-cw-BihnsYRY.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/tree-actions-N9nyBr7D.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/ellipsis-HzuwI-0E.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/external-link-BiPpzChy.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/package-Bh6oTnly.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/terminal-Bk8l_Y5Q.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/multi-map-Dyt-qqHB.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/datasource-B48drssO.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/useRunCells-BbzXLP10.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/output-cell-ClpmVjE0.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/RenderHTML-CgQN1oIy.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/kbd-BY6yDCM9.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/error-entries-B8c__xW1.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/alert-D4hrJkEE.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/useInstallPackage-BHn_rPvU.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/create-keyed-selector-hook-C2X-OjEi.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/state-NsGt2qCV.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/MarimoErrorOutput-BOOX-GG1.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/spinner-mSpDhQjr.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/en-US-RujG-7Y2.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/isValid-DtFn3E_4.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/dates-DeaDa7cr.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/useDateFormatter-QOV9Rbxo.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/micromark-factory-space-DpF9uukC.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/chunk-7TTQLYRW-CMusWEwW.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/LazyAnyLanguageCodeMirror-Bo1mivJY.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/markdown-renderer-DV8igiCJ.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/defaultLocale-CNPGWpMu.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/precisionRound-Bq_nmf5u.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/defaultLocale-D5bOh7g6.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/vega-loader.browser-rkCEl7-e.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/tooltip-BzaOYApT.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/react-icons.esm-Bk00LeT5.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/extends-CvVTau-c.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/objectWithoutPropertiesLoose-Do6ywDBO.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/useIframeCapabilities-B98MuskG.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/error-banner-DcRIX3wr.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/useDeepCompareMemoize-Dzg7Lr5A.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/utils-DfElfBpz.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/formats-Up4h7KCc.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/table-BlqJUGTJ.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/react-resizable-panels.browser.esm-CBPhkuD1.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/useStateForKey-C9MNFTF1.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/JsonOutput-gZZMoNRT.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/file-headphone-Dw3n4EW9.js">
+    <link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/semaphore-DDThflM1.js">
+    <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/cells-0PFKL3SH.css">
+    <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/markdown-renderer-DjIHoF9Z.css">
+    <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/JsonOutput-wjAPD6xX.css">
+    <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/npm/@marimo-team/frontend@0.26.1/dist/assets/index-rP4HkGp8.css">
+  <marimo-wasm hidden=""></marimo-wasm>
+    <style>
+        #save-button {
+            display: none !important;
+        }
+        #filename-input {
+            display: none !important;
+        }
+    </style>
+    
+<script data-marimo="true">
+    Object.defineProperty(window, "__MARIMO_EXPORT_CONTEXT__", {
+        value: Object.freeze({
+            trusted: true,
+            notebookCode: "import marimo\n\n__generated_with = \"0.26.1\"\napp = marimo.App(\n    width=\"medium\",\n    app_title=\"Public Information Tax \u0026 Quick Booth-Result Check App\",\n)\n\n\n@app.cell\ndef _():\n    import marimo as mo\n\n    return (mo,)\n\n\n@app.cell\ndef _(mo):\n    mo.md(\"\"\"\n    # Public Information Tax \u2014 Why Cheap, Fast Booth-Result Tools Beat Cloud AI\n    ### Measure Scanned-PDF Waste \u0026 Test Automatic Row-Sum Verification Live (Amit Kumar)\n\n    Adjust the scale of scanned election PDFs below to calculate avoidable public waste, or type your own polling booth vote counts to see how a dedicated booth-result reader stops instead of guessing.\n    *Running as an interactive app \u2014 want to edit the Python code directly? [Open editable Python code \u2197](./public_information_tax_code.html).*\n    \"\"\")\n\n\n@app.cell\ndef _(mo):\n    revisions = mo.ui.slider(1, 10, step=1, value=5, label=\"National roll revisions\")\n    teams = mo.ui.slider(1, 20, step=1, value=10, label=\"Independent teams re-reading scans\")\n    pages_cr = mo.ui.slider(5, 30, step=5, value=20, label=\"Pages per revision (crore)\")\n    cost_mid = mo.ui.slider(0.2, 3.0, step=0.2, value=1.0, label=\"Mid-range cloud OCR/VLM cost per 20 Cr pages (\u20b9 Cr)\")\n    mo.vstack([\n        mo.md(\"## 1. Avoidable Waste From Publishing Scanned PDFs Instead of Open Tables\"),\n        mo.hstack([revisions, teams, pages_cr, cost_mid], justify=\"start\", wrap=True),\n    ])\n    return cost_mid, pages_cr, revisions, teams\n\n\n@app.cell\ndef _(cost_mid, mo, pages_cr, revisions, teams):\n    total_passes = revisions.value * teams.value\n    avoidable = total_passes - revisions.value\n    scale = pages_cr.value / 20.0\n    extra_pages_cr = avoidable * pages_cr.value\n    cost_lo = avoidable * (0.4 * cost_mid.value) * scale\n    cost_hi = avoidable * (1.6 * cost_mid.value) * scale\n    gwh_lo = avoidable * 0.04 * scale\n    gwh_hi = avoidable * 0.12 * scale\n    co2_t = avoidable * 56.0 * scale\n    tb_extra = avoidable * 8.0 * scale\n\n    mo.md(\n        f\"\"\"\n        | Cost Category | One Shared Open Table (`{revisions.value}` passes) | Separate PDF Parsing (`{total_passes}` passes) | Avoidable Duplicate Waste (`{avoidable}` extra passes) |\n        |---|---|---|---|\n        | **Pages Re-Read** | `{revisions.value * pages_cr.value:,}` crore | `{total_passes * pages_cr.value:,}` crore | **`{extra_pages_cr:,}` crore** |\n        | **Compute / Cloud API Fees** | `\u20b9{revisions.value*0.4*cost_mid.value*scale:.1f}\u2013{revisions.value*1.6*cost_mid.value*scale:.1f} Cr` | `\u20b9{total_passes*0.4*cost_mid.value*scale:.1f}\u2013{total_passes*1.6*cost_mid.value*scale:.1f} Cr` | **`\u20b9{cost_lo:.1f}\u2013{cost_hi:.1f} Cr`** |\n        | **Electricity \u0026 Carbon** | `{revisions.value*56*scale:,.0f}` t CO\u2082 | `{total_passes*56*scale:,.0f}` t CO\u2082 | **`{gwh_lo:.2f}\u2013{gwh_hi:.2f}` GWh (`{co2_t:,.0f}` t CO\u2082)** |\n        | **Duplicate PDF Storage** | `{revisions.value*8*scale:,.0f}` TB | `{total_passes*8*scale:,.0f}` TB | **`{tb_extra:,.0f}` TB** |\n        \"\"\"\n    )\n\n\n@app.cell\ndef _(mo):\n    custom_votes = mo.ui.text(\n        value=\"214, 189, 57, 22, 13, 8\",\n        label=\"Candidate votes in this booth row (edit any number)\",\n    )\n    printed_total_in = mo.ui.number(0, 10000, step=1, value=503, label=\"Printed total votes on the sheet\")\n    smudge = mo.ui.slider(-50, 50, step=10, value=0, label=\"Add a smudge error to Candidate 3\")\n    blank_as_zero = mo.ui.checkbox(value=False, label=\"Simulate naive OCR turning an empty cell into '0'\")\n    tau = mo.ui.slider(0.75, 0.99, step=0.02, value=0.95, label=\"Minimum reading confidence before auto-accepting (\u03c4)\")\n    mo.vstack([\n        mo.md(\"## 2. Test How Form20Former Checks a Booth Row \u0026 Stops When Unsure\"),\n        mo.hstack([custom_votes, printed_total_in], justify=\"start\", wrap=True),\n        mo.hstack([smudge, blank_as_zero, tau], justify=\"start\", wrap=True),\n    ])\n    return blank_as_zero, custom_votes, printed_total_in, smudge, tau\n\n\n@app.cell\ndef _(blank_as_zero, custom_votes, mo, printed_total_in, smudge, tau):\n    parsed = []\n    for tok in custom_votes.value.split(\",\"):\n        s = tok.strip()\n        if s.lstrip(\"-\").isdigit():\n            parsed.append(max(0, int(s)))\n    if not parsed:\n        parsed = [214, 189, 57, 22, 13, 8]\n    cand_votes = list(parsed)\n    target_idx = min(2, len(cand_votes) - 1)\n    cand_votes[target_idx] = max(0, cand_votes[target_idx] + smudge.value)\n    printed_total = int(printed_total_in.value)\n    cell_conf = [0.72 if (i == target_idx and smudge.value != 0) else 0.97 for i in range(len(cand_votes))]\n    row_sum = sum(cand_votes)\n    sum_ok = row_sum == printed_total\n    min_conf = min(cell_conf)\n    blank_fault = blank_as_zero.value\n    accepted = sum_ok and (min_conf \u003E= tau.value) and not blank_fault\n\n    reasons = []\n    if not sum_ok:\n        reasons.append(f\"Row total does not match ({row_sum} counted vs {printed_total} printed)\")\n    if min_conf \u003C tau.value:\n        reasons.append(f\"Lowest cell reading confidence {min_conf:.2f} is below cutoff \u03c4={tau.value:.2f}\")\n    if blank_fault:\n        reasons.append(\"Blank-vs-zero visual check caught an empty cell falsely turned into '0'\")\n\n    status = \"AUTO-ACCEPTED \u2014 Exact Booth Math Verified\" if accepted else \"STOPPED \u2014 Sent to Human Review (Zero Guessing)\"\n    detail = \"Every candidate vote adds up to the printed total with zero fabricated zeros.\" if accepted else \"; \".join(reasons)\n\n    mo.callout(\n        mo.md(\n            f\"**Decision:** `{status}`  \\n\"\n            f\"**Booth Votes:** `{cand_votes}` (Counted Sum = `{row_sum}` vs Printed Total = `{printed_total}`)  \\n\"\n            f\"**Why:** {detail}\"\n        ),\n        kind=\"success\" if accepted else \"danger\",\n    )\n\n\nif __name__ == \"__main__\":\n    app.run()\n",
+        }),
+        writable: false,
+        configurable: false,
+    });
+</script>
+<marimo-code hidden="">import%20marimo%0A%0A__generated_with%20%3D%20%220.26.1%22%0Aapp%20%3D%20marimo.App(%0A%20%20%20%20width%3D%22medium%22%2C%0A%20%20%20%20app_title%3D%22Public%20Information%20Tax%20%26%20Quick%20Booth-Result%20Check%20App%22%2C%0A)%0A%0A%0A%40app.cell%0Adef%20_()%3A%0A%20%20%20%20import%20marimo%20as%20mo%0A%0A%20%20%20%20return%20(mo%2C)%0A%0A%0A%40app.cell%0Adef%20_(mo)%3A%0A%20%20%20%20mo.md(%22%22%22%0A%20%20%20%20%23%20Public%20Information%20Tax%20%E2%80%94%20Why%20Cheap%2C%20Fast%20Booth-Result%20Tools%20Beat%20Cloud%20AI%0A%20%20%20%20%23%23%23%20Measure%20Scanned-PDF%20Waste%20%26%20Test%20Automatic%20Row-Sum%20Verification%20Live%20(Amit%20Kumar)%0A%0A%20%20%20%20Adjust%20the%20scale%20of%20scanned%20election%20PDFs%20below%20to%20calculate%20avoidable%20public%20waste%2C%20or%20type%20your%20own%20polling%20booth%20vote%20counts%20to%20see%20how%20a%20dedicated%20booth-result%20reader%20stops%20instead%20of%20guessing.%0A%20%20%20%20*Running%20as%20an%20interactive%20app%20%E2%80%94%20want%20to%20edit%20the%20Python%20code%20directly%3F%20%5BOpen%20editable%20Python%20code%20%E2%86%97%5D(.%2Fpublic_information_tax_code.html).*%0A%20%20%20%20%22%22%22)%0A%0A%0A%40app.cell%0Adef%20_(mo)%3A%0A%20%20%20%20revisions%20%3D%20mo.ui.slider(1%2C%2010%2C%20step%3D1%2C%20value%3D5%2C%20label%3D%22National%20roll%20revisions%22)%0A%20%20%20%20teams%20%3D%20mo.ui.slider(1%2C%2020%2C%20step%3D1%2C%20value%3D10%2C%20label%3D%22Independent%20teams%20re-reading%20scans%22)%0A%20%20%20%20pages_cr%20%3D%20mo.ui.slider(5%2C%2030%2C%20step%3D5%2C%20value%3D20%2C%20label%3D%22Pages%20per%20revision%20(crore)%22)%0A%20%20%20%20cost_mid%20%3D%20mo.ui.slider(0.2%2C%203.0%2C%20step%3D0.2%2C%20value%3D1.0%2C%20label%3D%22Mid-range%20cloud%20OCR%2FVLM%20cost%20per%2020%20Cr%20pages%20(%E2%82%B9%20Cr)%22)%0A%20%20%20%20mo.vstack(%5B%0A%20%20%20%20%20%20%20%20mo.md(%22%23%23%201.%20Avoidable%20Waste%20From%20Publishing%20Scanned%20PDFs%20Instead%20of%20Open%20Tables%22)%2C%0A%20%20%20%20%20%20%20%20mo.hstack(%5Brevisions%2C%20teams%2C%20pages_cr%2C%20cost_mid%5D%2C%20justify%3D%22start%22%2C%20wrap%3DTrue)%2C%0A%20%20%20%20%5D)%0A%20%20%20%20return%20cost_mid%2C%20pages_cr%2C%20revisions%2C%20teams%0A%0A%0A%40app.cell%0Adef%20_(cost_mid%2C%20mo%2C%20pages_cr%2C%20revisions%2C%20teams)%3A%0A%20%20%20%20total_passes%20%3D%20revisions.value%20*%20teams.value%0A%20%20%20%20avoidable%20%3D%20total_passes%20-%20revisions.value%0A%20%20%20%20scale%20%3D%20pages_cr.value%20%2F%2020.0%0A%20%20%20%20extra_pages_cr%20%3D%20avoidable%20*%20pages_cr.value%0A%20%20%20%20cost_lo%20%3D%20avoidable%20*%20(0.4%20*%20cost_mid.value)%20*%20scale%0A%20%20%20%20cost_hi%20%3D%20avoidable%20*%20(1.6%20*%20cost_mid.value)%20*%20scale%0A%20%20%20%20gwh_lo%20%3D%20avoidable%20*%200.04%20*%20scale%0A%20%20%20%20gwh_hi%20%3D%20avoidable%20*%200.12%20*%20scale%0A%20%20%20%20co2_t%20%3D%20avoidable%20*%2056.0%20*%20scale%0A%20%20%20%20tb_extra%20%3D%20avoidable%20*%208.0%20*%20scale%0A%0A%20%20%20%20mo.md(%0A%20%20%20%20%20%20%20%20f%22%22%22%0A%20%20%20%20%20%20%20%20%7C%20Cost%20Category%20%7C%20One%20Shared%20Open%20Table%20(%60%7Brevisions.value%7D%60%20passes)%20%7C%20Separate%20PDF%20Parsing%20(%60%7Btotal_passes%7D%60%20passes)%20%7C%20Avoidable%20Duplicate%20Waste%20(%60%7Bavoidable%7D%60%20extra%20passes)%20%7C%0A%20%20%20%20%20%20%20%20%7C---%7C---%7C---%7C---%7C%0A%20%20%20%20%20%20%20%20%7C%20**Pages%20Re-Read**%20%7C%20%60%7Brevisions.value%20*%20pages_cr.value%3A%2C%7D%60%20crore%20%7C%20%60%7Btotal_passes%20*%20pages_cr.value%3A%2C%7D%60%20crore%20%7C%20**%60%7Bextra_pages_cr%3A%2C%7D%60%20crore**%20%7C%0A%20%20%20%20%20%20%20%20%7C%20**Compute%20%2F%20Cloud%20API%20Fees**%20%7C%20%60%E2%82%B9%7Brevisions.value*0.4*cost_mid.value*scale%3A.1f%7D%E2%80%93%7Brevisions.value*1.6*cost_mid.value*scale%3A.1f%7D%20Cr%60%20%7C%20%60%E2%82%B9%7Btotal_passes*0.4*cost_mid.value*scale%3A.1f%7D%E2%80%93%7Btotal_passes*1.6*cost_mid.value*scale%3A.1f%7D%20Cr%60%20%7C%20**%60%E2%82%B9%7Bcost_lo%3A.1f%7D%E2%80%93%7Bcost_hi%3A.1f%7D%20Cr%60**%20%7C%0A%20%20%20%20%20%20%20%20%7C%20**Electricity%20%26%20Carbon**%20%7C%20%60%7Brevisions.value*56*scale%3A%2C.0f%7D%60%20t%20CO%E2%82%82%20%7C%20%60%7Btotal_passes*56*scale%3A%2C.0f%7D%60%20t%20CO%E2%82%82%20%7C%20**%60%7Bgwh_lo%3A.2f%7D%E2%80%93%7Bgwh_hi%3A.2f%7D%60%20GWh%20(%60%7Bco2_t%3A%2C.0f%7D%60%20t%20CO%E2%82%82)**%20%7C%0A%20%20%20%20%20%20%20%20%7C%20**Duplicate%20PDF%20Storage**%20%7C%20%60%7Brevisions.value*8*scale%3A%2C.0f%7D%60%20TB%20%7C%20%60%7Btotal_passes*8*scale%3A%2C.0f%7D%60%20TB%20%7C%20**%60%7Btb_extra%3A%2C.0f%7D%60%20TB**%20%7C%0A%20%20%20%20%20%20%20%20%22%22%22%0A%20%20%20%20)%0A%0A%0A%40app.cell%0Adef%20_(mo)%3A%0A%20%20%20%20custom_votes%20%3D%20mo.ui.text(%0A%20%20%20%20%20%20%20%20value%3D%22214%2C%20189%2C%2057%2C%2022%2C%2013%2C%208%22%2C%0A%20%20%20%20%20%20%20%20label%3D%22Candidate%20votes%20in%20this%20booth%20row%20(edit%20any%20number)%22%2C%0A%20%20%20%20)%0A%20%20%20%20printed_total_in%20%3D%20mo.ui.number(0%2C%2010000%2C%20step%3D1%2C%20value%3D503%2C%20label%3D%22Printed%20total%20votes%20on%20the%20sheet%22)%0A%20%20%20%20smudge%20%3D%20mo.ui.slider(-50%2C%2050%2C%20step%3D10%2C%20value%3D0%2C%20label%3D%22Add%20a%20smudge%20error%20to%20Candidate%203%22)%0A%20%20%20%20blank_as_zero%20%3D%20mo.ui.checkbox(value%3DFalse%2C%20label%3D%22Simulate%20naive%20OCR%20turning%20an%20empty%20cell%20into%20'0'%22)%0A%20%20%20%20tau%20%3D%20mo.ui.slider(0.75%2C%200.99%2C%20step%3D0.02%2C%20value%3D0.95%2C%20label%3D%22Minimum%20reading%20confidence%20before%20auto-accepting%20(%CF%84)%22)%0A%20%20%20%20mo.vstack(%5B%0A%20%20%20%20%20%20%20%20mo.md(%22%23%23%202.%20Test%20How%20Form20Former%20Checks%20a%20Booth%20Row%20%26%20Stops%20When%20Unsure%22)%2C%0A%20%20%20%20%20%20%20%20mo.hstack(%5Bcustom_votes%2C%20printed_total_in%5D%2C%20justify%3D%22start%22%2C%20wrap%3DTrue)%2C%0A%20%20%20%20%20%20%20%20mo.hstack(%5Bsmudge%2C%20blank_as_zero%2C%20tau%5D%2C%20justify%3D%22start%22%2C%20wrap%3DTrue)%2C%0A%20%20%20%20%5D)%0A%20%20%20%20return%20blank_as_zero%2C%20custom_votes%2C%20printed_total_in%2C%20smudge%2C%20tau%0A%0A%0A%40app.cell%0Adef%20_(blank_as_zero%2C%20custom_votes%2C%20mo%2C%20printed_total_in%2C%20smudge%2C%20tau)%3A%0A%20%20%20%20parsed%20%3D%20%5B%5D%0A%20%20%20%20for%20tok%20in%20custom_votes.value.split(%22%2C%22)%3A%0A%20%20%20%20%20%20%20%20s%20%3D%20tok.strip()%0A%20%20%20%20%20%20%20%20if%20s.lstrip(%22-%22).isdigit()%3A%0A%20%20%20%20%20%20%20%20%20%20%20%20parsed.append(max(0%2C%20int(s)))%0A%20%20%20%20if%20not%20parsed%3A%0A%20%20%20%20%20%20%20%20parsed%20%3D%20%5B214%2C%20189%2C%2057%2C%2022%2C%2013%2C%208%5D%0A%20%20%20%20cand_votes%20%3D%20list(parsed)%0A%20%20%20%20target_idx%20%3D%20min(2%2C%20len(cand_votes)%20-%201)%0A%20%20%20%20cand_votes%5Btarget_idx%5D%20%3D%20max(0%2C%20cand_votes%5Btarget_idx%5D%20%2B%20smudge.value)%0A%20%20%20%20printed_total%20%3D%20int(printed_total_in.value)%0A%20%20%20%20cell_conf%20%3D%20%5B0.72%20if%20(i%20%3D%3D%20target_idx%20and%20smudge.value%20!%3D%200)%20else%200.97%20for%20i%20in%20range(len(cand_votes))%5D%0A%20%20%20%20row_sum%20%3D%20sum(cand_votes)%0A%20%20%20%20sum_ok%20%3D%20row_sum%20%3D%3D%20printed_total%0A%20%20%20%20min_conf%20%3D%20min(cell_conf)%0A%20%20%20%20blank_fault%20%3D%20blank_as_zero.value%0A%20%20%20%20accepted%20%3D%20sum_ok%20and%20(min_conf%20%3E%3D%20tau.value)%20and%20not%20blank_fault%0A%0A%20%20%20%20reasons%20%3D%20%5B%5D%0A%20%20%20%20if%20not%20sum_ok%3A%0A%20%20%20%20%20%20%20%20reasons.append(f%22Row%20total%20does%20not%20match%20(%7Brow_sum%7D%20counted%20vs%20%7Bprinted_total%7D%20printed)%22)%0A%20%20%20%20if%20min_conf%20%3C%20tau.value%3A%0A%20%20%20%20%20%20%20%20reasons.append(f%22Lowest%20cell%20reading%20confidence%20%7Bmin_conf%3A.2f%7D%20is%20below%20cutoff%20%CF%84%3D%7Btau.value%3A.2f%7D%22)%0A%20%20%20%20if%20blank_fault%3A%0A%20%20%20%20%20%20%20%20reasons.append(%22Blank-vs-zero%20visual%20check%20caught%20an%20empty%20cell%20falsely%20turned%20into%20'0'%22)%0A%0A%20%20%20%20status%20%3D%20%22AUTO-ACCEPTED%20%E2%80%94%20Exact%20Booth%20Math%20Verified%22%20if%20accepted%20else%20%22STOPPED%20%E2%80%94%20Sent%20to%20Human%20Review%20(Zero%20Guessing)%22%0A%20%20%20%20detail%20%3D%20%22Every%20candidate%20vote%20adds%20up%20to%20the%20printed%20total%20with%20zero%20fabricated%20zeros.%22%20if%20accepted%20else%20%22%3B%20%22.join(reasons)%0A%0A%20%20%20%20mo.callout(%0A%20%20%20%20%20%20%20%20mo.md(%0A%20%20%20%20%20%20%20%20%20%20%20%20f%22**Decision%3A**%20%60%7Bstatus%7D%60%20%20%5Cn%22%0A%20%20%20%20%20%20%20%20%20%20%20%20f%22**Booth%20Votes%3A**%20%60%7Bcand_votes%7D%60%20(Counted%20Sum%20%3D%20%60%7Brow_sum%7D%60%20vs%20Printed%20Total%20%3D%20%60%7Bprinted_total%7D%60)%20%20%5Cn%22%0A%20%20%20%20%20%20%20%20%20%20%20%20f%22**Why%3A**%20%7Bdetail%7D%22%0A%20%20%20%20%20%20%20%20)%2C%0A%20%20%20%20%20%20%20%20kind%3D%22success%22%20if%20accepted%20else%20%22danger%22%2C%0A%20%20%20%20)%0A%0A%0Aif%20__name__%20%3D%3D%20%22__main__%22%3A%0A%20%20%20%20app.run()%0A</marimo-code></head>
+  <body>
+    <div id="root"></div>
+    <script data-marimo="true">
+      Object.defineProperty(window, "__MARIMO_MOUNT_CONFIG__", {
+        value: Object.freeze({
+            "filename": "notebook.py",
+            "cwd": "",
+            "lspWorkspace": null,
+            "mode": "read",
+            "version": "0.26.1",
+            "serverToken": "unused",
+            "config": {"cache": {"loader": "lazy", "store": null, "verification": "off"}, "datasources": {}, "diagnostics": {"sql_linter": true}, "display": {"cell_output": "below", "code_editor_font_size": 14, "code_lens": true, "dataframes": "rich", "default_table_max_columns": 50, "default_table_page_size": 10, "default_width": "medium", "reference_highlighting": true, "theme": "light"}, "experimental": {"debugger": false, "execution_type": "relaxed", "isolate_apps": false, "line_timing": false}, "file_browser": null, "formatting": {"infer_types": "off", "line_length": 79}, "keymap": {"overrides": {}, "preset": "default"}, "language_servers": {"pylsp": {"enable_flake8": false, "enable_mypy": true, "enable_pydocstyle": false, "enable_pyflakes": false, "enable_pylint": false, "enable_ruff": true, "enabled": false}}, "lint": {"ignore": [], "select": []}, "package_management": {"manager": "uv"}, "runtime": {"auto_instantiate": false, "auto_reload": "off", "cache_cells": false, "default_auto_download": [], "default_csv_encoding": "utf-8", "default_sql_output": "auto", "on_cell_change": "autorun", "output_max_bytes": 8000000, "pin_modules": true, "pythonpath": [], "reactive_tests": true, "serve_cached_sessions_in_apps": false, "show_tracebacks": false, "std_stream_max_bytes": 1000000, "watcher_on_save": "lazy"}, "save": {"autosave": "off", "autosave_delay": 1000, "format_on_save": false}, "server": {"allow_origins": [], "base_url": "", "browser": "default", "disable_file_downloads": false, "follow_symlink": false, "headless": false, "host": "127.0.0.1", "include_code": false, "port": null, "proxy": null, "redirect_console_to_browser": false, "session_cookie_partitioned": false, "session_cookie_secure": false, "session_secret": null, "skew_protection": true, "skip_update_check": false, "timeout": null, "token_password": null, "token_password_file": null, "watch": false}, "sharing": null, "signing": {"private_key_path": null, "trusted_signers": {}}, "snippets": {"custom_paths": [], "include_default_snippets": true}, "venv": {"path": null, "writable": false}},
+            "configOverrides": {},
+            "appConfig": {"app_title": "Public Information Tax \u0026 Quick Booth-Result Check App", "sql_output": "auto", "width": "medium"},
+            "layout": null,
+            "view": {"showAppCode": false},
+            "notebook": null,
+            "session": null,
+            "runtimeConfig": null,
+            "pairConfig": {"command": "uvx marimo@latest", "hostEnabled": false, "templates": {"notebook": "Notebook: {notebook} (use --notebook for execution)\n", "prompt": "Pair with me on this running marimo notebook.\n\nURL: {url}\n{notebook}{session}\nRun `{command} pair --help` first.\nUse `{command}` for all marimo commands.{authentication}", "session": "Session: {session}\n", "token": "\n\nFor explicit server authentication, set `export MARIMO_TOKEN={token}` in the shell that runs marimo.", "token_file": "\n\nFor explicit server authentication, pass `--token-file {token_file}`."}}
+        }),
+        writable: false,
+        configurable: false,
+      });
+    </script>
+  </body>
+</html>

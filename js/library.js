@@ -3,6 +3,7 @@
  */
 
 import { CONCEPT_DEMOS, hasConceptDemo, mountConceptWorkbench } from "./concept-demos.js";
+import { mountInlinePlots } from "./inline-plots.js";
 
 const PILLARS = [
   { id: "all", label: "All 12 Treatises" },
@@ -167,6 +168,7 @@ async function initLibraryAsync() {
   /* ==================== FULL-TEXT TREATISE READER MODAL ==================== */
   let modalOpener = null;
   let modalWorkbench = null;
+  let destroyInlinePlots = null;
   let lastTreatiseDemoId = archive.concepts[0]?.slug || "reimagining-instant-delivery-economy-and-infrastructure-futuristic-ideas";
 
   const sectionWorkbench = mountConceptWorkbench(workbenchEl, {
@@ -236,13 +238,17 @@ async function initLibraryAsync() {
       modalWorkbench.destroy();
       modalWorkbench = null;
     }
+    if (destroyInlinePlots) {
+      destroyInlinePlots();
+      destroyInlinePlots = null;
+    }
     if (modalDemoEl) {
       if (hasConceptDemo(slug)) {
         modalDemoEl.hidden = false;
         modalWorkbench = mountConceptWorkbench(modalDemoEl, {
           archive,
           mode: "reader",
-          initialCollapsed: true,
+          initialCollapsed: false,
           initialId: slug,
           onJumpAnchor: (href) => {
             closeConcept(false);
@@ -264,6 +270,7 @@ async function initLibraryAsync() {
         </div>`;
       modalBody.scrollTop = 0;
       if (modalScroll) modalScroll.scrollTop = 0;
+      destroyInlinePlots = mountInlinePlots(modalBody);
 
       // Intercept internal #concept-* / #books / #courses links inside essays
       modalBody.querySelectorAll("a.concept-inline-ref").forEach((a) => {
@@ -293,6 +300,9 @@ async function initLibraryAsync() {
 
     modalBackdrop.classList.add("open");
     document.body.style.overflow = "hidden";
+    if (modalWorkbench && typeof modalWorkbench.resize === "function") {
+      requestAnimationFrame(() => modalWorkbench && modalWorkbench.resize());
+    }
     if (updateHash) history.replaceState(null, "", `#concept-${slug}`);
     modalClose?.focus();
     return true;
@@ -303,6 +313,10 @@ async function initLibraryAsync() {
     if (modalWorkbench) {
       modalWorkbench.destroy();
       modalWorkbench = null;
+    }
+    if (destroyInlinePlots) {
+      destroyInlinePlots();
+      destroyInlinePlots = null;
     }
     modalBackdrop.classList.remove("open");
     document.body.style.overflow = "";

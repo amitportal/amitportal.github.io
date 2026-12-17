@@ -140,7 +140,9 @@ export class StageController {
       const a = document.createElement("a");
       a.className = "mini-link";
       a.href = link.url;
-      if (!link.url.startsWith("#")) {
+      if (link.marimoSlug) {
+        a.dataset.openMarimo = link.marimoSlug;
+      } else if (!link.url.startsWith("#")) {
         a.target = "_blank";
         a.rel = "noopener noreferrer";
       }

@@ -1,4 +1,3 @@
-# Personal, draft, and local workspace files (never publish)
 .env
 .env.*
 .agents/
@@ -6,13 +5,11 @@
 .backup/
 .quarantine/
 .legacy/
+.profile/
 .references.md
 nppBackup/
 *.pdf
 *.docx
-Amit*
-amit-kumar-*
-amit_kumar_profile.jpg
 important-*
 draft_*
 pyproject.toml

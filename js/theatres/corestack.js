@@ -458,11 +458,78 @@ export function createCoreStackTheatre({ corestack: d }) {
       (c, f) => terrain(c, f, 3, plan, orbit),
     ),
   ];
+  function buildEvidence(container) {
+    const notebooks = [
+      {
+        slug: "corestack_01_introduction",
+        tag: "01 · APIs & STAC",
+        title: "Introduction & Tehsil Discovery",
+        desc: "Browse CoRE Stack REST API v2 operations, STAC collections, and live terrain layers across Hilsa, Banka, Jamui, and Masalia.",
+      },
+      {
+        slug: "corestack_02_know_your_micro_watershed",
+        tag: "02 · Hydrology",
+        title: "Know Your Micro-Watershed",
+        desc: "Plot fortnightly water balance (ΔG), cropping intensity, LULC, SoGE groundwater class, and upstream/downstream catchment maps.",
+      },
+      {
+        slug: "corestack_03_surface_waterbodies",
+        tag: "03 · Storage",
+        title: "Surface Waterbodies Analysis",
+        desc: "Compare Kharif, Rabi, and perennial Zaid seasonal water spreads against historical union footprints across Jamui and Banka.",
+      },
+      {
+        slug: "corestack_04_know_your_village",
+        tag: "04 · Village Data",
+        title: "Know Your Village",
+        desc: "Inspect Mission Antyodaya 2020 tiers, public facility proximity, 20th Livestock Census herds, and downloadable GeoJSON boundaries.",
+      },
+      {
+        slug: "corestack_05_use_stac",
+        tag: "05 · STAC & QML",
+        title: "Query & QML-Style STAC Layers",
+        desc: "Query api.stac.core-stack.org live, parse published QGIS .qml style XMLs, and plot official stream-order drainage maps in Python.",
+      },
+    ];
+    container.innerHTML = `
+      <div class="cs-marimo-panel">
+        <div class="evidence-head">
+          <div>
+            <span class="badge cyan">5 Interactive Browser Apps · Live CoRE Stack Data (Code Editable)</span>
+            <h4>Run All 5 CoRE Stack Village &amp; Watershed Apps Live in Your Browser</h4>
+            <p>
+              Each tool opens immediately as an interactive app fetching live CoRE Stack tehsil, watershed, waterbody, and village layers with zero API key — and you can click <strong>Edit Code</strong> any time to open the full Python notebook.
+            </p>
+          </div>
+        </div>
+        <div class="cs-marimo-grid">
+          ${notebooks
+            .map(
+              (nb) => `
+            <article class="cs-marimo-card">
+              <span class="badge emerald">${nb.tag}</span>
+              <h5>${nb.title}</h5>
+              <p>${nb.desc}</p>
+              <div class="catalog-links">
+                <button type="button" class="btn btn-primary" data-open-marimo="${nb.slug}">Launch App ↗</button>
+                <a class="mini-link" href="./wasm/${nb.slug}_code.html" target="_blank" rel="noopener noreferrer">Edit Code ✎</a>
+                <a class="mini-link" href="./wasm/${nb.slug}.html" target="_blank" rel="noopener noreferrer">Full Screen ↗</a>
+              </div>
+            </article>
+          `,
+            )
+            .join("")}
+        </div>
+      </div>
+    `;
+  }
+
   return story({
     id: "corestack",
     title: "CoRE Stack Village Atlas",
     subtitle: "Water, services and livelihoods across rural India",
     chapters,
+    buildEvidence,
     mount(api) {
       viewer.mount(api);
       viewer.canvas.style.pointerEvents = "";
@@ -502,7 +569,7 @@ export function createCoreStackTheatre({ corestack: d }) {
       viewer.canvas.remove();
     },
     links: [
-      { label: "Bhavnagar 3D map ↓", url: "#atlas" },
+      { label: "5 CoRE Stack Marimo Labs ↗", url: "./notebook.html#corestack-marimo-labs" },
       { label: "2022 Climate & Growers 3D ↓", url: "#demo-impact-of-climate-change-on-food-security-and-its-effect-on-food-growers-from-a-marginalized-background" },
       { label: "GeoLibre ↗", url: "https://www.explorer.core-stack.org/explore_data" },
       { label: "Backend ↗", url: "https://github.com/core-stack-org/core-stack-backend" },

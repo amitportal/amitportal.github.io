@@ -17,10 +17,10 @@ function scene(c, w, h) {
 // Four true 3D plates carry terrain, a neural network, a civic town, and a circle of people.
 function hero(c, w, h, t, cam) {
   const labels = [
-    ["Physics", "What limits us?"],
-    ["Mind", "What can we grasp?"],
-    ["Power", "Who decides?"],
-    ["Justice", "Who benefits?"],
+    ["Physics", "Conservation & deadweight"],
+    ["Mind", "Bounded cognition & proof"],
+    ["Power", "Incentives & commons"],
+    ["Justice", "Living rights & agency"],
   ];
   const colors = [blue, purple, gold, mint];
   const yaw = (cam ? cam.yaw : -0.45) + 0.14 * Math.sin(t * 0.35);
@@ -331,55 +331,149 @@ function voting(c, w, h, t, index) {
 }
 
 function mechanism(c, w, h, t, index) {
-  const val = [50000, 100000, 200000][index];
-  // Strict 8.00 : 1 linear scale for annual holding tax flows (₹/yr); separate buyout stock readout below
-  text(c, "Declared value   ₹" + fmt(val), w / 2, 18, 12.5, ink);
-  const maxTax = 8000; // ₹2,00,000 × 4% = ₹8,000/yr full-scale reference
-  const rates = [
-    ["Cultivated · 0.5%/yr", 0.005, mint],
-    ["Vacant plot · 4.0%/yr (8×)", 0.04, gold],
+  // True value V = ₹1.5L; compare under-declaration (₹75k), truthful zone (₹1.35L), and over-declared hoarding (₹2L)
+  const V = 150000;
+  const presets = [
+    { val: 75000, tag: "UNDER-DECLARED (50% V)", col: red, status: "115% state buyout ₹86k → -₹64k loss!" },
+    { val: 135000, tag: "TRUTH ZONE (90% V)", col: mint, status: "₹0 buyout loss · 0.5% farm = ₹675/yr" },
+    { val: 200000, tag: "HOARDED VACANT (133% V)", col: gold, status: "4% vacant = ₹8,000/yr (8× farm rate)" },
   ];
-  rates.forEach(([lbl, rate, col], i) => {
-    const y = h * (0.31 + i * 0.27);
-    const tax = val * rate;
-    const span = w - 28;
-    const len = (span * tax) / maxTax;
-    text(c, lbl, 14, y, 11.5, dim, w * 0.62, "left");
-    text(c, "₹" + fmt(tax) + "/yr", w - 14, y, 13, col, w * 0.34, "right", "mono");
-    box(c, 14, y + 12, span, 8, "#22384e", 4);
-    box(c, 14, y + 12, Math.max(2, len), 8, col, 4);
-    dot(c, 14 + len * ((t * 0.28) % 1), y + 16, 2.2, ink);
+  const p = presets[index] || presets[1];
+  const pad = 14;
+  const span = w - pad * 2;
+  const xAt = (rupees) => pad + ((rupees - 50000) / 170000) * span;
+
+  text(c, `Self-Declared ₹${fmt(p.val)} vs. True Value ₹1.5L`, w / 2, 16, 11.5, p.col, w - 16);
+
+  // Horizontal Truth Window track
+  const ty = 42;
+  const kinkX = xAt(V / 1.15);
+  const trueX = xAt(V);
+  const declX = xAt(p.val);
+  box(c, pad, ty, kinkX - pad, 16, red + "44", 4);
+  box(c, kinkX, ty, trueX - kinkX, 16, mint + "44", 4);
+  box(c, trueX, ty, pad + span - trueX, 16, gold + "38", 4);
+  line(c, [[trueX, ty - 4], [trueX, ty + 20]], ink, 1.4, [3, 2]);
+  // Animated pulse along the declared marker
+  const pulseR = 5.5 + 1.4 * Math.sin(t * 3.5);
+  dot(c, declX, ty + 8, pulseR, p.col);
+  text(c, "Buyout Risk", (pad + kinkX) / 2, ty + 28, 9, red, kinkX - pad);
+  text(c, "Truth D*", (kinkX + trueX) / 2, ty + 28, 9, mint, Math.max(46, trueX - kinkX));
+  text(c, "High Tax", (trueX + pad + span) / 2, ty + 28, 9, gold, pad + span - trueX);
+
+  // 8x Cultivated vs Vacant Annual Tax Bars
+  const maxTax = 8000;
+  const bars = [
+    ["Cultivated (0.5%)", p.val * 0.005, mint],
+    ["Vacant Plot (4.0% · 8×)", p.val * 0.04, gold],
+  ];
+  bars.forEach(([lbl, tax, col], i) => {
+    const by = 88 + i * 26;
+    const bw = Math.max(4, (span * tax) / maxTax);
+    text(c, lbl, pad, by, 10, dim, span * 0.62, "left");
+    text(c, `₹${fmt(tax)}/yr`, w - pad, by, 10.5, col, span * 0.36, "right", "mono");
+    box(c, pad, by + 9, span, 7, "#1e3247", 3);
+    box(c, pad, by + 9, bw, 7, col, 3);
+    dot(c, pad + bw * ((t * 0.35 + i * 0.4) % 1), by + 12.5, 2.2, ink);
   });
-  text(c, "2× landless buyout floor: ₹" + fmt(2 * val), w / 2, h - 15, 12, blue, w - 16);
+
+  text(c, p.status, w / 2, h - 12, 10.5, p.col, w - 16, "center", "mono");
 }
 
-function decisions(c, w, h, t, index, cam) {
-  const reached = [2, 5, 9][index];
-  const stage = beginStage3D(c, w, h, {
-    yaw: cam?.yaw ?? -0.34,
-    pitch: cam?.pitch ?? 0.52,
-    dist: 11.6,
-    target: [0, 0.55, 0],
-    fov: 35,
-  });
-  stage.floorGrid(9.0, 5.4, 0, "#6ee8bc", 8);
-  for (let i = 0; i < 10; i++) {
-    const z = (i - 4.5) * 0.48;
-    const adopted = i < reached;
-    const col = adopted ? mint : "#3e556b";
-    // Origin proposal plinth (left) & decision outcome pillar (right)
-    stage.box3D(-2.8, 0.22, z, 0.34, 0.44, 0.32, gold);
-    stage.box3D(2.8, adopted ? 0.55 : 0.12, z, 0.38, adopted ? 1.1 : 0.24, 0.32, col);
-    stage.line3D([[-2.55, 0.38, z], [2.55, adopted ? 0.85 : 0.22, z]], col + (adopted ? "cc" : "44"), adopted ? 1.8 : 1);
-    if (adopted) {
-      const u = (t * 0.34 + i * 0.11) % 1;
-      stage.sphere3D(lerp(-2.55, 2.55, u), lerp(0.38, 0.85, u), z, 0.1, ink);
+function decisions(c, w, h, t, index) {
+  // Structural Feminist Platform & Decision Power Index: DPI = Seat Share (S) × Authority (A) × Transmission (T)
+  const modes = [
+    {
+      name: "Proxy Capture (Sarpanch Pati)",
+      seats: 0.5,
+      auth: 0.25,
+      trans: 0.64,
+      dpi: 8,
+      blocked: true,
+      gateLbl: "Curfew + Proxy Veto",
+      col: red,
+      foot: "50% nominal seats → 8% real DPI (42-pt tokenism gap)",
+    },
+    {
+      name: "Corporate Elite Slot Only",
+      seats: 0.3,
+      auth: 0.72,
+      trans: 0.96,
+      dpi: 21,
+      blocked: true,
+      gateLbl: "Grassroots Caged",
+      col: gold,
+      foot: "Elite top slot without base autonomy → 21% DPI",
+    },
+    {
+      name: "Structural Autonomy + Open Panchayat",
+      seats: 0.5,
+      auth: 0.94,
+      trans: 0.94,
+      dpi: 88,
+      blocked: false,
+      gateLbl: "Housing · Transit · SHG",
+      col: mint,
+      foot: "Pinjra Tod + Transit + SHG + Open Vote → 88% DPI",
+    },
+  ];
+  const m = modes[index] || modes[2];
+  const pad = 12;
+
+  text(c, m.name, w / 2, 14, 11.2, m.col, w - 16);
+
+  // Three institutional pipeline stages: Presence (S) -> Gate/Authority (A) -> Executed Budget (T)
+  const midY = 58;
+  const x1 = w * 0.16;
+  const x2 = w * 0.5;
+  const x3 = w * 0.84;
+  const bw = Math.min(86, w * 0.27);
+
+  // Connecting tracks + live animated proposal packets
+  const flows = m.blocked ? 2 : 5;
+  for (let i = 0; i < flows; i++) {
+    const oy = (i - (flows - 1) / 2) * 7;
+    line(c, [[x1 + bw / 2, midY + oy], [x2 - bw / 2, midY + oy]], blue + "88", 1.5);
+    const u1 = (t * 0.45 + i * 0.21) % 1;
+    dot(c, lerp(x1 + bw / 2, x2 - bw / 2, u1), midY + oy, 2.3, ink);
+
+    if (!m.blocked || i === 0) {
+      line(c, [[x2 + bw / 2, midY + oy], [x3 - bw / 2, midY + oy]], m.col + "cc", m.blocked ? 1.3 : 1.9);
+      const u2 = (t * 0.45 + i * 0.21 + 0.5) % 1;
+      dot(c, lerp(x2 + bw / 2, x3 - bw / 2, u2), midY + oy, 2.4, m.col);
+    } else {
+      // Blocked proposals bounce back at proxy/curfew barrier
+      const bounce = Math.sin(Math.min(1, (t * 0.8 + i * 0.3) % 1) * Math.PI);
+      line(c, [[x2 + bw / 2, midY + oy], [x3 - bw / 2, midY + oy]], red + "38", 1, [3, 3]);
+      dot(c, x2 + bw / 2 + bounce * 10, midY + oy, 2.2, red);
     }
   }
-  stage.flush();
-  text(c, "10 proposals", w * 0.24, 16, 12, gold);
-  text(c, reached + " adopted", w * 0.76, 16, 12, mint);
-  text(c, "Decision transmission   " + reached * 10 + "%", w / 2, h - 14, 12, blue, w - 16);
+
+  // Stage 1: Seats / Presence
+  box(c, x1 - bw / 2, midY - 21, bw, 42, "#0d2438", 6);
+  text(c, "Presence", x1, midY - 8, 9.2, blue, bw - 6);
+  text(c, `${Math.round(m.seats * 100)}% Seats`, x1, midY + 9, 10.5, ink, bw - 6, "center", "mono");
+
+  // Stage 2: Structural Foundation vs Gatekeeper Bottleneck
+  box(c, x2 - bw / 2, midY - 21, bw, 42, m.blocked ? "#2b1925" : "#10322b", 6);
+  text(c, m.blocked ? "Bottleneck" : "Foundations", x2, midY - 8, 9, m.col, bw - 6);
+  text(c, m.gateLbl, x2, midY + 9, 8.6, ink, bw - 4);
+
+  // Stage 3: Executed Decision Power (DPI)
+  box(c, x3 - bw / 2, midY - 21, bw, 42, "#0d2438", 6);
+  text(c, "Effective DPI", x3, midY - 8, 9.2, m.col, bw - 6);
+  text(c, `${m.dpi}%`, x3, midY + 9, 12.5, m.col, bw - 6, "center", "mono");
+
+  // Bottom dual comparison bar: Nominal Seat Share vs Effective Decision Power
+  const barY = 98;
+  const barW = w - pad * 2;
+  text(c, `Nominal Presence: ${Math.round(m.seats * 100)}%`, pad, barY, 9.2, blue, barW * 0.5, "left", "mono");
+  text(c, `Real DPI (S×A×T): ${m.dpi}%`, w - pad, barY, 9.5, m.col, barW * 0.5, "right", "mono");
+  box(c, pad, barY + 9, barW, 8, "#182c42", 4);
+  box(c, pad, barY + 9, barW * m.seats, 8, blue + "55", 4);
+  box(c, pad, barY + 9, Math.max(4, barW * (m.dpi / 100)), 8, m.col, 4);
+
+  text(c, m.foot, w / 2, h - 12, 9.8, m.col, w - 16, "center", "mono");
 }
 
 const examples = {
@@ -388,8 +482,8 @@ const examples = {
   erti: [information, ["Connect", "Cut one link"], 1],
   ertf: [food, ["10 homes", "25 homes", "50 homes"], 1],
   ertv: [voting, ["1", "2", "3", "4", "5"], 2],
-  mechanism: [mechanism, ["₹50,000", "₹1 lakh", "₹2 lakh"], 1],
-  "feminist-dpi": [decisions, ["2 of 10", "5 of 10", "9 of 10"], 2],
+  mechanism: [mechanism, ["₹75k (Low)", "₹1.35L (Truth)", "₹2L (Hoard)"], 1],
+  "feminist-dpi": [decisions, ["Proxy Capture", "Elite Slot", "Structural Co-op"], 2],
 };
 export const LIVING_RIGHTS_ANIM_IDS = Object.keys(examples);
 

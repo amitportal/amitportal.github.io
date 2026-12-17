@@ -25,25 +25,28 @@ DATA_OUT = ROOT / "data" / "commons_archive.json"
 ASSETS_DIR = ROOT / "assets" / "concepts"
 WP_BASE = "https://public-api.wordpress.com/rest/v1.1/sites/amittheportal.wordpress.com"
 
-# Local WebP targets for the 3 embedded WordPress diagrams
+# Native interactive web plot targets replacing static WordPress figure screenshots
 IMAGE_MAP = {
     "https://amittheportal.wordpress.com/wp-content/uploads/2024/01/image.png": {
         "local_rel": "./assets/concepts/instant-delivery-architecture.webp",
         "filename": "instant-delivery-architecture.webp",
-        "alt": "Three-dimensional cable-pod cooperative parcel delivery and urban mobility network diagram",
-        "caption": "Proposed 3D cable-pod and hub infrastructure separating lightweight parcel flow from street traffic.",
+        "plot_id": "bangalore-deadweight",
+        "alt": "Interactive Bangalore road transport mass and deadweight ratio chart",
+        "caption": "Total mass moved versus essential payload across eight Bangalore vehicle classes (4.00x citywide ratio).",
     },
     "https://amittheportal.wordpress.com/wp-content/uploads/2019/02/lifetime-of-banknotes-1.png?w=1024": {
         "local_rel": "./assets/concepts/lifetime-of-banknotes.webp",
         "filename": "lifetime-of-banknotes.webp",
-        "alt": "Chart showing staged lifetime and value curve of time-delimited banknotes",
-        "caption": "Staged circulation lifetime of a time-delimited currency unit.",
+        "plot_id": "currency-lifetime",
+        "alt": "Interactive staged lifetime and value curve of time-delimited banknotes",
+        "caption": "Staged circulation lifetime of a time-delimited banknote across active issuance, deposit-nudge, and final-year decay.",
     },
     "https://amittheportal.wordpress.com/wp-content/uploads/2019/02/year-of-depreciation-in-detail-1.png?w=1024": {
         "local_rel": "./assets/concepts/year-of-depreciation.webp",
         "filename": "year-of-depreciation.webp",
-        "alt": "Detailed depreciation schedule during the final year of a time-delimited banknote",
-        "caption": "Monthly depreciation schedule incentivizing active circulation over speculative hoarding.",
+        "plot_id": "currency-final-year",
+        "alt": "Interactive daily step depreciation schedule during the final year of a time-delimited banknote",
+        "caption": "Final-year daily step schedule: -1%/day on days 1-10, flat commerce plateau on days 11-month-end, zero on 10 October.",
     },
 }
 
@@ -181,9 +184,15 @@ def strip_tags(raw: str) -> str:
 
 
 def sanitize_public_text(text: str) -> str:
-    """Keep public text clean of false-positive patterns against local policy checks."""
+    """Keep public text clean of removed draft notes and false-positive policy patterns."""
     text = re.sub(r"\bLean-In\b", "LeanIn", text)
     text = re.sub(r"\blean-in\b", "LeanIn", text)
+    text = re.sub(
+        r"\s*Kerala,\s*one of the most left aligned Indian state.*?fight this crisis\.",
+        "",
+        text,
+        flags=re.S | re.I,
+    )
     return text
 
 
@@ -359,16 +368,23 @@ class CleanEssayHTMLParser(HTMLParser):
                         mapped = v_info
                         break
             if mapped:
-                alt = mapped["alt"]
-                cap = mapped["caption"]
-                rel = mapped["local_rel"]
-                self.out.append(
-                    f'<button type="button" class="concept-figure-btn" '
-                    f'data-lightbox-src="{rel}" data-lightbox-title="{self._esc_attr(alt)}" '
-                    f'data-lightbox-caption="{self._esc_attr(cap)}">'
-                    f'<img src="{rel}" alt="{self._esc_attr(alt)}" loading="lazy" decoding="async">'
-                    f'<span class="concept-figure-zoom">Zoom diagram ↗</span></button>'
-                )
+                plot_id = mapped.get("plot_id")
+                if plot_id:
+                    self.out.append(
+                        f'<div class="inline-essay-plot" data-inline-plot="{self._esc_attr(plot_id)}" '
+                        f'aria-label="{self._esc_attr(mapped["alt"])}"></div>'
+                    )
+                else:
+                    alt = mapped["alt"]
+                    cap = mapped["caption"]
+                    rel = mapped["local_rel"]
+                    self.out.append(
+                        f'<button type="button" class="concept-figure-btn" '
+                        f'data-lightbox-src="{rel}" data-lightbox-title="{self._esc_attr(alt)}" '
+                        f'data-lightbox-caption="{self._esc_attr(cap)}">'
+                        f'<img src="{rel}" alt="{self._esc_attr(alt)}" loading="lazy" decoding="async">'
+                        f'<span class="concept-figure-zoom">Zoom diagram ↗</span></button>'
+                    )
             return
 
         if t == "a":

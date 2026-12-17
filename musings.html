@@ -29,6 +29,9 @@
         <a class="nav-link nav-page-link" href="./index.html">← Portfolio</a>
         <a class="nav-link active" href="#public-information-tax">Public Info Tax</a>
         <a class="nav-link" href="#writings">Essays &amp; Reading Logs</a>
+        <span class="nav-divider" aria-hidden="true"></span>
+        <a class="nav-link nav-page-link" href="./notebook.html">Notebook ↗</a>
+        <a class="nav-link nav-page-link" href="./profile.html">Profile ↗</a>
       </nav>
 
       <div class="nav-actions">
@@ -45,6 +48,8 @@
         <a class="mobile-nav-link accent" href="./index.html">← Back to Main Portfolio</a>
         <a class="mobile-nav-link" href="#public-information-tax">Public Information Tax</a>
         <a class="mobile-nav-link" href="#writings">Essays &amp; Reading Logs</a>
+        <a class="mobile-nav-link accent" href="./notebook.html">Living Notebook &amp; Marimo Labs ↗</a>
+        <a class="mobile-nav-link accent" href="./profile.html">Full Personal &amp; Work Profile ↗</a>
       </div>
     </nav>
   </header>
@@ -66,7 +71,7 @@
         <span id="pdf-tax" class="sr-only"></span>
         <div class="section-header">
           <div class="eyebrow">Right to information · A worked example</div>
-          <h2>The public information tax</h2>
+          <h2>The Public Information Tax</h2>
           <p class="lead">
             When an election table reaches the public as a scan, every team that wants to analyse it has to recover the rows and columns. I call that repeated work the public information tax. What would change if we could share one checked table?
           </p>
@@ -115,8 +120,10 @@
             <div class="status-banner pass">
               Publishing machine-readable tables with checksums would remove the need to read those scans in the first place. See how <a href="./#lab-form20">Form20Former</a> and <a href="./#lab-unroll">india-erolls-unroll</a> handle them today.
             </div>
-            <div>
+            <div style="display:flex;flex-wrap:wrap;gap:10px">
               <a class="btn btn-secondary" href="./index.html#lab-form20">Inspect Real Form 20 Scans in Form20Former v2 Lab ▶</a>
+              <button type="button" class="btn btn-primary" data-open-marimo="public_information_tax">Launch Interactive Cost &amp; Booth-Check App ↗</button>
+              <button type="button" class="btn btn-secondary" data-open-marimo="public_information_tax_code">Edit Python Code ✎</button>
             </div>
           </div>
         </div>
@@ -189,6 +196,8 @@
         </div>
         <div class="anchor-bar" style="margin-top:0">
           <a class="anchor-pill" href="./index.html">← Main Portfolio</a>
+          <a class="anchor-pill" href="./notebook.html">Living Notebook ↗</a>
+          <a class="anchor-pill" href="./profile.html">Full Profile ↗</a>
           <a class="anchor-pill" href="./index.html#library">Books, Courses &amp; Treatises</a>
           <a class="anchor-pill" href="https://substack.com/@amitportal" target="_blank" rel="noopener noreferrer">Substack</a>
           <a class="anchor-pill" href="https://github.com/amitportal" target="_blank" rel="noopener noreferrer">@amitportal</a>
@@ -196,6 +205,28 @@
       </div>
     </div>
   </footer>
+
+  <!-- Interactive Marimo Browser App & Editable Code Modal -->
+  <div class="marimo-backdrop" id="marimo-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="marimo-modal-title">
+    <div class="marimo-dialog">
+      <div class="marimo-topbar">
+        <div class="marimo-title-wrap">
+          <span class="badge emerald">Interactive Browser App · Code Editable</span>
+          <h3 id="marimo-modal-title">Interactive Python App</h3>
+        </div>
+        <div class="marimo-actions">
+          <button type="button" class="icon-btn" id="marimo-edit-code">Edit Python Code ✎</button>
+          <a class="icon-btn" id="marimo-open-tab" href="./notebook.html" target="_blank" rel="noopener noreferrer">Full Screen ↗</a>
+          <a class="icon-btn" id="marimo-source-link" href="./notebook.html" target="_blank" rel="noopener noreferrer">View .py</a>
+          <button type="button" class="icon-btn concept-close-btn" id="marimo-modal-close" aria-label="Close app">Close ✕</button>
+        </div>
+      </div>
+      <div class="marimo-frame-wrap">
+        <div class="marimo-loading" id="marimo-loading">Starting interactive app in your browser… Click Edit Python Code above any time to inspect or modify the code.</div>
+        <iframe id="marimo-iframe" class="marimo-iframe" title="Interactive Marimo Browser App" loading="lazy"></iframe>
+      </div>
+    </div>
+  </div>
 
   <script type="module" src="./js/musings.js"></script>
 </body>

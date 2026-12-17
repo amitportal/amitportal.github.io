@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profile — Amit Kumar | Social Architecture, Frugal AI &amp; Policy Design</title>
+  <meta name="description" content="Personal and institutional profile of Amit Kumar — Socialist, Data Scientist, Policy Designer, Researcher, and Social Architect working on geospatial systems, climate science, frugal verifiable AI, and democratic infrastructure.">
+  <meta name="author" content="Amit Kumar">
+  <link rel="icon" type="image/png" sizes="64x64" href="./assets/favicon.png">
+  <link rel="icon" href="./favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png">
+
+  <!-- OpenGraph & Twitter Cards -->
+  <meta property="og:type" content="profile">
+  <meta property="og:title" content="Amit Kumar — Profile, Praxis &amp; Social Architecture">
+  <meta property="og:description" content="First-principles personal and institutional profile: CoRE Stack (IIT Delhi), Data Intelligence Unit, India Open Delimitation, Form20Former, Expanded Human Rights, and publications.">
+  <meta property="og:url" content="https://amitportal.github.io/profile.html">
+  <meta property="og:image" content="https://amitportal.github.io/assets/og-card.svg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:creator" content="@amit_portal">
+
+  <!-- Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/styles.css">
+
+  <!-- Structured Schema.org Metadata -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    "name": "Amit Kumar",
+    "url": "https://amitportal.github.io/profile.html",
+    "image": "https://amitportal.github.io/assets/profile.jpg",
+    "identifier": "https://orcid.org/0009-0002-7329-5412",
+    "email": "mailto:k.a.m.i.t@protonmail.com",
+    "address": {
+      "@type": "PostalAddress",
+      "addressLocality": "New Delhi",
+      "addressCountry": "IN"
+    },
+    "jobTitle": "Socialist, Data Scientist, Policy Designer, Researcher & Social Architect",
+    "sameAs": [
+      "https://orcid.org/0009-0002-7329-5412",
+      "https://github.com/amitportal",
+      "https://github.com/amit-spatial",
+      "https://huggingface.co/amitportal",
+      "https://dataverse.harvard.edu/dataverse/india_open_delimitation",
+      "https://www.linkedin.com/in/amitlinks/",
+      "https://twitter.com/amit_portal/",
+      "https://amittheportal.wordpress.com/",
+      "https://substack.com/@amitportal"
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-nav">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <img src="./assets/favicon.png" alt="Amit Kumar" width="32" height="32">
+        <span>Amit Kumar</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary menu">
+        <a class="nav-link nav-page-link" href="./index.html">← Portfolio</a>
+        <a class="nav-link active" href="#who-i-am">Who I Am</a>
+        <a class="nav-link" href="#convictions">Convictions</a>
+        <a class="nav-link" href="#capabilities">Capabilities</a>
+        <a class="nav-link" href="#experience">Experience</a>
+        <a class="nav-link" href="#systems">Systems</a>
+        <a class="nav-link" href="#publications">Publications &amp; Study</a>
+        <span class="nav-divider" aria-hidden="true"></span>
+        <a class="nav-link nav-page-link" href="./notebook.html">Notebook ↗</a>
+        <a class="nav-link nav-page-link" href="./musings.html">Musings ↗</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle color theme">Light Mode</button>
+        <button type="button" class="icon-btn mobile-menu-btn" id="mobile-menu-btn" aria-expanded="false" aria-controls="mobile-nav-drawer" aria-label="Open navigation menu">
+          <span aria-hidden="true">☰</span>
+          <span>Menu</span>
+        </button>
+      </div>
+    </div>
+
+    <nav class="mobile-nav-drawer" id="mobile-nav-drawer" aria-label="Mobile menu" hidden>
+      <div class="container mobile-nav-list">
+        <a class="mobile-nav-link accent" href="./index.html">← Back to Interactive Portfolio</a>
+        <a class="mobile-nav-link" href="#who-i-am">Who I Am</a>
+        <a class="mobile-nav-link" href="#convictions">Six Convictions</a>
+        <a class="mobile-nav-link" href="#capabilities">Capabilities</a>
+        <a class="mobile-nav-link" href="#experience">Experience &amp; Praxis</a>
+        <a class="mobile-nav-link" href="#systems">Flagship Systems</a>
+        <a class="mobile-nav-link" href="#publications">Publications &amp; Study</a>
+        <a class="mobile-nav-link accent" href="./notebook.html">Living Notebook &amp; Marimo Labs ↗</a>
+        <a class="mobile-nav-link accent" href="./musings.html">Musings &amp; Public Info Tax ↗</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main">
+    <!-- SECTION 1: HERO & FIRST-PERSON INTELLECTUAL SELF-PORTRAIT -->
+    <section class="profile-hero" id="who-i-am">
+      <div class="container">
+        <div class="eyebrow">Personal &amp; Institutional Profile · New Delhi, India</div>
+        <div class="profile-hero-grid">
+          <div>
+            <div class="hero-profile-row">
+              <div class="hero-portrait-frame">
+                <img class="hero-portrait" src="./assets/profile.jpg" alt="Portrait of Amit Kumar" width="88" height="88" fetchpriority="high" decoding="async">
+              </div>
+              <div class="hero-profile-meta">
+                <div class="hero-name">Amit Kumar</div>
+                <div class="hero-subtitle">
+                  Socialist · Data Scientist · Policy Designer · Researcher · Social Architect
+                </div>
+              </div>
+            </div>
+
+            <h1 class="profile-title">
+              Why I Build Systems That <span class="accent">Smash Cages</span>
+            </h1>
+
+            <blockquote class="hero-epigraph">
+              "Science detached from human emancipation sharpens extraction, while political ideals detached from physical, mathematical, and institutional engineering stay trapped on paper. I work where both meet — in what I call Social Architecture."
+            </blockquote>
+
+            <div class="profile-prose">
+              <p>
+                I build clean, permanent, and ethical public data systems from messy real-world Indian records, connecting first-principles scientific thinking with hands-on data engineering, geospatial analysis, applied AI, and public policy.
+              </p>
+              <p>
+                My training began in aerospace engineering at IIT Kanpur (9 of 10 semesters of an Integrated B.Tech–M.Tech Dual Degree). Aircraft are unforgiving teachers: you cannot bluff gravity, repeal thermodynamics, or wave away a deadweight spiral. That exact physical reflex later showed me why hauling a 170 kg motorcycle to deliver a 2 kg meal is an 86:1 deadweight trap, and why throwing cloud vision models at 200 million scanned electoral pages wastes crores and megawatt-hours while fabricating digits.
+              </p>
+              <p>
+                In the final semester at IIT Kanpur, I walked away on principle rather than collect a credential at the expense of my conscience — not to stop studying, but in order to learn. From 2012 onward (including an intensive five-year self-directed apprenticeship from 2014 to 2019), I rebuilt my toolkit across physics, climate science, cognitive neuroscience, political economy, mechanism design, and constitutional morality, then tested those tools inside classrooms, gig-delivery dark stores, grassroots yatras, national election war rooms, a zero-to-one permanent Data Intelligence Unit, 600,000+ rural villages at IIT Delhi's CoRE Stack, and open-source democratic infrastructure.
+              </p>
+              <p>
+                I do not treat data science as isolated model building. I work directly with Principal Investigators, multidisciplinary researchers, engineers, civic teams, and leaders from the first step of problem framing — exposing hidden gaps in data or assumptions early, building frugal and reproducible code organizations can actually own, and grounding every technical decision in real benefits for people's lives.
+              </p>
+            </div>
+
+            <div class="hero-cta-row">
+              <a class="btn btn-primary" href="./index.html#labs">Try the five interactive labs →</a>
+              <a class="btn btn-secondary" href="#experience">Read work record ↓</a>
+              <a class="btn btn-secondary" href="#systems">Inspect flagship systems ↓</a>
+              <a class="btn btn-secondary" href="mailto:k.a.m.i.t@protonmail.com">Get in touch</a>
+            </div>
+          </div>
+
+          <aside class="profile-sidebar" aria-label="Verified scale and public anchors">
+            <div class="profile-stat-card">
+              <div class="profile-side-eyebrow">Verified Scale at a Glance</div>
+              <div class="profile-stat-grid">
+                <div class="profile-stat">
+                  <span class="profile-stat-val">600,000+</span>
+                  <span class="profile-stat-lbl">Indian villages mapped at CoRE Stack (IIT Delhi)</span>
+                </div>
+                <div class="profile-stat">
+                  <span class="profile-stat-val">36 / 36</span>
+                  <span class="profile-stat-lbl">States &amp; UTs modeled in India Open Delimitation</span>
+                </div>
+                <div class="profile-stat">
+                  <span class="profile-stat-val">3.28M</span>
+                  <span class="profile-stat-lbl">Parliamentary &amp; 8-language press records audited</span>
+                </div>
+                <div class="profile-stat">
+                  <span class="profile-stat-val">413,295</span>
+                  <span class="profile-stat-lbl">Booth results &amp; 48,211 roll covers unlocked on CPU</span>
+                </div>
+                <div class="profile-stat">
+                  <span class="profile-stat-val">734</span>
+                  <span class="profile-stat-lbl">District climate-extreme profiles integrated (1981–2099)</span>
+                </div>
+                <div class="profile-stat">
+                  <span class="profile-stat-val">644 / 67</span>
+                  <span class="profile-stat-lbl">Archived books &amp; open university courses studied</span>
+                </div>
+              </div>
+              <div class="profile-side-note">
+                Looking for live code, maps, and simulations? Every major system listed below links straight back to its working interactive demo on the <a href="./index.html">main portfolio</a>.
+              </div>
+            </div>
+          </aside>
+        </div>
+
+        <div class="anchor-bar" aria-label="Verified public profiles, repositories, and archives">
+          <a class="anchor-pill" href="https://orcid.org/0009-0002-7329-5412" target="_blank" rel="noopener noreferrer"><span class="anchor-dot emerald"></span>ORCID 0009-0002-7329-5412</a>
+          <a class="anchor-pill" href="https://github.com/amitportal" target="_blank" rel="noopener noreferrer"><span class="anchor-dot"></span>github.com/amitportal</a>
+          <a class="anchor-pill" href="https://github.com/amit-spatial" target="_blank" rel="noopener noreferrer"><span class="anchor-dot emerald"></span>github.com/amit-spatial</a>
+          <a class="anchor-pill" href="https://huggingface.co/amitportal" target="_blank" rel="noopener noreferrer"><span class="anchor-dot gold"></span>Hugging Face</a>
+          <a class="anchor-pill" href="https://dataverse.harvard.edu/dataverse/india_open_delimitation" target="_blank" rel="noopener noreferrer"><span class="anchor-dot violet"></span>Harvard Dataverse</a>
+          <a class="anchor-pill" href="https://osf.io/preprints/socarxiv/utwg3_v1" target="_blank" rel="noopener noreferrer"><span class="anchor-dot gold"></span>SocArXiv Preprint</a>
+          <a class="anchor-pill" href="https://docs.core-stack.org/" target="_blank" rel="noopener noreferrer"><span class="anchor-dot emerald"></span>CoRE Stack Docs</a>
+          <a class="anchor-pill" href="./index.html#library"><span class="anchor-dot coral"></span>12 Treatises · 644 Books · 67 Courses</a>
+          <a class="anchor-pill" href="https://substack.com/@amitportal" target="_blank" rel="noopener noreferrer"><span class="anchor-dot"></span>Substack</a>
+          <a class="anchor-pill" href="https://www.linkedin.com/in/amitlinks/" target="_blank" rel="noopener noreferrer"><span class="anchor-dot"></span>LinkedIn</a>
+          <a class="anchor-pill" href="https://amittheportal.wordpress.com/" target="_blank" rel="noopener noreferrer"><span class="anchor-dot"></span>Archive Blog</a>
+          <a class="anchor-pill" href="mailto:k.a.m.i.t@protonmail.com"><span class="anchor-dot gold"></span>k.a.m.i.t@protonmail.com</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: SIX GUIDING PREMISES ("ME AS A PERSON") -->
+    <section class="section section-alt" id="convictions">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">Guiding Premises · Me as a Person</div>
+          <h2>Six convictions behind everything I build</h2>
+          <p class="lead">
+            Credentials and job titles shift. These six principles stay constant whether I am repairing national village boundaries, auditing parliamentary records, or mentoring first-time coders.
+          </p>
+        </div>
+
+        <div class="conviction-grid">
+          <article class="conviction-card">
+            <span class="conviction-num">01</span>
+            <h3>Social Architecture Over Silos</h3>
+            <p>
+              Physical limits, cognitive constraints, game-theoretic incentives, and moral justice belong inside the same design equation. Treating human fallout as someone else's department makes technical tools brittle or extractive.
+            </p>
+          </article>
+
+          <article class="conviction-card">
+            <span class="conviction-num">02</span>
+            <h3>Capabilities Over Vendor Capture</h3>
+            <p>
+              Public-interest organizations should build lasting internal capability and permanent shared repositories. Hiring temporary external vendors every cycle leaves processed data, code, and institutional memory walking out the door.
+            </p>
+          </article>
+
+          <article class="conviction-card">
+            <span class="conviction-num">03</span>
+            <h3>Living Human Rights</h3>
+            <p>
+              In my book manuscript <em>Expanded Human Rights</em>, human rights are not a frozen mid-20th-century ceiling. They are dynamic potentials set by what contemporary science, computation, and social organization make sustainably deliverable for all.
+            </p>
+            <a class="mini-link" href="./index.html#social-architecture">Read Preamble &amp; 6 animations →</a>
+          </article>
+
+          <article class="conviction-card">
+            <span class="conviction-num">04</span>
+            <h3>Open Deliberation, Deterministic Code</h3>
+            <p>
+              In low-trust societies, public legitimacy comes from debating universal rules in the open and letting inspectable deterministic open-source software execute them — keeping democratic judgment in the rules and behind-closed-doors discretion out of the map.
+            </p>
+            <a class="mini-link" href="./index.html#lab-delimitation">Test rule-bound delimitation →</a>
+          </article>
+
+          <article class="conviction-card">
+            <span class="conviction-num">05</span>
+            <h3>Frugal, Verifiable AI Against the Public Info Tax</h3>
+            <p>
+              When public bodies flatten native database tables into millions of scanned PDFs, calling cloud language models burns crores, energy, and accuracy through silent digit fabrication. Dedicated offline CPU tools should abstain on corrupted inputs rather than guess.
+            </p>
+            <a class="mini-link" href="./musings.html#public-information-tax">Open Public Info Tax calculator →</a>
+          </article>
+
+          <article class="conviction-card">
+            <span class="conviction-num">06</span>
+            <h3>Empirical Honesty &amp; Revocable Consent</h3>
+            <p>
+              Strategy and policy are stronger when they bow to what primary data actually show rather than convenient proxies — paired with clear privacy boundaries and the right of mapped communities to revoke prior data consent.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: FOUR CROSS-DISCIPLINARY CAPABILITY PILLARS -->
+    <section class="section" id="capabilities">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">Capabilities &amp; Craft</div>
+          <h2>Four domains I work across</h2>
+          <p class="lead">
+            I am a Data Scientist, Policy Designer, and Researcher rather than a narrow single-layer coder. Select a lens below to highlight matching roles and systems across the page.
+          </p>
+        </div>
+
+        <div class="profile-filter-bar" role="group" aria-label="Filter profile highlights by capability domain">
+          <button type="button" class="filter-tab active" data-domain-filter="all" aria-pressed="true">All Four Pillars</button>
+          <button type="button" class="filter-tab" data-domain-filter="policy" aria-pressed="false">Policy &amp; Mechanism Design</button>
+          <button type="button" class="filter-tab" data-domain-filter="frugal-ai" aria-pressed="false">Frugal &amp; Verifiable AI</button>
+          <button type="button" class="filter-tab" data-domain-filter="geospatial" aria-pressed="false">Geospatial, EO &amp; Climate</button>
+          <button type="button" class="filter-tab" data-domain-filter="institutions" aria-pressed="false">Institution Building &amp; Systems</button>
+          <span class="profile-filter-status" id="profile-filter-status" role="status" aria-live="polite">Showing all 4 pillars, 5 experience blocks, and 6 flagship systems</span>
+        </div>
+
+        <div class="pillar-grid">
+          <article class="pillar-card" data-domains="policy">
+            <div class="catalog-meta"><span class="badge gold">Pillar 01</span></div>
+            <h3>Policy, Mechanism &amp; Institutional Design</h3>
+            <p>
+              First-principles institutional architecture, incentive-compatible self-assessment mechanisms (where honest reporting becomes the rational move), causal program evaluation, state-legibility diagnostics, parliamentary discourse forensics, scarcity-aware choice architecture, urban and rural spatial systems, long-form policy and grant writing, and ethical data governance.
+            </p>
+            <div class="chip-list">
+              <span class="chip">Mechanism Design</span>
+              <span class="chip">Causal Evaluation</span>
+              <span class="chip">State Legibility</span>
+              <span class="chip">Legislative Forensics</span>
+              <span class="chip">Urban &amp; Rural Systems</span>
+              <span class="chip">Revocable Consent</span>
+            </div>
+          </article>
+
+          <article class="pillar-card" data-domains="frugal-ai">
+            <div class="catalog-meta"><span class="badge emerald">Pillar 02</span></div>
+            <h3>Frugal, Verifiable AI &amp; Applied Data Science</h3>
+            <p>
+              High-volume document intelligence engineered to run offline on standard laptop CPUs: 2D Axial Transformers (table-aware row/column attention), native grid parsing, 9-script ONNX (portable runtime) optical text readers, Convolutional Recurrent Neural Networks (CRNN), split-conformal abstention gates (statistical guarantees that refuse corrupted rows), browser-only multilingual assistants, simplex ecological inference, and blind multi-rater LLM auditing.
+            </p>
+            <div class="chip-list">
+              <span class="chip">Python</span>
+              <span class="chip">SQL</span>
+              <span class="chip">Stata</span>
+              <span class="chip">PyTorch</span>
+              <span class="chip">NumPy / scikit-learn</span>
+              <span class="chip">ONNX / onnxruntime-web</span>
+              <span class="chip">Split-Conformal Gates</span>
+              <span class="chip">Local &amp; Frontier LLMs</span>
+            </div>
+          </article>
+
+          <article class="pillar-card" data-domains="geospatial">
+            <div class="catalog-meta"><span class="badge cyan">Pillar 03</span></div>
+            <h3>Geospatial, Earth Observation &amp; Climate Systems</h3>
+            <p>
+              National village-scale spatial data engineering reconciling Census 2011 and Local Government Directory (LGD) geographies, cross-boundary facility access using spatial R-trees and KD-trees (fast geometric proximity indexes), district climate-extreme trajectories, 10 m Sentinel satellite embeddings (TESSERA), mass-conserving spatial interpolation (pycnophylactic Universal Cokriging), OpenStreetMap road routing, and browser-native 2D/3D GIS.
+            </p>
+            <div class="chip-list">
+              <span class="chip">GeoPandas / GDAL / Rasterio</span>
+              <span class="chip">QGIS</span>
+              <span class="chip">GeoLibre &amp; MapLibre 3D</span>
+              <span class="chip">Google Earth Engine</span>
+              <span class="chip">STAC &amp; PMTiles</span>
+              <span class="chip">GeoServer WMS/WFS</span>
+              <span class="chip">TESSERA 10m</span>
+              <span class="chip">IMD / RCP4.5 &amp; RCP8.5</span>
+            </div>
+          </article>
+
+          <article class="pillar-card" data-domains="institutions">
+            <div class="catalog-meta"><span class="badge violet">Pillar 04</span></div>
+            <h3>Institution Building, Data Systems &amp; Leadership</h3>
+            <p>
+              Founding permanent in-house analytical units under tight budgets, recruiting technical novices and mentoring them from first principles, canonical national data repositories, shared indexed SQLite/GeoPackage compute modules, zero-trust client-side AES-256-GCM encryption on edge workers, adopter-first open documentation, human-centered 3D cartography, and national coalition convening.
+            </p>
+            <div class="chip-list">
+              <span class="chip">Zero-to-One Teams</span>
+              <span class="chip">Django / Celery / FastAPI</span>
+              <span class="chip">Cloudflare Workers &amp; D1</span>
+              <span class="chip">SQLite / GeoPackage</span>
+              <span class="chip">MkDocs &amp; Colab / Marimo</span>
+              <span class="chip">AWS &amp; Google Cloud</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: INSTITUTIONAL PRAXIS & VERIFIED WORK RECORD -->
+    <section class="section section-alt" id="experience">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">Institutional Praxis · 2013–2026</div>
+          <h2>Verified work experience</h2>
+          <p class="lead">
+            From national rural mapping at IIT Delhi and founding a permanent political Data Intelligence Unit to education coalitions, grassroots women's leadership, and delivery-fleet fieldwork.
+          </p>
+        </div>
+
+        <div class="role-list">
+          <!-- CoRE Stack -->
+          <article class="role-card" data-domains="geospatial institutions policy">
+            <div class="role-head">
+              <div>
+                <div class="timeline-period">Jan 2026 – Oct 2026</div>
+                <h3 class="role-title">Data Scientist — CoRE Stack, ICT4D Lab (CSE), IIT Delhi</h3>
+                <div class="role-org">PI: Prof. Aaditeshwar Seth · Platform: <a href="https://core-stack.org" target="_blank" rel="noopener noreferrer">core-stack.org ↗</a></div>
+              </div>
+              <div class="role-links">
+                <a class="mini-link" href="./index.html#lab-corestack">Try CoRE Stack Lab →</a>
+                <a class="mini-link" href="./notebook.html#corestack-marimo-labs">5 Marimo WASM Labs →</a>
+                <a class="mini-link" href="https://www.explorer.core-stack.org/explore_data" target="_blank" rel="noopener noreferrer">GeoLibre Explorer ↗</a>
+                <a class="mini-link" href="https://docs.core-stack.org/" target="_blank" rel="noopener noreferrer">Official Docs ↗</a>
+              </div>
+            </div>
+            <p class="role-summary">
+              Helped scale CoRE Stack's rural Natural Resource Management platform from micro-watersheds to national village-level planning across more than 600,000 Indian villages.
+            </p>
+            <ul class="role-bullets">
+              <li>
+                <strong>Geospatial &amp; Administrative Data Engineering:</strong> Cleaned fragmented public registries into a national inventory of <strong>4,209,378 facility points</strong> (5,001,364 class memberships across 25 classes and 5 domains: education, health, finance, food security, agriculture), modeling cross-boundary village access via spatial R-trees and per-class KD-trees (<a href="https://core-stack-learn.projects.earthengine.app/view/facilitiesaccessexplorer" target="_blank" rel="noopener noreferrer">Facilities Access Explorer ↗</a>). Reconciled <strong>604,301 uncoded rows</strong> from the 20th Livestock Census via hierarchical village-name overlap into verified village records (513,599 unique LGD-compatible records). Built the standard national village boundary layer (<code>cs_admin_standard.gpkg</code>, <strong>630,898 repaired polygons</strong> deduplicated from 983,551 raw features) and resolved structural mismatches between Census 2011 subdistricts and Local Government Directory (LGD) blocks and Gram Panchayats.
+              </li>
+              <li>
+                <strong>Mission Antyodaya 2020 Village Development Indices:</strong> Built the analytical pipeline from scratch across 32 raw state/UT CSV files and <strong>631,249 villages</strong>, compressing 198 raw village deprivation and infrastructure parameters (121 core variables into 64 directionally normalized features) into <strong>21 thematic development indices</strong> (Low/Medium/High tiers via MiniBatch K-means) while preserving 109 inspectable raw fields. Authored the <a href="https://github.com/core-stack-org/core-stack-backend/blob/main/docs/antyodaya_reports/antyodaya_cluster_analysis_report.pdf" target="_blank" rel="noopener noreferrer">64-page <em>Mission Antyodaya 2020 Village Cluster Analysis</em> report ↗</a>, a <a href="https://core-stack.org/mission-antyodaya-2020-data-now-on-kyl/" target="_blank" rel="noopener noreferrer">policy brief ↗</a>, and the pan-India <a href="https://core-stack-learn.projects.earthengine.app/view/antyodaya2020explorer" target="_blank" rel="noopener noreferrer">Antyodaya Explorer ↗</a>.
+              </li>
+              <li>
+                <strong>Shared On-Demand Compute Architecture:</strong> Replaced slow export-heavy scripts with a shared, indexed local Python module (<code>utilities/pipelines</code>) integrated with Django, Celery, and GeoServer Web Feature Service (WFS), validated on <strong>440/440 resolvable tehsils</strong> with fast median runtimes (7.52 s Livestock, 43.03 s Antyodaya, 43.86 s Facilities). Built config-driven Google Earth Engine ingestion (tested up to 10 GB layers), replaced multi-GB GeoJSON full loads with SQLite indexed reads, and designed a scale-tiered PMTiles (vector map tile archive) zoom strategy.
+              </li>
+              <li>
+                <strong>Climate Data Analysis (CEEW CRAVIS):</strong> Grounded methodology across all five Council on Energy, Environment and Water (CEEW) CRAVIS guides and designed unified JSON and human-readable YAML schemas merging multi-file inputs into <strong>734 district climate-extreme profiles</strong> and 534 zonal series (observed India Meteorological Department 1981–2024 records and modeled RCP4.5/RCP8.5 2025–2099 projections). Integrated climate trajectories into automated tehsil planning reports (including Banka, Jamui, and Nandurbar) and proved empirically that observed rainfall-deficit metrics (IMD SPI-6, a 6-month Standardized Precipitation Index) and local micro-watershed drought-vulnerability scores measure distinct signals.
+              </li>
+              <li>
+                <strong>Browser GIS (GeoLibre), Official Docs &amp; Governance Ethics:</strong> Integrated <strong>GeoLibre</strong> (a browser-native QGIS alternative) into <a href="https://www.explorer.core-stack.org/explore_data" target="_blank" rel="noopener noreferrer">Landscape Explorer ↗</a> exposing <strong>85 CoRE Stack layers</strong> (41 raster, 44 vector across 10 groups) with lazy hydration, cartographic standards, 72 automated styling tests, side-by-side Jupyter prototypes, YouTube tutorials, and <strong>3 merged upstream PRs</strong> (<a href="https://github.com/opengeos/GeoLibre/pull/2611" target="_blank" rel="noopener noreferrer">#2611 ↗</a>, <a href="https://github.com/opengeos/GeoLibre/pull/2713" target="_blank" rel="noopener noreferrer">#2713 ↗</a>, <a href="https://github.com/opengeos/GeoLibre/pull/2714" target="_blank" rel="noopener noreferrer">#2714 ↗</a>). Proposed and built <a href="https://docs.core-stack.org/" target="_blank" rel="noopener noreferrer">docs.core-stack.org ↗</a> (MkDocs) with resumable local setup checks, 5 runnable Colab notebooks (also hosted here as browser-native <a href="./notebook.html#corestack-marimo-labs">Marimo WebAssembly notebooks</a>), and the four-pathway <a href="https://docs.core-stack.org/use-precomputed-data/stac-specs/" target="_blank" rel="noopener noreferrer">SpatioTemporal Asset Catalog (STAC) guide ↗</a>. Introduced <strong>revocability of prior consent</strong> into CoRE Stack's Data Sharing and Governance Norms.
+              </li>
+            </ul>
+          </article>
+
+          <!-- DIU CIO -->
+          <article class="role-card" data-domains="institutions frugal-ai geospatial policy">
+            <div class="role-head">
+              <div>
+                <div class="timeline-period">Aug 2024 – Aug 2025</div>
+                <h3 class="role-title">Chief Intelligence Officer — Data Intelligence Unit (DIU), Indian National Congress (AICC)</h3>
+                <div class="role-org">Founding Technology Lead, Data Strategist &amp; Unit Manager</div>
+              </div>
+              <div class="role-links">
+                <a class="mini-link" href="https://github.com/amitportal/eci_captcha_solver" target="_blank" rel="noopener noreferrer">eci_captcha_solver ↗</a>
+                <a class="mini-link" href="https://github.com/amitportal/DIU-Mapping" target="_blank" rel="noopener noreferrer">DIU-Mapping ↗</a>
+              </div>
+            </div>
+            <p class="role-summary">
+              Proposed, fought for, and built the organization's first permanent in-house Data Intelligence Unit from scratch under tight budgets — replacing transient external vendors who departed after each election cycle with processed data, code, and institutional memory.
+            </p>
+            <ul class="role-bullets">
+              <li>
+                <strong>Zero-to-One Team Building &amp; Mentorship:</strong> Recruited technical novices with minimal coding background and trained them from first principles in Python, GIS mapping, algorithmic thinking, and data ethics so they could execute structured analytical workflows independently.
+              </li>
+              <li>
+                <strong>Fast, Low-Cost Electoral Roll Pipelines:</strong> Invented Optical Region Recognition (ORR) using image ensembles and exact region stitching for complex Page-1 booth headers — cutting Page-1 digitization cost <strong>150x</strong> with 100% structural precision and making full constituency processing <strong>15x faster</strong> (~15 minutes vs. 5-hour vendor standard) and 3x cheaper, moving workloads off multi-node AWS EC2 machines onto a single laptop.
+              </li>
+              <li>
+                <strong>Audited CAPTCHA Deep Learning (<code>eci_captcha_solver</code>):</strong> Audited commercial CAPTCHA API labels, uncovered that the paid service ran at only ~86% accuracy, cleaned ~8,400 verified image-text pairs across 23 lowercase letters and 8 digits, and trained three CNN + BiLSTM (CRNN) models reaching ~100% validation accuracy in <strong>0.07 s/image</strong> batched (replacing paid 8-second calls).
+              </li>
+              <li>
+                <strong>Audit Systems, Demographic Inference &amp; Microdata ETL:</strong> Built monthly electoral-roll change tracking (additions, deletions, and modifications with minority-bias checks across Maharashtra, Delhi, Bihar, and nationwide); built a demographic inference model covering 87.8% of electors in Bihar, UP, and MP (95.3% relaxed vs. 65% prior benchmark); assembled a Gujarat District Profiles pipeline combining Ministry of Statistics (MOSPI) microdata (NFHS, PLFS, HCES, Time Use Survey), six election cycles, Bhuvan/Gram Manchitra GIS, and press analysis; and built NLP/ML pipelines analyzing citizen pain points gathered by field teams in Bihar and Gujarat.
+              </li>
+            </ul>
+          </article>
+
+          <!-- National War Room -->
+          <article class="role-card" data-domains="institutions geospatial">
+            <div class="role-head">
+              <div>
+                <div class="timeline-period">Jan 2024 – Jul 2024</div>
+                <h3 class="role-title">Senior Data Scientist — National War Room (General Election 2024), Indian National Congress</h3>
+                <div class="role-org">Under Member of Parliament Sasikanth Senthil</div>
+              </div>
+              <div class="role-links">
+                <a class="mini-link" href="./index.html#work-DIU-Mapping">See DIU-Mapping →</a>
+              </div>
+            </div>
+            <p class="role-summary">
+              Built the foundational national data repository and geospatial intelligence workflow for the 2024 General Election campaign.
+            </p>
+            <ul class="role-bullets">
+              <li>
+                <strong>Single Source of Truth &amp; Canonical IDs:</strong> Unified fragmented files from national, state, and frontal units into one searchable repository anchored by a standard human-readable ID system across all Indian political and administrative units.
+              </li>
+              <li>
+                <strong>Automated Data Kits, Form 20 &amp; GIS:</strong> Automated localized Constituency Data Kits for all parliamentary candidates (reused in later state elections); led booth-level Form 20 digitization pipelines and data-entry team training; built party-wide GIS workflows from scratch using QGIS and Python (<code>DIU-Mapping</code>), rectified official shapefiles, and designed randomized survey sampling (GOTV, exit polls) and auditable campaign tracking.
+              </li>
+            </ul>
+          </article>
+
+          <!-- NCEE / IT for Change -->
+          <article class="role-card" data-domains="policy institutions">
+            <div class="role-head">
+              <div>
+                <div class="timeline-period">Feb 2023 – Oct 2023</div>
+                <h3 class="role-title">Coordinator — National Coalition on the Education Emergency (NCEE), IT for Change</h3>
+                <div class="role-org">Under Co-Director Gurumurthy Kasinathan</div>
+              </div>
+              <div class="role-links">
+                <a class="mini-link" href="https://educationemergency.net/rte-bangalore-declaration-agenda/" target="_blank" rel="noopener noreferrer">SIAfFRE Agenda ↗</a>
+              </div>
+            </div>
+            <ul class="role-bullets">
+              <li>
+                Drafted grant, research, and coalition network proposals; coordinated national research dissemination through webinars, press briefings, and convenings (including SIAfFRE and Digital Edu-Conclave); and led hands-on digital literacy workshops for government-school teachers and students.
+              </li>
+            </ul>
+          </article>
+
+          <!-- Earlier & Ongoing Roles -->
+          <article class="role-card" data-domains="policy institutions geospatial">
+            <div class="role-head">
+              <div>
+                <div class="timeline-period">2013 – Present</div>
+                <h3 class="role-title">Applied Policy, Civic Leadership, Labor Fieldwork &amp; Academic Teaching</h3>
+                <div class="role-org">Ongoing &amp; Earlier Roles Across Governance, Women's Leadership, Gig Labor &amp; Research</div>
+              </div>
+            </div>
+            <div class="compact-role-grid">
+              <div class="compact-role">
+                <div class="compact-role-meta">Dec 2022 – Present · Pan-India</div>
+                <h4>Co-Director — Savitreechya Lekee</h4>
+                <p>Building a national platform supporting women's active political leadership and substantive decision-making representation.</p>
+              </div>
+              <div class="compact-role">
+                <div class="compact-role-meta">Aug 2021 – Jun 2024 · India Chapter</div>
+                <h4>Community Leader — RadicalxChange Foundation</h4>
+                <p>Built civic-tech and digital-governance partnerships across India on plural democracy, quadratic social choice, and mechanism design.</p>
+              </div>
+              <div class="compact-role">
+                <div class="compact-role-meta">Oct 2021 – Mar 2022 · Lucknow</div>
+                <h4>Political Strategist &amp; Data Analyst — INC UP (<em>Ladki Hoon, Lad Sakti Hoon</em>)</h4>
+                <p>Managed campaign data models, door-to-door audits, and candidate profiling; led the Campaign Ambassador Program toward a 40% women's participation goal.</p>
+              </div>
+              <div class="compact-role">
+                <div class="compact-role-meta">Oct 2020 – Oct 2021 · Gurugram</div>
+                <h4>Operations &amp; Data Analyst — Grab.in</h4>
+                <p>Built daily operational reporting for a gig-delivery fleet; interviewed riders directly in dark stores and proposed truth-seeking UX and rider-dignity reporting metrics.</p>
+              </div>
+              <div class="compact-role">
+                <div class="compact-role-meta">Jan – May 2019 · Under Prof. Rajeev Gowda</div>
+                <h4>Volunteer Policy Consultant — INC Research Dept.</h4>
+                <p>Designed a game-theoretic self-assessment mechanism for the Minimum Income Guarantee (<a href="./index.html#concept-reconceptualised-nyay"><em>Reconceptualised NYAY</em> →</a>), land reform, open-source digital platforms, and privacy-preserving identity redesign.</p>
+              </div>
+              <div class="compact-role">
+                <div class="compact-role-meta">Jul 2013 – Apr 2014 · IIT Kanpur</div>
+                <h4>Graduate Research &amp; Teaching Assistant — Aerospace Engineering</h4>
+                <p>Assisted faculty with coursework, assignments, grading, UAV flight-parameter estimation fieldwork, and Structures Lab demonstrations.</p>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: FLAGSHIP RESEARCH, APPLIED AI, GEOSPATIAL & POLICY SYSTEMS -->
+    <section class="section" id="systems">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">Flagship Systems &amp; Research · 2018–2026</div>
+          <h2>Open infrastructure, frugal AI &amp; policy architectures</h2>
+          <p class="lead">
+            Every system below starts from a real structural failure — biased closed-door boundary drawing, collapsed parliamentary debate, unreadable scanned public records, or missing rural data — and proves an auditable alternative in code and data.
+          </p>
+        </div>
+
+        <div class="systems-grid">
+          <!-- System 1: India Open Delimitation -->
+          <article class="system-card" data-domains="policy geospatial frugal-ai">
+            <div class="catalog-meta">
+              <span class="badge cyan">2026 · AGPL-3.0 · 36 States/UTs</span>
+              <a class="mini-link" href="./index.html#lab-delimitation">Try Lab 01 →</a>
+            </div>
+            <h3>India Open Delimitation</h3>
+            <p>
+              Theorized constituencies as optimal governing units — drawing on Ronald Coase's theory of the firm and César Hidalgo's <em>Why Information Grows</em> — to minimize civic link costs across shared living infrastructure. Formalized a deterministic, cryptographically verifiable engine enforcing population conservation, contiguity, a non-interference firewall (excluding past votes, religion, and caste), and constitutional freeze audits, backed by a 7-part governance treatise and five deterministic simulations.
+            </p>
+            <div class="system-proof">
+              All 36 States &amp; UTs (1.21B residents, 673,820 villages/wards, 224,429 hubs, CWC rivers, Google GEM-15 DEM, TESSERA v2.1): 6,060 named Assembly seats (&le;10% parity), 1,213 nested Parliamentary seats, 0 adjacent SC PC pairs, 8 verified frontier seats, zero manual edits. Paired with a 13-language Qwen2.5-0.5B Civic SLM (&lt;5 ms distilled head; 100% anti-rigging recall, 99.1% macro-F1 on 330 held-out tests, SHA-256 docket).
+            </div>
+            <div class="catalog-links">
+              <a class="mini-link" href="https://india-open-delimitation.vercel.app" target="_blank" rel="noopener noreferrer">Live Portal ↗</a>
+              <a class="mini-link" href="https://github.com/amitportal/india-open-delimitation" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+              <a class="mini-link" href="https://osf.io/preprints/socarxiv/utwg3_v1" target="_blank" rel="noopener noreferrer">SocArXiv ↗</a>
+              <a class="mini-link" href="https://doi.org/10.7910/DVN/2ONWIA" target="_blank" rel="noopener noreferrer">Dataverse DOI ↗</a>
+              <a class="mini-link" href="https://huggingface.co/amitportal/india-delimitation-civic-slm" target="_blank" rel="noopener noreferrer">HF Civic SLM ↗</a>
+            </div>
+          </article>
+
+          <!-- System 2: Political Debates Analysis -->
+          <article class="system-card" data-domains="policy frugal-ai">
+            <div class="catalog-meta">
+              <span class="badge gold">2026 · Empirical NLP · CC-BY-4.0</span>
+              <a class="mini-link" href="./index.html#lab-discourse">Try Lab 02 →</a>
+            </div>
+            <h3>India Delimitation Political Debates Analysis (1946–2026)</h3>
+            <p>
+              Audited 3,277,499 parliamentary (Lok Sabha, Rajya Sabha, Constituent Assembly Debates 1946–1950) and 8-language press records into 2,583 unique verbatim primary documents — uncovering a <strong>65x collapse</strong> in debates linking linguistic federalism and representation between the founding assembly (12.45%) and modern Parliament (0.191%; 0/404 Lok Sabha records).
+            </p>
+            <div class="system-proof">
+              360-document gold rubric validated via blind multi-model inter-rater checks (Cohen's κ = 0.8184, QWK = 0.8926), portable pickle-free JSON classifier, 80-year (1971–2051) malapportionment ledger, and 16-polity comparative federalism benchmark.
+            </div>
+            <div class="catalog-links">
+              <a class="mini-link" href="https://github.com/amitportal/india-delimitation-discourse-audit" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+              <a class="mini-link" href="https://huggingface.co/datasets/amitportal/india-delimitation-discourse-dataset" target="_blank" rel="noopener noreferrer">HF Dataset ↗</a>
+              <a class="mini-link" href="https://huggingface.co/amitportal/india-delimitation-discourse-classifier" target="_blank" rel="noopener noreferrer">HF Classifier ↗</a>
+            </div>
+          </article>
+
+          <!-- System 3: Tackling the Public Information Tax -->
+          <article class="system-card" data-domains="frugal-ai policy">
+            <div class="catalog-meta">
+              <span class="badge emerald">2025–2026 · Frugal Offline CPU AI</span>
+              <a class="mini-link" href="./musings.html#public-information-tax">Tax Calculator →</a>
+            </div>
+            <h3>Tackling the Public Information Tax (Form20Former, E-Rolls &amp; CAPTCHA)</h3>
+            <p>
+              Quantified the economic, energy, carbon, and human waste caused when public bodies flatten structured database tables into image-scanned PDFs, then built dedicated offline CPU models that run at million-document scale without costly cloud APIs:
+            </p>
+            <ul class="system-sublist">
+              <li><strong>Booth-Level Results (<code>Form20Former</code>):</strong> <code>Form20VisualCellNetV2</code> (100% blank precision/recall, zero blank-to-zero fabrications), 2D <code>Form20AxialFormer-Base</code>, and a 7.03 MB pure-NumPy <code>Form20AxialFormer-Nano</code> (60.25 ms/table on CPU) guarded by a Split-Conformal Zero-Hallucination Gate (0/97 silent false accepts on corrupted tables), unlocking <strong>413,295 booths</strong> and <strong>4.11M vote rows</strong> on Harvard Dataverse.</li>
+              <li><strong>Electoral Rolls (<code>india-erolls-unroll</code>) &amp; CAPTCHAs:</strong> Single-CPU-core Page-1 parser exploiting native ruled-grid geometry (~1.2 ms), zero-OCR visual anchors, a 17-role adversarial <code>PageCritic</code>, 11 compact ONNX CTC models across 9 Indian scripts (including Odia), and ~600 KB Viterbi Indic NER — hitting <strong>100.00% recall</strong> (48,211/48,211) on Gujarat 2024 covers at ~0.41 s/cover, alongside offline full-PDF extraction at ~100M-elector scale and <code>eci_captcha_solver</code> (0.07 s/image batched).</li>
+            </ul>
+            <div class="catalog-links">
+              <a class="mini-link" href="./index.html#lab-form20">Form20 Lab →</a>
+              <a class="mini-link" href="./wasm/form20former_applet.html" target="_blank" rel="noopener noreferrer">Live Digitisation Applet ↗</a>
+              <a class="mini-link" href="./index.html#lab-unroll">E-Rolls Lab →</a>
+              <a class="mini-link" href="https://github.com/amitportal/india-boothresults" target="_blank" rel="noopener noreferrer">Form20 GitHub ↗</a>
+              <a class="mini-link" href="https://doi.org/10.7910/DVN/FBG1EJ" target="_blank" rel="noopener noreferrer">Form20 Dataverse ↗</a>
+              <a class="mini-link" href="https://github.com/amitportal/india-erolls-unroll" target="_blank" rel="noopener noreferrer">Unroll GitHub ↗</a>
+              <a class="mini-link" href="https://doi.org/10.7910/DVN/DPZ0QA" target="_blank" rel="noopener noreferrer">Covers Dataverse ↗</a>
+            </div>
+          </article>
+
+          <!-- System 4: State & Constituency Scale Platforms (Strictly neutral, zero URL, zero PII) -->
+          <article class="system-card" data-domains="geospatial frugal-ai institutions">
+            <div class="catalog-meta">
+              <span class="badge violet">Dec 2026 · Access-Controlled Architecture</span>
+              <span class="badge">Zero Public URL · Zero PII</span>
+            </div>
+            <h3>State and Constituency Scale Election Intelligence Platforms</h3>
+            <p>
+              Zero-paid-API 3D geospatial and rural issues intelligence platform built for legislators and a state party unit, pairing statewide coverage with a deep micro-ward analytical pack and offline smartphone field tooling.
+            </p>
+            <ul class="system-sublist">
+              <li><strong>Geospatial, EO &amp; Statistical Inference:</strong> Statewide 3D atlas across all Assembly Constituencies (56,622 7-tier pinpointed Open Location Code + DIGIPIN booths, 285 Blocks / 104 Cross-AC, 171,772 facilities) paired with a deep-constituency pack: 471 Gram-Panchayat-preserving 1–2 km² micro-wards, 2024 TESSERA 10 m satellite embeddings (20 tiles, 8 classes), 2,398.8 km OpenStreetMap Dijkstra road-network routing, pycnophylactic (exact mass-conserving) Universal Cokriging, 287,200 zero-OCR 2027 digital roll records, 2,433 <em>k</em> &ge; 5 micro-settlement clusters, and 7-election simplex ecological inference (peak R² = 0.828).</li>
+              <li><strong>On-Device Multilingual AI &amp; Zero-Trust Edge UX:</strong> Browser-only assistant covering 5 native and Romanized script variants across 137 intents, fusing a &lt;1 ms 732 KB INT8 subword student with a <code>multilingual-e5-small</code> INT8 ONNX Web Worker (83.82% blind Top-3 on 1,242 paraphrases vs. 55.23% InDIM-small; 100% canonical, zero PII in weights). Deployed on Cloudflare Workers + APAC D1 (17.18 MB Zlib+AES-256-GCM shards, 0 static invocations) with 5-level client-side crypto RBAC, custom MapLibre 3D WebGL protocols, 18 trilingual plain-language visual decoders, and an offline-syncing 360×800 smartphone Field Deck.</li>
+            </ul>
+          </article>
+
+          <!-- System 5: GeoLibre Upstream & Civic Utilities -->
+          <article class="system-card" data-domains="geospatial institutions">
+            <div class="catalog-meta">
+              <span class="badge emerald">2024–2026 · Upstream OSS &amp; Utilities</span>
+              <a class="mini-link" href="./index.html#catalog">Full Catalog →</a>
+            </div>
+            <h3>GeoLibre Upstream Contributions &amp; Open Civic Utilities</h3>
+            <p>
+              Three merged pull requests in live production of <a href="https://github.com/opengeos/GeoLibre" target="_blank" rel="noopener noreferrer"><code>opengeos/GeoLibre</code> ↗</a> — fixing tooltip wrapping and width (<a href="https://github.com/opengeos/GeoLibre/pull/2611" target="_blank" rel="noopener noreferrer">#2611 ↗</a>), global hover controls across stacked layers (<a href="https://github.com/opengeos/GeoLibre/pull/2713" target="_blank" rel="noopener noreferrer">#2713 ↗</a>), and hidden layer discovery (<a href="https://github.com/opengeos/GeoLibre/pull/2714" target="_blank" rel="noopener noreferrer">#2714 ↗</a>) — alongside open tools for migration mapping, decision-power measurement, script detection, semantic spreadsheet merging, and accessible audio publishing.
+            </p>
+            <div class="catalog-links">
+              <a class="mini-link" href="https://github.com/amit-spatial/core-stack-notebook-apps" target="_blank" rel="noopener noreferrer">Notebook Apps ↗</a>
+              <a class="mini-link" href="https://github.com/amitportal/india_internal_migration_mapping" target="_blank" rel="noopener noreferrer">Migration Map ↗</a>
+              <a class="mini-link" href="https://github.com/amitportal/gender-inequality-research" target="_blank" rel="noopener noreferrer">Decision Power Index ↗</a>
+              <a class="mini-link" href="https://github.com/amitportal/doc-semantic-search" target="_blank" rel="noopener noreferrer">Semantic Search ↗</a>
+              <a class="mini-link" href="https://github.com/amitportal/language_detector" target="_blank" rel="noopener noreferrer">Script Detector ↗</a>
+              <a class="mini-link" href="https://github.com/amitportal/similar_column_merge_tool" target="_blank" rel="noopener noreferrer">CSV Column Merge ↗</a>
+              <a class="mini-link" href="https://github.com/amitportal/audiobook-creator" target="_blank" rel="noopener noreferrer">Audiobook Creator ↗</a>
+            </div>
+          </article>
+
+          <!-- System 6: Expanded Human Rights & Policy Blueprints -->
+          <article class="system-card" data-domains="policy">
+            <div class="catalog-meta">
+              <span class="badge gold">2018–Present · Book Manuscript &amp; 12 Treatises</span>
+              <a class="mini-link" href="./index.html#concepts">Read 12 Treatises →</a>
+            </div>
+            <h3><em>Expanded Human Rights</em> &amp; Policy Blueprints</h3>
+            <p>
+              Ongoing book manuscript developing the Foundational Lemma of Living Rights alongside concrete physical, digital, and economic infrastructures: Expanded Right to Movement (rider-owned cooperative fleet + elevated lightweight Faraday cable pods solving the 86:1 motorcycle deadweight ratio), Expanded Right to Food, Expanded Right to Information (People's Mesh, 4-layer public knowledge stack, Reciprocal Data Commons, Knowledge Squares), and Expanded Right to Vote (Quadratic Voting + decentralized social proof of personhood).
+            </p>
+            <div class="system-proof">
+              Companion treatises hosted in full: <em>Reconceptualised NYAY</em> &amp; <em>Land Re-Acquisition / Re-Distribution</em> (self-assessed game-theoretic valuation), <em>Open-Source Digital Platforms Ecosystem</em>, <em>Aadhaar &amp; UIDAI Redesign</em>, <em>Reimagining Instant Delivery Economy</em>, and <em>On the Occult Known as 'Indian Science'</em>.
+            </div>
+            <div class="catalog-links">
+              <a class="mini-link" href="./index.html#social-architecture">Living Rights Preamble →</a>
+              <a class="mini-link" href="./index.html#concept-reconceptualised-nyay">Reconceptualised NYAY →</a>
+              <a class="mini-link" href="./index.html#concept-on-the-occult-known-as-indian-science">Indian Science Essay →</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 6: PUBLICATIONS, EDUCATION, SELF-STUDY & SOLIDARITY -->
+    <section class="section section-alt" id="publications">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">Publications, Study &amp; Solidarity</div>
+          <h2>Selected publications, education &amp; independent apprenticeship</h2>
+          <p class="lead">
+            Open preprints, technical monographs, formal training in flight mechanics, and an ongoing structured cross-disciplinary apprenticeship across the global open knowledge commons.
+          </p>
+        </div>
+
+        <h3 class="subsec-heading">Selected Publications &amp; Technical Reports</h3>
+        <div class="pub-list">
+          <article class="pub-card">
+            <div class="pub-meta"><span class="badge cyan">SocArXiv · 2026</span></div>
+            <h4>Constitutional by Commitment: Rule-Bound Delimitation for India</h4>
+            <p>Governance theory, mathematical invariants, non-interference firewall, and 36-state empirical verification for deterministic redistricting.</p>
+            <a class="mini-link" href="https://osf.io/preprints/socarxiv/utwg3_v1" target="_blank" rel="noopener noreferrer">Read Preprint ↗</a>
+          </article>
+
+          <article class="pub-card">
+            <div class="pub-meta"><span class="badge emerald">IIT Delhi · Jul 2026 · 64 pp.</span></div>
+            <h4>Mission Antyodaya 2020 Village Cluster Analysis Report</h4>
+            <p>National socio-economic clustering across 631,249 Indian villages compressing 198 raw survey parameters into 21 thematic development indices for CoRE Stack.</p>
+            <a class="mini-link" href="https://github.com/core-stack-org/core-stack-backend/blob/main/docs/antyodaya_reports/antyodaya_cluster_analysis_report.pdf" target="_blank" rel="noopener noreferrer">Open 64-Page PDF ↗</a>
+          </article>
+
+          <article class="pub-card">
+            <div class="pub-meta"><span class="badge gold">Open Preprint · 2026</span></div>
+            <h4>Indian E-Roll Uncover: Native-Structure Elastic Lattice Parsing &amp; Indic NER</h4>
+            <p>Offline single-CPU-core document topology recovery, 9-script ONNX CTC recognition, and Viterbi Indic named-entity extraction verified across 48,211 Gujarat covers.</p>
+            <a class="mini-link" href="https://github.com/amitportal/india-erolls-unroll" target="_blank" rel="noopener noreferrer">Read &amp; Inspect Code ↗</a>
+          </article>
+
+          <article class="pub-card">
+            <div class="pub-meta"><span class="badge violet">Forensic Essay · Dec 2026</span></div>
+            <h4>The Public Information Tax</h4>
+            <p>Empirical accounting of the fiscal, electrical, carbon, and human cost imposed when public agencies release structured records as image-scanned PDFs.</p>
+            <a class="mini-link" href="./musings.html#public-information-tax">Read &amp; Run Estimator →</a>
+          </article>
+        </div>
+
+        <h3 class="subsec-heading" id="education">Education &amp; Structured Independent Study</h3>
+        <div class="edu-grid">
+          <article class="edu-card">
+            <div class="timeline-period">2009 – 2014 · Indian Institute of Technology (IIT) Kanpur</div>
+            <h4>Integrated B.Tech – M.Tech Dual Degree, Aerospace Engineering</h4>
+            <div class="dropout-badge">Dropped Out after 9 of 10 semesters: principled departure to pursue truer, broader education</div>
+            <p>
+              Completed 9 of 10 semesters spanning thermodynamics, heat transfer, fluid mechanics, flight dynamics, automatic control, computational fluid dynamics, algorithms, Microeconomics, International Economics, audited Macroeconomics (term paper on a Computational General Equilibrium Model of macroeconomic shocks), and Social Cognition. Awarded an MHRD Postgraduate Scholarship (2013), assisted UAV parameter-estimation PhD research, designed and flew the first Styrofoam RC aircraft on campus, and part-submitted an ~80-page FAR-25 80-seat regional airliner conceptual design thesis featuring a distributed inflatable CG-shifting fuel mesh and smart-skin aerodynamics.
+            </p>
+            <p>
+              Chose to leave in the final semester to step beyond narrow credentialism and study complex societal, scientific, and public-policy problems from first principles.
+            </p>
+          </article>
+
+          <article class="edu-card">
+            <div class="timeline-period">2012 – Present · Intensive Apprenticeship 2014–2019</div>
+            <h4>Structured Interdisciplinary Self-Study (Open Knowledge Commons)</h4>
+            <p>
+              Continuous, structured study across books, open university curricula (MIT OCW / J-PAL, Open Yale, HarvardX, Stanford, Oxford, University of Chicago Market Design, Johns Hopkins, ETH Zurich, TU Delft, Sciences Po, IIHS, YouTube et al), scientific and humanities journals, documentaries, and long-form public-affairs reporting:
+            </p>
+            <ul class="role-bullets">
+              <li><strong>Physical &amp; Climate Foundations:</strong> Physics, thermodynamics, information and entropy, atmospheric and environmental science (Yale <em>Atmosphere, Ocean &amp; Environmental Change</em>), and evolutionary biology.</li>
+              <li><strong>Mind, Statistics &amp; Computation:</strong> Cognitive neuroscience, functional MRI (fMRI) statistics (Johns Hopkins), probabilistic graphical models, behavioral science, and computation.</li>
+              <li><strong>Economics, Cities &amp; Justice:</strong> Development economics and program evaluation (MIT/J-PAL Banerjee, Duflo &amp; Olken; IIHS), urban systems (four ETH Zurich city-science courses, HarvardX <em>CitiesX</em>, Sciences Po, MIT Senseable City Lab), anthropology, political economy, mechanism design, human-centered design, and political philosophy.</li>
+            </ul>
+            <div class="catalog-links" style="margin-top:12px">
+              <a class="mini-link" href="./index.html#books">Browse 644 archived books →</a>
+              <a class="mini-link" href="./index.html#courses">Browse 67 archived open courses →</a>
+            </div>
+          </article>
+        </div>
+
+        <div class="honors-grid">
+          <article class="edu-card">
+            <div class="profile-side-eyebrow">Honors &amp; Scholarships</div>
+            <ul class="role-bullets">
+              <li><strong>MHRD Postgraduate Scholarship</strong> (GATE 2013 Aerospace, IIT Kanpur).</li>
+              <li><strong>Best Design Project Award</strong> (IIT Kanpur, 2013 — indigenous 23-passenger light commuter aircraft conceptual design).</li>
+              <li><strong>Special Recognition Award</strong>, Science &amp; Technology Council (IIT Kanpur, 2012 — pioneering RC aeromodelling and student mentorship).</li>
+              <li><strong>Aviation Development Award &amp; Scholarship</strong>, SSPC (IIT Kanpur, 2011).</li>
+            </ul>
+          </article>
+
+          <article class="edu-card">
+            <div class="profile-side-eyebrow">Volunteering &amp; Civic Solidarity</div>
+            <ul class="role-bullets">
+              <li><strong>PRAYAS (IIT Kanpur):</strong> Science educator teaching underprivileged children through live everyday experiments rather than rote drills.</li>
+              <li><strong><em>Jana-Gana-Mana Yatra</em> (Bihar, 2020):</strong> Field research team documenting constitutional and livelihood realities across districts.</li>
+              <li><strong>Sangam / <em>Voices of Manipur</em> (2022 – Present):</strong> Ongoing solidarity, documentation, and democratic dialogue initiative.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 7: COLLABORATION & CONTACT -->
+    <section class="section" id="collaborate">
+      <div class="container">
+        <div class="collab-panel">
+          <div>
+            <div class="eyebrow">Work Together</div>
+            <h2>Where I do my strongest work</h2>
+            <p class="lead">
+              I work best from first principles alongside Principal Investigators, researchers, public-interest engineers, policy institutions, and grassroots coalitions on climate and earth observation, rural and urban spatial systems, democratic infrastructure, mechanism and policy design, and frugal verifiable AI for million-document public records.
+            </p>
+          </div>
+          <div class="collab-actions">
+            <a class="btn btn-primary" href="mailto:k.a.m.i.t@protonmail.com">Email k.a.m.i.t@protonmail.com</a>
+            <a class="btn btn-secondary" href="./index.html#labs">Return to Interactive Labs →</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <h3 style="margin-bottom:6px">Amit Kumar — Profile</h3>
+          <p style="margin:0;color:var(--text-secondary);max-width:54ch;font-size:0.9rem">
+            Socialist, Data Scientist, Policy Designer, Researcher, and Social Architect building open scientific and democratic public infrastructure.
+          </p>
+        </div>
+        <div class="anchor-bar" style="margin-top:0">
+          <a class="anchor-pill" href="./index.html">← Main Portfolio</a>
+          <a class="anchor-pill" href="./notebook.html">Living Notebook ↗</a>
+          <a class="anchor-pill" href="./musings.html">Musings &amp; Notes ↗</a>
+          <a class="anchor-pill" href="mailto:k.a.m.i.t@protonmail.com">k.a.m.i.t@protonmail.com</a>
+          <a class="anchor-pill" href="https://orcid.org/0009-0002-7329-5412" target="_blank" rel="noopener noreferrer">ORCID</a>
+          <a class="anchor-pill" href="https://github.com/amitportal" target="_blank" rel="noopener noreferrer">@amitportal</a>
+          <a class="anchor-pill" href="https://github.com/amit-spatial" target="_blank" rel="noopener noreferrer">@amit-spatial</a>
+          <a class="anchor-pill" href="https://huggingface.co/amitportal" target="_blank" rel="noopener noreferrer">Hugging Face</a>
+          <a class="anchor-pill" href="https://www.linkedin.com/in/amitlinks/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+        </div>
+      </div>
+      <div class="footer-note">
+        <span>Public Domain Site Code (Unlicense) · Linked Works Follow Their Open Licenses (AGPL-3.0 / CC-BY-4.0 / Apache-2.0)</span>
+        <span>Synchronized with verified public archives, repositories, and DOIs.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="./js/profile.js"></script>
+</body>
+</html>

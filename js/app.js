@@ -1,5 +1,5 @@
-import { initAtlas } from "./atlas.js";
 import { initLibrary } from "./library.js";
+import { initMarimoRunner, MARIMO_NOTEBOOKS } from "./marimo-runner.js";
 /**
  * Main portfolio application bootstrapper:
  * - Hero 4-Layer Epistemological Coupling Canvas
@@ -7,6 +7,7 @@ import { initLibrary } from "./library.js";
  * - 5 Flagship Interactive Labs (with real ECI scans embedded in Form20Former)
  * - 7 Living-Rights Animations & Full Preamble
  * - Filterable & Searchable Public Works Catalog + Cmd+K Command Palette
+ * - On-demand Editable Marimo WASM Python Runner + Promoted Notebook Dispatches
  */
 
 import {
@@ -161,11 +162,11 @@ function initSocialArchitectureAndTimeline() {
 
   const related = [
     ["#lab-discourse", "Read the debate records"],
-    ["#atlas", "Explore the 3D water map"],
+    ["#lab-corestack", "Open CoRE Stack Village Atlas lab"],
     ["#work-DIU-Mapping", "See the mapping tools"],
     ["#library-workbench", "Try the 2019–2023 3D essay models"],
     ["#books", "Browse all 644 books & 67 courses"],
-    ["#epistemology", "See how physical limits anchor Layer 1"],
+    ["#epistemology", "See how physical laws anchor Layer 1"],
   ];
   const tlEl = document.getElementById("timeline-list");
   tlEl.innerHTML = TIMELINE_ENTRIES.map(
@@ -237,9 +238,8 @@ function initCatalog(switchTheatre) {
             <p>${item.summary}</p>
             <div class="catalog-proof">${item.proof}</div>
             <div class="catalog-links">
-              ${item.theatreId === "delimitation" ? '<a class="mini-link" href="#lab-boundaries">How we draw boundaries →</a><a class="mini-link" href="#himachal">Seat map →</a>' : ""}
-              ${item.theatreId === "corestack" ? '<a class="mini-link" href="#atlas">Water map →</a>' : ""}
-              ${item.id === "gender-inequality-research" ? '<a class="mini-link" href="#right-feminist-dpi">Try the example →</a>' : ""}
+              ${item.theatreId === "delimitation" ? '<a class="mini-link" href="#lab-boundaries">How we draw boundaries →</a>' : ""}
+              ${item.id === "gender-inequality-research" ? '<a class="mini-link" href="#right-feminist-dpi">Try the DPI model →</a>' : ""}
               ${item.links
                 .map((l) =>
                   l.url.startsWith("#")
@@ -290,7 +290,7 @@ function initCatalog(switchTheatre) {
   return clear;
 }
 
-function initCommandPalette(switchTheatre, clearFilters, libraryApi) {
+function initCommandPalette(switchTheatre, clearFilters, libraryApi, marimoRunner) {
   const backdrop = document.getElementById("cmd-backdrop");
   const input = document.getElementById("cmd-input");
   const results = document.getElementById("cmd-results");
@@ -304,15 +304,25 @@ function initCommandPalette(switchTheatre, clearFilters, libraryApi) {
   }
   const entries = [
     {
-      title: "Bhavnagar water map",
-      sub: "Gujarat · Compare eight years of rainfall, runoff and evapotranspiration",
-      action: () => jump("#atlas"),
+      title: "Living Notebook: Writings, Research, Books & Editable Python Labs",
+      sub: "Ongoing commentary, reading recommendations, RSS feed, and Marimo WASM workspaces",
+      action: () => {
+        window.location.href = "./notebook.html";
+      },
     },
     {
-      title: "Himachal Pradesh Assembly map",
-      sub: "Compare the baseline and proposed constituencies",
-      action: () => jump("#himachal"),
+      title: "Full Profile: Who I Am, Convictions, Experience & Publications",
+      sub: "Social Architecture, CoRE Stack, DIU, open systems, publications & study",
+      action: () => {
+        window.location.href = "./profile.html";
+      },
     },
+    ...Object.entries(MARIMO_NOTEBOOKS).map(([slug, meta]) => ({
+      title: `Python WASM Lab: ${meta.title}`,
+      sub: "Editable browser-native Marimo Python notebook (test your own propositions)",
+      keywords: `marimo wasm python ${slug}`,
+      action: () => marimoRunner && marimoRunner.open(slug),
+    })),
     {
       title: "India Open Delimitation · What is a constituency?",
       sub: "Two villages, a shared market and a map of Himachal Pradesh",
@@ -527,16 +537,57 @@ function initActiveNavObserver() {
   sections.forEach((s) => io.observe(s));
 }
 
+async function initPromotedNotebookStrip() {
+  const host = document.getElementById("promoted-notebook-strip");
+  if (!host) return;
+  try {
+    const res = await fetch("./data/writings_feed.json");
+    if (!res.ok) return;
+    const data = await res.json();
+    const promoted = (data.entries || []).filter((e) => (e.promote_to || []).includes("home")).slice(0, 3);
+    if (!promoted.length) return;
+    host.hidden = false;
+    host.innerHTML = `
+      <div class="promoted-head">
+        <div>
+          <span class="badge emerald">From the Living Notebook</span>
+          <strong>Recent writings, research notes &amp; interactive browser apps</strong>
+        </div>
+        <a class="mini-link" href="./notebook.html">Open full Notebook &amp; RSS →</a>
+      </div>
+      <div class="promoted-grid">
+        ${promoted
+          .map(
+            (e) => `
+          <article class="promoted-item">
+            <div class="promoted-item-meta">${e.kind_label} · ${e.date}</div>
+            <h4><a href="./notebook.html#entry-${e.slug}">${e.title}</a></h4>
+            <p>${e.summary}</p>
+            <div class="promoted-item-actions">
+              <a class="mini-link" href="./notebook.html#entry-${e.slug}">Read note →</a>
+              ${e.marimo_slug ? `<button type="button" class="mini-link" data-open-marimo="${e.marimo_slug}">Launch App ↗</button>` : ""}
+            </div>
+          </article>`,
+          )
+          .join("")}
+      </div>
+    `;
+  } catch (_err) {
+    // Optional progressive enhancement; stay silent if feed is absent.
+  }
+}
+
 async function boot() {
   let libraryApi = null;
   initTheme();
   initMobileMenu();
   initHeroCanvas();
-  initAtlas();
+  const marimoRunner = initMarimoRunner();
   initEpistemology(() => libraryApi);
   initLightbox();
   initSocialArchitectureAndTimeline();
   initActiveNavObserver();
+  initPromotedNotebookStrip();
   document.querySelectorAll('[role="tablist"]').forEach(group=>{
     group.addEventListener("keydown", e=>{
       const tabs = [...group.querySelectorAll('[role="tab"]')];
@@ -639,7 +690,7 @@ async function boot() {
   window.addEventListener("hashchange", routeLab);
   const clearFilters = initCatalog(switchTheatre);
   libraryApi = await initLibrary();
-  initCommandPalette(switchTheatre, clearFilters, libraryApi);
+  initCommandPalette(switchTheatre, clearFilters, libraryApi, marimoRunner);
   if (
     location.hash &&
     !location.hash.startsWith("#lab-") &&
