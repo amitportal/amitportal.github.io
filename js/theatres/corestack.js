@@ -508,10 +508,10 @@ export function createCoreStackTheatre({ corestack: d }) {
       <div class="cs-marimo-panel">
         <div class="evidence-head">
           <div>
-            <span class="badge cyan">5 Interactive Browser Apps · Live CoRE Stack Data (Code Editable)</span>
-            <h4>Run All 5 CoRE Stack Village &amp; Watershed Apps Live in Your Browser</h4>
+            <span class="badge cyan">5 Live Interactive Apps · 600+ Indian Blocks · Bilingual Indic Support</span>
+            <h4>Explore Villages, Watersheds &amp; Waterbodies Across India</h4>
             <p>
-              Each tool opens immediately as an interactive app fetching live CoRE Stack tehsil, watershed, waterbody, and village layers with zero API key — and you can click <strong>Edit Code ✎</strong> any time to open the full Python notebook.
+              Browse 600+ published blocks across 24 Indian states or search by village, block, or district in English or Indian languages (with side-by-side Hindi, Gujarati, Bengali, Marathi, Tamil, and Telugu labels &amp; transliteration).
             </p>
           </div>
         </div>

@@ -165,8 +165,6 @@ async function initStream() {
         <header class="nb-entry-head">
           <div class="nb-entry-meta">
             <span class="badge ${KIND_TONE[e.kind] || "cyan"}">${esc(e.kind_label)}</span>
-            <span class="nb-status-pill">${esc(e.status_label)}</span>
-            ${e.promote_to && e.promote_to.length ? `<span class="nb-promoted-pill">Promoted to Main Page</span>` : ""}
             <span class="lib-card-date num">${esc(formatDate(e.date))} · ${e.read_minutes} min read</span>
           </div>
           <h3><a class="nb-permalink" href="#entry-${esc(e.slug)}">${esc(e.title)}</a></h3>

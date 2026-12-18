@@ -101,13 +101,13 @@ def expand_shortcodes(text: str) -> str:
         return (
             '<div class="nb-marimo-embed">'
             '<div class="nb-marimo-embed-copy">'
-            '<span class="badge emerald">Interactive Browser App · Runs Immediately (Code Editable)</span>'
+            '<span class="badge emerald">Interactive Browser App</span>'
             f"<strong>{escape(label)}</strong>"
-            "<span>Opens ready to play right in your browser — or click Edit Python Code any time to inspect and modify the code.</span>"
+            "<span>Runs directly in your browser with open Python code.</span>"
             "</div>"
             '<div class="nb-marimo-embed-actions">'
-            f'<button type="button" class="btn btn-primary" data-open-marimo="{escape(slug)}">Launch Interactive App</button>'
-            f'<button type="button" class="btn btn-secondary" data-open-marimo="{escape(code_slug)}">Edit Python Code ✎</button>'
+            f'<button type="button" class="btn btn-primary" data-open-marimo="{escape(slug)}">Launch App</button>'
+            f'<button type="button" class="btn btn-secondary" data-open-marimo="{escape(code_slug)}">View Code ✎</button>'
             f'<a class="mini-link" href="./wasm/{escape(slug)}.html" target="_blank" rel="noopener noreferrer">Full Screen ↗</a>'
             "</div></div>"
         )

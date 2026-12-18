@@ -188,8 +188,8 @@ export function initMarimoRunner() {
       editToggleEl.textContent = isCode ? "Switch to App View ▶" : "Edit Python Code ✎";
       editToggleEl.dataset.targetSlug = isCode ? meta.appSlug : meta.codeSlug;
       editToggleEl.title = isCode
-        ? "Return to your live running app view (keeps your current inputs)"
-        : "Open editable Python code in a separate session (your App View stays preserved)";
+        ? "Return to the interactive app view"
+        : "Inspect or modify the underlying Python code";
     }
 
     const activeFrame = isCode ? codeIframe : appIframe;
@@ -200,8 +200,8 @@ export function initMarimoRunner() {
     if (forceReload || activeFrame.dataset.loadedSlug !== slug) {
       showLoading(
         isCode
-          ? "Loading editable Python code in your browser (~10–20s on first run)… Your App View stays intact."
-          : "Starting interactive Python/WebAssembly app in your browser (~10–25s on first load)…",
+          ? "Loading editable Python code in your browser…"
+          : "Loading interactive app in your browser…",
       );
       activeFrame.src = meta.wasmUrl;
       activeFrame.dataset.loadedSlug = slug;

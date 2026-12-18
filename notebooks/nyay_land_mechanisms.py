@@ -19,25 +19,14 @@ def _():
 def _(mo, sys):
     is_wasm = sys.platform == "emscripten"
     is_edit = getattr(mo.app_meta(), "mode", "run") == "edit"
-    if is_wasm and is_edit:
-        mode_hint = (
-            '<em>Editing live Python code — modify any cell and re-run, or '
-            '<a href="./nyay_land_mechanisms.html" target="_blank" rel="noopener noreferrer">open clean App View ↗</a>.</em>'
-        )
-    elif is_wasm:
-        mode_hint = (
-            '<em>Running as an interactive app — want to inspect or edit the Python formulas directly? '
-            '<a href="./nyay_land_mechanisms_code.html" target="_blank" rel="noopener noreferrer">Open editable Python code in a new tab ↗</a>.</em>'
-        )
-    else:
-        mode_hint = "<em>Running locally in Marimo — edit any parameter below or switch to Edit mode in Marimo.</em>"
-
+    code_link = (
+        ' <a href="./nyay_land_mechanisms.html" target="_blank" rel="noopener noreferrer">Open App View ↗</a>'
+        if (is_wasm and is_edit)
+        else (' <a href="./nyay_land_mechanisms_code.html" target="_blank" rel="noopener noreferrer">View Python Code ↗</a>' if is_wasm else "")
+    )
     mo.md(f"""
-    # Test Self-Declared Income & Land Taxes Live
-    ### Reconceptualised NYAY & Land Redistribution App (Amit Kumar)
-
-    Change any income, wealth, tax rate, or buyout price below to test whether lying ever pays off.
-    {mode_hint}
+    # Self-Declared Income & Land Taxes · स्व-घोषित आय और भूमि कर (NYAY & Land Reform)
+    Change any income, wealth, tax rate, or buyout price below to test whether under-reporting ever pays off. {code_link}
     """)
 
 

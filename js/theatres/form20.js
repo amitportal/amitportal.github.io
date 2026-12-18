@@ -436,17 +436,17 @@ export function createForm20Theatre({ form20: data }) {
           </div>
         </div>
         <div class="f20-inline-stage" hidden>
-          <div class="marimo-loading f20-inline-loading">Starting Form20Former v2 in your browser (~15–25s on first load while WebAssembly &amp; model weights download)…</div>
+          <div class="marimo-loading f20-inline-loading">Loading Form20Former v2 in your browser…</div>
           <iframe class="f20-inline-iframe" title="Form20Former v2 Live Browser Digitisation App" loading="lazy"></iframe>
         </div>
       </div>
 
       <div class="evidence-head">
         <div>
-          <span class="badge emerald">Live Marimo Proof · 10 Official Gujarat PDFs (9 Browser WASM + 1 Local Native marimo run)</span>
-          <h4>6 Representative Types Below (144 Clean Booths + 17 RO Bugs) from the 10-PDF Audit (221/221 Clean Total)</h4>
+          <span class="badge emerald">Verified on 10 Official Gujarat Form 20 PDFs (2002–2024) · 6 Distinct Formats</span>
+          <h4>Six Real Form 20 Layouts Verified — 221/221 Clean Booths Matched + 17/17 Returning Officer =SUM() Errors Caught</h4>
           <p>
-            Screenshots captured from running real official Gujarat Form 20 PDFs through the live Marimo app: Types 1–5 run directly in static browser WebAssembly (<code>0.4–2.6 s</code>); Type 6 full-page 200-DPI image OCR runs locally via native CPU SIMD (<code>marimo run</code>, <code>~21 s</code>) or single-cell upload in Tab 2. Remaining 4 clean PDFs in the 10-file audit: 2024 Abdasa (<code>32/32</code>), 2012 Danta (<code>14/14</code>), 2004 Jodiya (<code>13/13</code>), and 2002 Abdasa (<code>18/18</code>) — see the <a href="./notebook.html#entry-form20former-browser-digitisation-applet">complete 10-file table &amp; tutorial</a>.
+            Actual results from running official Gujarat Form 20 PDFs through Form20Former v2. Digital PDFs (Types 1–5) verify directly in your browser in under 3 seconds; full-page 200-DPI image scans (Type 6) run fastest on desktop Python, while individual cell crops can be tested live in Tab 2. See the <a href="./notebook.html#entry-form20former-browser-digitisation-applet">complete 10-file table &amp; step-by-step guide</a>.
           </p>
         </div>
       </div>
@@ -455,14 +455,14 @@ export function createForm20Theatre({ form20: data }) {
           <button type="button" class="shame-trigger"
             data-lightbox-src="./assets/form20-proof/type1_2022_tharad.webp"
             data-lightbox-title="Type 1 · Wide Post-2008 Ruled Digital PDF (2022 Assembly AC 8 Tharad)"
-            data-lightbox-caption="Live browser WebAssembly run on the 21-column 2022 Gujarat Assembly AC 8 Tharad Form 20 PDF: 49 / 49 booths verified (100%), s(T) = 0.0576 <= 0.35, 2.59 s, numeric_cells_changed = 0.">
-            <img src="./assets/form20-proof/type1_2022_tharad.webp" alt="Live Marimo WASM proof screenshot of 2022 AC 8 Tharad wide digital Form 20 PDF with 49 of 49 booths verified" loading="lazy" decoding="async">
-            <span class="shame-zoom-pill">Inspect Live Proof ⤢</span>
+            data-lightbox-caption="21-column 2022 Gujarat Assembly AC 8 Tharad Form 20 PDF: 49 / 49 booths verified (100%), safety score 0.0576, 2.59 s, zero source votes altered.">
+            <img src="./assets/form20-proof/type1_2022_tharad.webp" alt="Form20Former verification screenshot of 2022 AC 8 Tharad wide digital Form 20 PDF with 49 of 49 booths verified" loading="lazy" decoding="async">
+            <span class="shame-zoom-pill">Inspect Proof ⤢</span>
           </button>
           <figcaption class="shame-body">
             <span class="shame-tag">Type 1 · Wide Digital PDF</span>
             <h5>2022 AC 8 Tharad · <code>49 / 49</code> Verified</h5>
-            <p>21-column sheet decoded live in browser WebAssembly in <code>2.59 s</code> (<code>s(T) = 0.0576</code>).</p>
+            <p>21-column sheet verified directly in browser in <code>2.59 s</code>.</p>
           </figcaption>
         </figure>
 
@@ -470,9 +470,9 @@ export function createForm20Theatre({ form20: data }) {
           <button type="button" class="shame-trigger"
             data-lightbox-src="./assets/form20-proof/type2_2014_dabhoi_reordered.webp"
             data-lightbox-title="Type 2 · Rotated 90° + Reordered Columns (2014 Lok Sabha AC 140 Dabhoi)"
-            data-lightbox-caption="Live browser WebAssembly run on a rotated 90° 2014 Lok Sabha AC 140 Dabhoi sheet where Tendered Votes is placed before Total: 15 / 15 booths verified (100%), s(T) = 0.0090, 464 ms.">
-            <img src="./assets/form20-proof/type2_2014_dabhoi_reordered.webp" alt="Live Marimo WASM proof screenshot of 2014 AC 140 Dabhoi rotated 90 degree PDF with Tendered Votes before Total" loading="lazy" decoding="async">
-            <span class="shame-zoom-pill">Inspect Live Proof ⤢</span>
+            data-lightbox-caption="Rotated 90° 2014 Lok Sabha AC 140 Dabhoi sheet where Tendered Votes appears before Total: 15 / 15 booths verified (100%), 464 ms.">
+            <img src="./assets/form20-proof/type2_2014_dabhoi_reordered.webp" alt="Form20Former verification screenshot of 2014 AC 140 Dabhoi rotated 90 degree PDF with Tendered Votes before Total" loading="lazy" decoding="async">
+            <span class="shame-zoom-pill">Inspect Proof ⤢</span>
           </button>
           <figcaption class="shame-body">
             <span class="shame-tag">Type 2 · Rotated 90° + Reordered</span>
@@ -485,14 +485,14 @@ export function createForm20Theatre({ form20: data }) {
           <button type="button" class="shame-trigger"
             data-lightbox-src="./assets/form20-proof/type3_2017_mahuva_omitted_valid.webp"
             data-lightbox-title="Type 3 · Omitted Total of Valid Votes Variant (2017 Assembly AC 170 Mahuva)"
-            data-lightbox-caption="Live browser WebAssembly run on 2017 AC 170 Mahuva (ST) which omits the Total of Valid Votes column completely: dual-beam search selects omitted_valid and proves Candidates + NOTA + Rejected = Total on 36 / 36 booths (s(T) = 0.0105).">
-            <img src="./assets/form20-proof/type3_2017_mahuva_omitted_valid.webp" alt="Live Marimo WASM proof screenshot of 2017 AC 170 Mahuva omitting Total of Valid Votes column with 36 of 36 booths verified" loading="lazy" decoding="async">
-            <span class="shame-zoom-pill">Inspect Live Proof ⤢</span>
+            data-lightbox-caption="2017 AC 170 Mahuva (ST) omits the Total of Valid Votes column completely: dual-hypothesis search automatically verifies Candidates + NOTA + Rejected = Total across 36 / 36 booths.">
+            <img src="./assets/form20-proof/type3_2017_mahuva_omitted_valid.webp" alt="Form20Former verification screenshot of 2017 AC 170 Mahuva omitting Total of Valid Votes column with 36 of 36 booths verified" loading="lazy" decoding="async">
+            <span class="shame-zoom-pill">Inspect Proof ⤢</span>
           </button>
           <figcaption class="shame-body">
             <span class="shame-tag">Type 3 · Omitted Valid Column</span>
             <h5>2017 AC 170 Mahuva · <code>36 / 36</code> Verified</h5>
-            <p>Switches to <code>omitted_valid</code> conservation automatically when <code>Total of Valid Votes</code> is absent.</p>
+            <p>Automatically adapts when the <code>Total of Valid Votes</code> column is absent.</p>
           </figcaption>
         </figure>
 
@@ -500,9 +500,9 @@ export function createForm20Theatre({ form20: data }) {
           <button type="button" class="shame-trigger"
             data-lightbox-src="./assets/form20-proof/type4_2007_tankara_borderless.webp"
             data-lightbox-title="Type 4 · Pre-2008 Borderless PDF (2007 Assembly AC 14 Tankara)"
-            data-lightbox-caption="Live browser WebAssembly run on pre-2008 2007 AC 14 Tankara with zero vector table borders where standard PDF table finders return 0 rows: coordinate-stream virtual grid verifies 31 / 31 booths (100%, s(T) = 0.0083).">
-            <img src="./assets/form20-proof/type4_2007_tankara_borderless.webp" alt="Live Marimo WASM proof screenshot of 2007 AC 14 Tankara pre-2008 borderless Form 20 PDF recovering 31 of 31 booths" loading="lazy" decoding="async">
-            <span class="shame-zoom-pill">Inspect Live Proof ⤢</span>
+            data-lightbox-caption="Pre-2008 2007 AC 14 Tankara with zero drawn table borders where standard PDF table finders return 0 rows: virtual coordinate grid verifies 31 / 31 booths (100%).">
+            <img src="./assets/form20-proof/type4_2007_tankara_borderless.webp" alt="Form20Former verification screenshot of 2007 AC 14 Tankara pre-2008 borderless Form 20 PDF recovering 31 of 31 booths" loading="lazy" decoding="async">
+            <span class="shame-zoom-pill">Inspect Proof ⤢</span>
           </button>
           <figcaption class="shame-body">
             <span class="shame-tag">Type 4 · Pre-2008 Borderless PDF</span>
@@ -514,30 +514,30 @@ export function createForm20Theatre({ form20: data }) {
         <figure class="shame-card">
           <button type="button" class="shame-trigger"
             data-lightbox-src="./assets/form20-proof/type5_2007_abdasa_ro_defect.webp"
-            data-lightbox-title="Type 5B · Official Returning Officer =SUM() Bug Caught (2007 AC 1 Abdasa)"
-            data-lightbox-caption="Live browser WebAssembly forensic audit of the real 2007 AC 1 Abdasa PDF: detects that printed Total of Valid Votes sums only the first 3 of 6 candidates on 17 / 17 booths (6,726 omitted votes, e.g. Cher Nani 131 vs 503) and abstains from silent auto-accept with numeric_cells_changed = 0.">
-            <img src="./assets/form20-proof/type5_2007_abdasa_ro_defect.webp" alt="Live Marimo WASM forensic proof catching the 2007 AC 1 Abdasa official Returning Officer SUM truncation bug across 17 booths" loading="lazy" decoding="async">
-            <span class="shame-zoom-pill">Inspect Live Proof ⤢</span>
+            data-lightbox-title="Type 5 · Official Returning Officer =SUM() Bug Caught (2007 AC 1 Abdasa)"
+            data-lightbox-caption="Forensic audit of 2007 AC 1 Abdasa: detects that printed Total of Valid Votes sums only the first 3 of 6 candidates on 17 / 17 booths (6,726 omitted votes, e.g. Cher Nani 131 vs 503) and holds the sheet for human review with zero source votes changed.">
+            <img src="./assets/form20-proof/type5_2007_abdasa_ro_defect.webp" alt="Form20Former forensic proof catching the 2007 AC 1 Abdasa official Returning Officer SUM truncation bug across 17 booths" loading="lazy" decoding="async">
+            <span class="shame-zoom-pill">Inspect Proof ⤢</span>
           </button>
           <figcaption class="shame-body">
-            <span class="shame-tag">Type 5B · Official RO =SUM() Bug</span>
+            <span class="shame-tag">Type 5 · Official RO =SUM() Bug</span>
             <h5>2007 AC 1 Abdasa · <code>17 / 17</code> Caught</h5>
-            <p>Flags truncated 3-of-6 sums (<code>6,726</code> omitted votes) and refuses silent corrupt acceptance.</p>
+            <p>Flags truncated 3-of-6 sums (<code>6,726</code> omitted votes) and refuses silent acceptance.</p>
           </figcaption>
         </figure>
 
         <figure class="shame-card">
           <button type="button" class="shame-trigger"
             data-lightbox-src="./assets/form20-proof/type6_2019_kheralu_scan.webp"
-            data-lightbox-title="Type 6 · Pure Sideways 90° Image-Scanned PDF (2019 Lok Sabha AC 20 Kheralu · Local Native marimo run)"
-            data-lightbox-caption="Local native CPU SIMD marimo run on the pure sideways 90° scanned 2019 Lok Sabha AC 20 Kheralu PDF (0 embedded text words): OpenCV rotates 90°, deskews 0.309°, erases gridlines, and Form20VisualCellNetV2 + Form20AxialFormer-Nano verify 13 / 13 booths (100%, s(T) = 0.0269) in 20.9 s.">
-            <img src="./assets/form20-proof/type6_2019_kheralu_scan.webp" alt="Live Marimo proof screenshot of 2019 AC 20 Kheralu pure sideways image scan auto-rotated 90 degrees with 13 of 13 booths verified" loading="lazy" decoding="async">
-            <span class="shame-zoom-pill">Inspect Live Proof ⤢</span>
+            data-lightbox-title="Type 6 · Pure Sideways 90° Image-Scanned PDF (2019 Lok Sabha AC 20 Kheralu)"
+            data-lightbox-caption="Pure sideways 90° scanned 2019 Lok Sabha AC 20 Kheralu PDF (zero embedded PDF text): desktop Python pipeline rotates 90°, deskews 0.309°, erases gridlines, and verifies 13 / 13 booths (100%) in 20.9 s.">
+            <img src="./assets/form20-proof/type6_2019_kheralu_scan.webp" alt="Form20Former verification screenshot of 2019 AC 20 Kheralu pure sideways image scan auto-rotated 90 degrees with 13 of 13 booths verified" loading="lazy" decoding="async">
+            <span class="shame-zoom-pill">Inspect Proof ⤢</span>
           </button>
           <figcaption class="shame-body">
-            <span class="shame-tag">Type 6 · Pure 90° Scan (Local Native Run)</span>
+            <span class="shame-tag">Type 6 · Pure Sideways 90° Scan</span>
             <h5>2019 AC 20 Kheralu · <code>13 / 13</code> Verified</h5>
-            <p>Zero PDF text; local <code>marimo run</code> (native CPU SIMD) auto-rotates <code>90°</code> and verifies all 13 booths in <code>20.9 s</code>.</p>
+            <p>Zero PDF text; auto-rotates <code>90°</code> and verifies all 13 booths on desktop CPU in <code>20.9 s</code>.</p>
           </figcaption>
         </figure>
       </div>

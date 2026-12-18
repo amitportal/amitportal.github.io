@@ -5,22 +5,22 @@
     <link>https://amitportal.github.io/notebook.html</link>
     <description>Ongoing writings, book recommendations, research commentary, article marginalia, and interactive browser apps by Amit Kumar.</description>
     <language>en-in</language>
-    <lastBuildDate>Thu, 17 Dec 2026 21:43:08 +0000</lastBuildDate>
+    <lastBuildDate>Fri, 18 Dec 2026 06:16:32 +0000</lastBuildDate>
     <item>
       <title>Form20Former v2 — Working Proof, 6-Type Tutorial &amp; Live Booth-Result Digitisation App</title>
       <link>https://amitportal.github.io/notebook.html#entry-form20former-browser-digitisation-applet</link>
       <guid isPermaLink="true">https://amitportal.github.io/notebook.html#entry-form20former-browser-digitisation-applet</guid>
       <pubDate>Fri, 18 Dec 2026 00:00:00 +0000</pubDate>
       <category>Interactive Python App</category>
-      <description>True working proof and step-by-step tutorial across 10 real official Gujarat Form 20 PDFs (2002–2024) covering 6 distinct document types — 221/221 clean booths verified at 100% plus 17/17 Returning Officer =SUM() defects caught with zero fabricated digits.</description>
+      <description>Step-by-step tutorial and verified proof across 10 official Gujarat Form 20 PDFs (2002–2024) covering 6 distinct document layouts — 221/221 clean booths verified plus 17/17 Returning Officer =SUM() errors caught without altering any source vote.</description>
     </item>
     <item>
-      <title>Five Interactive CoRE Stack Village, Watershed &amp; Waterbody Apps You Can Run in Your Browser</title>
+      <title>Explore 600+ Indian Blocks, Villages, Watersheds &amp; Ponds Live in Your Browser</title>
       <link>https://amitportal.github.io/notebook.html#entry-core-stack-geospatial-marimo-notebooks</link>
       <guid isPermaLink="true">https://amitportal.github.io/notebook.html#entry-core-stack-geospatial-marimo-notebooks</guid>
       <pubDate>Fri, 18 Dec 2026 00:00:00 +0000</pubDate>
       <category>Interactive Python App</category>
-      <description>All five CoRE Stack notebooks — tehsil datasets, micro-watershed water balance, surface ponds and reservoirs, village survey and livestock profiles, and public map catalog styling — now open directly as interactive browser apps with live data and one-click Python code editing.</description>
+      <description>Five open interactive tools built on IIT Delhi&#x27;s CoRE Stack public data — search Indian villages, blocks, watersheds, ponds, and public facilities across 24+ states with side-by-side Indian language labels and transliteration.</description>
     </item>
     <item>
       <title>Why Public-Interest AI Across 200 Million Pages Needs a Specific, Cheap, and Quick Booth-Result Digitisation Tool, Not Cloud VLMs</title>

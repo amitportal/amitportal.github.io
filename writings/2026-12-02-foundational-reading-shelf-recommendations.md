@@ -19,5 +19,3 @@ Readers often ask where to start inside the [644-book reading archive](./index.h
 - **Aaditeshwar Seth — *Technology and (Dis)Empowerment*:** Essential empirical reading on why digital systems deployed without participatory design and community consent entrench asymmetry rather than solving it.
 - **Eric Posner & Glen Weyl — *Radical Markets*:** Opened the door to self-assessed valuation and quadratic social choice — adapted in *Reconceptualised NYAY*, *Land Redistribution*, and *Expanded Right to Vote*.
 - **Sendhil Mullainathan & Eldar Shafir — *Scarcity*:** Shows how poverty imposes a cognitive bandwidth tax, explaining why public tools must cut bureaucratic friction and pair statistics with plain-language visual decoders.
-
-I will keep adding individual book notes, newly read research papers, and article commentary here as my reading evolves.

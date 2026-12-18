@@ -1917,7 +1917,7 @@ def _(base64, np, zlib):
         },
         "pre2008_preamble_dummy": {
             "label": "4. Pre-2008 Preamble Banner + Empty Dummy Columns ('E', 'F')",
-            "description": "Historical sheet containing a Form 20 preamble row above the header and 100%-empty placeholder candidate columns ('E', 'F'). Form20AxialFormer-Nano flags and strips chrome with numeric_cells_changed = 0.",
+            "description": "Historical sheet containing a Form 20 preamble row above the header and 100%-empty placeholder candidate columns ('E', 'F'). Form20AxialFormer-Nano flags and strips layout chrome without altering any source vote.",
             "mask_headers": False,
             "rows": [
                 ["FORM 20 - FINAL RESULT SHEET", "", "", "", "", "", "", "", "", "", ""],
@@ -2002,30 +2002,62 @@ def _(base64, np, zlib):
 
 
 @app.cell
-def _(mo, sys):
-    is_wasm = sys.platform == "emscripten"
-    is_edit = getattr(mo.app_meta(), "mode", "run") == "edit"
-    if is_wasm and is_edit:
-        mode_hint = (
-            '<em>Editing live Python code — modify any cell and re-run, or '
-            '<a href="./form20former_applet.html" target="_blank" rel="noopener noreferrer">open clean App View ↗</a>.</em>'
-        )
-    elif is_wasm:
-        mode_hint = (
-            '<em>Running as an interactive app — want to inspect or edit the Python code directly? '
-            '<a href="./form20former_notebook.html" target="_blank" rel="noopener noreferrer">Open editable Python code in a new tab ↗</a>.</em>'
-        )
-    else:
-        mode_hint = "<em>Running locally in Marimo with native CPU SIMD (supports fast full-page 200-DPI scan OCR).</em>"
+def _(mo):
+    f20_lang = mo.ui.dropdown(
+        options={
+            "English + हिन्दी (Hindi)": "hi",
+            "English + ગુજરાતી (Gujarati)": "gu",
+            "English + বাংলা (Bengali)": "bn",
+            "English + मराठी (Marathi)": "mr",
+            "English + தமிழ் (Tamil)": "ta",
+            "English + తెలుగు (Telugu)": "te",
+            "English only": "en",
+        },
+        value="English + हिन्दी (Hindi)",
+        label="Language · भाषा",
+    )
+    return (f20_lang,)
 
-    mo.md(f"""
-    # Form20Former v2 — Fast, Low-Cost Election Booth-Result Digitisation App
 
-    Upload any official Indian Election Commission **Form 20** PDF, scan, or table — or test real historical sheets below — right inside your browser with zero server and zero API keys:
-    - **Fast Table Reader (`Form20AxialFormer-Nano`, `7.03 MB`):** Finds which columns hold candidates, NOTA, rejected votes, and totals even when headers are blank or columns are reordered, then checks every booth's vote sum (`numeric_cells_changed = 0`) and **stops for human review instead of guessing** (`Split-Conformal Gate`, `0 / 97` silent false accepts on corrupted test sheets).
-    - **Visual Cell & Blank-vs-Zero Reader (`Form20VisualCellNetV2`, `8.39 MB`):** Distinguishes genuinely blank paper (`NULL`) from a printed `0` and auto-rotates sideways or upside-down scans (`0°/90°/180°/270°`). Digital PDFs (Types 1–5) run in `< 3 s` in browser WebAssembly; heavy full-page 200-DPI photocopy scans (Type 6) run fastest locally via `marimo run notebooks/form20former_applet.py` (`~21 s`), or test single cell crops live in Tab 2.
-    - **Open Model Weights & Code:** Weights stream live from [`huggingface.co/amitportal/india-boothresults`](https://huggingface.co/amitportal/india-boothresults). {mode_hint}
-    """)
+@app.cell
+def _(f20_lang, mo, sys):
+    _lang = f20_lang.value
+    _is_wasm = sys.platform == "emscripten"
+    _is_edit = getattr(mo.app_meta(), "mode", "run") == "edit"
+    _code_link = (
+        ' <a href="./form20former_applet.html" target="_blank" rel="noopener noreferrer">Open App View ↗</a>'
+        if (_is_wasm and _is_edit)
+        else (' <a href="./form20former_notebook.html" target="_blank" rel="noopener noreferrer">View Python Code ↗</a>' if _is_wasm else "")
+    )
+    _SUB = {
+        "hi": "भारतीय निर्वाचन आयोग के फॉर्म 20 (बूथ-वार परिणाम पत्रक) को अपलोड करें, हर बूथ के मतों का जोड़ स्वतः जाँचें, और सत्यापित CSV डाउनलोड करें।",
+        "gu": "ભારતીય ચૂંટણી પંચના ફોર્મ 20 (બૂથ-વાર પરિણામ પત્રક) અપલોડ કરો, દરેક બૂથના મતોનો સરવાળો ચકાસો અને CSV ડાઉનલોડ કરો.",
+        "bn": "ভারতের নির্বাচন কমিশনের ফর্ম ২০ (বুথভিত্তিক ফলাফল) আপলোড করুন, প্রতিটি বুথের ভোটের যোগফল যাচাই করুন এবং CSV ডাউনলোড করুন।",
+        "mr": "भारतीय निवडणूक आयोगाचा फॉर्म 20 अपलोड करा, प्रत्येक मतदान केंद्रातील मतांची बेरीज तपासा आणि CSV डाउनलोड करा.",
+        "ta": "இந்திய தேர்தல் ஆணையத்தின் படிவம் 20 ஐ பதிவேற்றி, ஒவ்வொரு வாக்குச்சாவடி வாக்கு கூட்டுத்தொகையையும் சரிபார்த்து CSV பதிவிறக்கவும்.",
+        "te": "భారత ఎన్నికల సంఘం ఫారమ్ 20 ను అప్‌లోడ్ చేసి, ప్రతి పోలింగ్ బూత్ ఓట్ల మొత్తాన్ని తనిఖీ చేసి CSV డౌన్‌లోడ్ చేయండి.",
+    }
+    _TITLE_TR = {
+        "hi": "फॉर्म 20 बूथ-परिणाम डिजिटाइज़र",
+        "gu": "ફોર્મ 20 બૂથ-પરિણામ ડિજિટાઇઝર",
+        "bn": "ফর্ম ২০ বুথ-ফলাফল ডিজিটাইজার",
+        "mr": "फॉर्म 20 बूथ-निकाल डिजिटायझर",
+        "ta": "படிவம் 20 வாக்குச்சாவடி முடிவு சரிபார்ப்பு",
+        "te": "ఫారమ్ 20 పోలింగ్ బూత్ ఫలితాల తనిఖీ",
+    }
+    _hdr_t = f"Form20Former v2 · {_TITLE_TR[_lang]}" if _lang in _TITLE_TR else "Form20Former v2 — Election Booth-Result Digitiser"
+    _hdr_sub = f"\n\n{_SUB[_lang]}" if _lang in _SUB else ""
+    mo.vstack(
+        [
+            mo.md(
+                f"# {_hdr_t}\n"
+                f"Upload any official Indian Election Commission **Form 20** PDF, scan, or CSV — or test historical sheets below — to check every booth's vote math automatically and stop for human review whenever a total does not add up. {_code_link}"
+                f"{_hdr_sub}"
+            ),
+            f20_lang,
+        ],
+        gap=0.45,
+    )
 
 
 @app.cell
@@ -2177,7 +2209,7 @@ def _(
                                             {
                                                 "Page": pi + 1,
                                                 "Route": "pure_scan (deferred in WASM)",
-                                                "Status": "Use local marimo run or Single Page for multi-page image scans",
+                                                "Status": "Use Single Page mode to inspect this scanned page",
                                                 "Booths": "0 / 0",
                                                 "s(T)": "-",
                                             }
@@ -2495,7 +2527,7 @@ def _(
         if mp.get("schema_mismatches"):
             extra_mp.append(f"`{mp['schema_mismatches']}` accepted page(s) had a different column layout and were kept out of the stitched CSV.")
         if mp.get("wasm_scan_cap_hit"):
-            extra_mp.append("Browser WebAssembly limits automatic full-PDF pure image OCR to 2 pages so your tab stays responsive — use Single Page mode or local `marimo run notebooks/form20former_applet.py` for full multi-page scans.")
+            extra_mp.append("In-browser full-PDF image OCR processes up to 2 scanned pages at once to keep your browser responsive — use Single Page mode to inspect later scanned pages.")
         extra_mp_md = ("\n- **Note:** " + " ".join(extra_mp)) if extra_mp else ""
         mp_blocks = [
             controls_box,
@@ -2505,7 +2537,7 @@ def _(
                     f"- **Pages Processed:** `{mp['total_pages']}` · **Pages Accepted (100% Conserved):** `{mp['accepted_pages']}` · "
                     f"**Source-Defect Pages Caught:** `{mp['defect_pages']}`\n"
                     f"- **Total Verified Booths:** `{mp['verified_booths']} / {mp['checked_booths']}` · **Elapsed:** `{elapsed_ms} ms` · "
-                    f"`ocr_source_acceptance = False`, `numeric_cells_changed = 0`"
+                    f"Source votes untouched"
                     f"{extra_mp_md}"
                 ),
                 kind="success" if mp["accepted_pages"] > 0 and mp["defect_pages"] == 0 else "warn",
@@ -2584,33 +2616,32 @@ def _(
 
         if accepted:
             verdict_kind = "success"
-            verdict_title = "ACCEPTED — 100% Booth Conservation Verified (numeric_cells_changed = 0)"
+            verdict_title = "ACCEPTED — 100% Booth Conservation Verified · सभी बूथों का योग सत्यापित"
             extra_line = (
-                f"- **Layout Schema:** `{decode_result.get('layout', 'with_valid')}`"
+                f"- **Detected Layout:** `{decode_result.get('layout', 'with_valid')}`"
                 + (
-                    f" · **Empty Dummy Columns Stripped:** `{dummy_stripped}`"
+                    f" · **Blank Placeholder Columns Skipped:** `{dummy_stripped}`"
                     if dummy_stripped
                     else ""
                 )
-                + f" · **Cell Anomalies Flagged:** `{len(anoms)}` (`ocr_source_acceptance = False`, `numeric_cells_changed = 0`)"
+                + f" · **Cell Anomalies Flagged:** `{len(anoms)}` (zero source digits altered)"
             )
         elif ro_defect is not None:
             verdict_kind = "warn"
             verdict_title = (
-                f"SOURCE DEFECT DETECTED — Official Returning Officer =SUM() Truncation "
-                f"({ro_defect['defect_code']})"
+                f"SOURCE DEFECT DETECTED — Official Returning Officer =SUM() Truncation · आधिकारिक योग त्रुटि मिली"
             )
             extra_line = (
-                f"- **Forensic Diagnosis:** Printed `Total of Valid Votes` equals only the first "
+                f"- **Diagnosis:** Printed `Total of Valid Votes` equals only the first "
                 f"`{ro_defect['truncated_at_candidate']}` of `{ro_defect['total_candidates']}` candidates on "
                 f"`{ro_defect['matching_rows']} / {ro_defect['checked_rows']}` booths "
-                f"(`{ro_defect['omitted_tail_votes']:,}` omitted tail votes). Held from silent auto-accept with `numeric_cells_changed = 0`."
+                f"(`{ro_defect['omitted_tail_votes']:,}` omitted tail votes). Held for human review with zero source digits altered."
             )
         else:
             verdict_kind = "danger"
-            verdict_title = f"ABSTAINED — Held for Human Review ({decode_result.get('reason', 'gate_abstained')})"
+            verdict_title = f"ABSTAINED — Held for Human Review · मानवीय जाँच के लिए रोका गया"
             extra_line = (
-                f"- **Cell Anomalies Flagged:** `{len(anoms)}` (`ocr_source_acceptance = False`, `numeric_cells_changed = 0`)"
+                f"- **Cell Anomalies Flagged:** `{len(anoms)}` (zero source digits altered)"
             )
 
         verdict_banner = mo.callout(
@@ -2830,9 +2861,8 @@ def _(
                 mo.hstack([cell_upload, run_visual_btn], widths=[1.3, 1.0], align="center"),
                 mo.callout(
                     mo.md(
-                        "**On-demand CNN loading in browser WebAssembly:** To keep the main Form 20 PDF Digitiser booting in ~15 seconds, "
-                        "`Form20VisualCellNetV2` (`4.39M` params, `8.39 MB` `.safetensors`) runs when you click the button above or upload a cell crop. "
-                        "For fast SIMD execution on dense 200-DPI full-page scans, run `marimo run notebooks/form20former_applet.py` locally."
+                        "**Visual Cell Reader · दृश्य सेल पाठक:** Click the button above or upload a cropped digit cell to run "
+                        "`Form20VisualCellNetV2` live and see how it distinguishes genuinely blank paper (`BLANK`) from a printed `0` and auto-rotates sideways cells."
                     ),
                     kind="info",
                 ),
@@ -2896,36 +2926,34 @@ def _(
 @app.cell
 def _(mo):
     tutorial_tab = mo.md("""
-    ## Working Proof & Step-by-Step Tutorial Across 6 Official Form 20 Types
+    ## Guide & Verification Across 6 Form 20 Layouts · 6 प्रकार के फॉर्म 20 का परीक्षण
 
-    Official Indian Election Commission (ECI) **Form 20 Final Result Sheets** span more than two decades of inconsistent software exports, rotated pages, omitted statutory columns, blank uncontested dummy columns, spreadsheet bugs, and sideways photocopies. Every step below runs with zero digit fabrication (`numeric_cells_changed = 0`, `ocr_source_acceptance = False`).
+    Official Indian Election Commission (ECI) **Form 20 Final Result Sheets** span two decades of inconsistent layouts: rotated pages, missing `Total of Valid Votes` columns, blank placeholder columns, spreadsheet formula errors, and sideways photocopy scans.
 
-    ### How to Audit Any Form 20 PDF in 4 Steps
-    1. **Upload & Choose Scope:** Open the first tab (`Table & PDF Digitiser`), upload any official `.pdf`, scan image, or `.csv`, and choose `Single Page (fast inspect)` or `All Pages in PDF (full constituency)`.
-    2. **Automatic Extraction Routing:**
-       - If the PDF holds native digital text (`>= 20` non-rule words — Types 1–5 below), **Coordinate-Stream Virtual Grid Recovery** maps rotated coordinates (`0°/90°/180°/270°`), clusters numeric columns with `>= 20%` row support, detects station-name columns, and strips page preambles in `< 2s` directly inside static browser WebAssembly.
-       - If the PDF is a pure image scan (`0` embedded text words — Type 6 below), **OpenCV 4-Way Orientation + Hough Deskew + Morphological Gridline Erasure** locates ruled cells at `200 DPI`, runs `Form20VisualCellNetV2` (`4.39M` params, pure NumPy), rotates inverted pages upright via `orient_head`, and enforces pixel-level blank-vs-zero separation (`~21s` per 247-cell sideways scan under local/server `marimo run notebooks/form20former_applet.py` with native OpenBLAS SIMD).
-    3. **2D Axial Semantic & Dual-Beam Schema Inference:** `Form20AxialFormer-Nano` (`3.99M` params, `7.03 MB` `.npz`) attends across rows and columns to classify 15 column roles, 10 row roles, and 6 cell anomalies, then runs dual-hypothesis search (`with_valid` vs `omitted_valid`) independent of header text or column ordering.
-    4. **Split-Conformal Zero-Hallucination Gate (`q_hat = 0.35`) & Forensics:**
-       - A sheet is marked **ACCEPTED** only if **100% of audited booths** satisfy exact horizontal vote conservation and the nonconformity score obeys `s(T) <= q_hat`.
-       - If an official Returning Officer spreadsheet truncated its `=SUM()` formula (as on `2007 AC 1 Abdasa`, where `17 / 17` booths on page 1 sum only the first 3 of 6 candidates), `detect_ro_formula_truncation` holds the sheet from silent acceptance while surfacing both the printed RO total (`131`) and the true 6-candidate sum (`503`).
+    ### How to Check Any Form 20 PDF in 4 Steps · 4 चरणों में फॉर्म 20 जाँचें
+    1. **Upload & Choose Scope:** Open Tab 1 (`Table & PDF Digitiser`), upload any official `.pdf`, scan image, or `.csv`, and choose `Single Page` or `All Pages in PDF`.
+    2. **Automatic Handling of Digital PDFs vs Pure Photocopy Scans:**
+       - Digital PDFs (Types 1–5) are straightened (`0°/90°/180°/270°`) and aligned into tables automatically — even without drawn table borders.
+       - Pure photocopy scans with zero embedded text (Type 6) are rotated, deskewed, and read cell-by-cell with `Form20VisualCellNetV2`, separating blank paper from printed `0`.
+    3. **Header-Independent Column Detection:** `Form20AxialFormer-Nano` (`7.03 MB`) reads across rows and columns to identify polling stations, candidates, NOTA, rejected votes, valid totals, and grand totals regardless of header text or column order.
+    4. **Automatic Vote Addition & Safety Stop:** A sheet is **ACCEPTED** only if **100% of audited booths** add up cleanly and clear the safety cutoff. Official spreadsheet errors (such as Returning Officer `=SUM()` truncation on `2007 AC 1 Abdasa`) are held for human review with zero source votes changed.
 
-    ### Verified Empirical Matrix (10 Real Official Gujarat Form 20 PDFs · 2002–2024)
+    ### Verified Results (10 Official Gujarat Form 20 PDFs · 2002–2024)
 
-    | # | Election & Constituency | Form 20 Document Type | Extraction Route | Booth Conservation | Conformal `s(T)` | Verdict |
-    |---|---|---|---|---|---|---|
-    | 1 | 2022 Assembly · AC 8 Tharad | **Type 1:** Wide post-2008 ruled digital PDF (21 cols) | Coordinate-stream virtual grid | `49 / 49` (`100%`) | `0.0576 <= 0.35` | **ACCEPTED** |
-    | 2 | 2024 Lok Sabha · AC 1 Abdasa | **Type 1:** Multi-page Lok Sabha digital PDF (18 cols, 13 pp.) | Coordinate-stream virtual grid | `32 / 32` (`100%`) | `0.0512 <= 0.35` | **ACCEPTED** |
-    | 3 | 2012 Assembly · AC 10 Danta | **Type 2:** Rotated `90°` landscape-in-portrait digital PDF | Coordinate-stream (`90°` visual map) | `14 / 14` (`100%`) | `0.0107 <= 0.35` | **ACCEPTED** |
-    | 4 | 2014 Lok Sabha · AC 140 Dabhoi | **Type 2:** Rotated `90°` + reordered `Tendered` before `Total` | Coordinate-stream (`90°` visual map) | `15 / 15` (`100%`) | `0.0090 <= 0.35` | **ACCEPTED** |
-    | 5 | 2017 Assembly · AC 170 Mahuva | **Type 3:** Omitted `Total of Valid Votes` statutory variant | Coordinate-stream + Beam B (`omitted_valid`) | `36 / 36` (`100%`) | `0.0105 <= 0.35` | **ACCEPTED** |
-    | 6 | 2004 Lok Sabha · AC 24 Jodiya | **Type 4:** Pre-2008 borderless ASCII-underscore Lok Sabha PDF | Coordinate-stream virtual grid | `13 / 13` (`100%`) | `0.0260 <= 0.35` | **ACCEPTED** |
-    | 7 | 2007 Assembly · AC 14 Tankara | **Type 4:** Pre-2008 dense 31-booth borderless PDF (`find_tables()` fails) | Coordinate-stream virtual grid | `31 / 31` (`100%`) | `0.0083 <= 0.35` | **ACCEPTED** |
-    | 8 | 2002 Assembly · AC 1 Abdasa | **Type 5A:** Preamble chrome + 5 empty dummy cols (`D`–`H`) + merged guide row | Coordinate-stream + dummy strip | `18 / 18` (`100%`) | `0.0122 <= 0.35` | **ACCEPTED** |
-    | 9 | 2007 Assembly · AC 1 Abdasa | **Type 5B:** Official RO `=SUM()` truncation (first 3 of 6 candidates, `131` vs `503`, `6,726` omitted votes) | Coordinate-stream + RO forensics | `17 / 17` defects caught | Held (`0` edits) | **SOURCE DEFECT** |
-    | 10 | 2019 Lok Sabha · AC 20 Kheralu | **Type 6:** Pure sideways `90°` image scan (`0` embedded text words) | OpenCV `90°` + deskew + `VisualCellNetV2` | `13 / 13` (`100%`) | `0.0269 <= 0.35` | **ACCEPTED** |
+    | # | Election & Constituency | Form 20 Layout Type | Booth Conservation | Verdict |
+    |---|---|---|---|---|
+    | 1 | 2022 Assembly · AC 8 Tharad | **Type 1:** Wide post-2008 digital PDF (21 cols) | `49 / 49` (`100%`) | **ACCEPTED** |
+    | 2 | 2024 Lok Sabha · AC 1 Abdasa | **Type 1:** Multi-page Lok Sabha digital PDF (18 cols) | `32 / 32` (`100%`) | **ACCEPTED** |
+    | 3 | 2012 Assembly · AC 10 Danta | **Type 2:** Rotated `90°` digital PDF | `14 / 14` (`100%`) | **ACCEPTED** |
+    | 4 | 2014 Lok Sabha · AC 140 Dabhoi | **Type 2:** Rotated `90°` + `Tendered` before `Total` | `15 / 15` (`100%`) | **ACCEPTED** |
+    | 5 | 2017 Assembly · AC 170 Mahuva | **Type 3:** Omitted `Total of Valid Votes` layout | `36 / 36` (`100%`) | **ACCEPTED** |
+    | 6 | 2004 Lok Sabha · AC 24 Jodiya | **Type 4:** Pre-2008 borderless underscore PDF | `13 / 13` (`100%`) | **ACCEPTED** |
+    | 7 | 2007 Assembly · AC 14 Tankara | **Type 4:** Pre-2008 dense 31-booth borderless PDF | `31 / 31` (`100%`) | **ACCEPTED** |
+    | 8 | 2002 Assembly · AC 1 Abdasa | **Type 5A:** Title banner + 5 blank placeholder cols | `18 / 18` (`100%`) | **ACCEPTED** |
+    | 9 | 2007 Assembly · AC 1 Abdasa | **Type 5B:** Official RO `=SUM()` truncation (`131` vs `503`, `6,726` omitted votes) | `17 / 17` caught | **SOURCE DEFECT** |
+    | 10 | 2019 Lok Sabha · AC 20 Kheralu | **Type 6:** Pure sideways `90°` photocopy scan (desktop CPU OCR) | `13 / 13` (`100%`) | **ACCEPTED** |
 
-    **Totals:** `221 / 221` booths (`100.0%`) verified across all 9 clean official PDFs spanning 22 years, plus `17 / 17` booths (`100.0%`, `6,726` omitted tail votes) diagnosed on page 1 of the 2007 Abdasa official Returning Officer spreadsheet bug without modifying a single source digit. Source corpus published on Harvard Dataverse (`doi:10.7910/DVN/FBG1EJ`) and model weights on Hugging Face (`amitportal/india-boothresults`).
+    **Totals:** `221 / 221` booths (`100.0%`) verified across all 9 clean official PDFs, plus `17 / 17` booths (`6,726` omitted votes) caught on `2007 AC 1 Abdasa`. Source archive: Harvard Dataverse (`doi:10.7910/DVN/FBG1EJ`); open model weights: Hugging Face (`amitportal/india-boothresults`).
     """)
     return (tutorial_tab,)
 
@@ -2934,9 +2962,9 @@ def _(mo):
 def _(mo, table_tab, tutorial_tab, visual_tab):
     tabs = mo.ui.tabs(
         {
-            "Table & PDF Digitiser (Form20AxialFormer-Nano + Conformal Gate)": table_tab,
-            "Visual Cell & Blank-vs-Zero Reader (Form20VisualCellNetV2)": visual_tab,
-            "Working Proof & 6-Type Tutorial": tutorial_tab,
+            "Table & PDF Digitiser · तालिका व PDF जाँच": table_tab,
+            "Visual Cell & Blank-vs-Zero Reader · सेल पाठक": visual_tab,
+            "Guide & 6-Type Proof · मार्गदर्शिका": tutorial_tab,
         }
     )
     tabs

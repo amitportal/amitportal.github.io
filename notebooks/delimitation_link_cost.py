@@ -19,25 +19,14 @@ def _():
 def _(mo, sys):
     is_wasm = sys.platform == "emscripten"
     is_edit = getattr(mo.app_meta(), "mode", "run") == "edit"
-    if is_wasm and is_edit:
-        mode_hint = (
-            '<em>Editing live Python code — modify any cell and re-run, or '
-            '<a href="./delimitation_link_cost.html" target="_blank" rel="noopener noreferrer">open clean App View ↗</a>.</em>'
-        )
-    elif is_wasm:
-        mode_hint = (
-            '<em>Running as an interactive app — want to inspect or edit the Python code directly? '
-            '<a href="./delimitation_link_cost_code.html" target="_blank" rel="noopener noreferrer">Open editable Python code in a new tab ↗</a>.</em>'
-        )
-    else:
-        mode_hint = "<em>Running locally in Marimo — edit any parameter below or switch to Edit mode in Marimo.</em>"
-
+    code_link = (
+        ' <a href="./delimitation_link_cost.html" target="_blank" rel="noopener noreferrer">Open App View ↗</a>'
+        if (is_wasm and is_edit)
+        else (' <a href="./delimitation_link_cost_code.html" target="_blank" rel="noopener noreferrer">View Python Code ↗</a>' if is_wasm else "")
+    )
     mo.md(f"""
-    # India Open Delimitation — Test Fair Seat Sizes & State Representation
-    ### Open Population-Parity & Constituency Size Simulator (Amit Kumar, 2026)
-
-    Adjust target constituency sizes, Assembly-to-Parliament nesting ratios, or type any state or district of your own to see how open geographic rules reshape representation.
-    {mode_hint}
+    # India Open Delimitation · निष्पक्ष निर्वाचन क्षेत्र और सीट आकार
+    Adjust target constituency sizes, Parliament nesting ratios, or enter any state or region of your own to see how open geographic rules reshape representation. {code_link}
     """)
 
 
