@@ -142,6 +142,8 @@ export class StageController {
       a.href = link.url;
       if (link.marimoSlug) {
         a.dataset.openMarimo = link.marimoSlug;
+      } else if (link.geolibrePreset) {
+        a.dataset.openGeolibre = link.geolibrePreset;
       } else if (!link.url.startsWith("#")) {
         a.target = "_blank";
         a.rel = "noopener noreferrer";

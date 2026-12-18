@@ -150,7 +150,50 @@ def _(re):
             s = s.replace(a, b)
         return re.sub(r"(.)\1+", r"\1", s)
 
-    return LANG_OPTIONS, bi_place, bi_ui, phonetic_norm
+    def _skel(s: str) -> str:
+        return " ".join(w[0] + re.sub(r"[aeiou]", "", w[1:]) if len(w) > 1 else w for w in s.split())
+
+    def _damerau(a: str, b: str) -> float:
+        if not a or not b: return 0.0
+        if a == b: return 1.0
+        la, lb = len(a), len(b)
+        d = [[0] * (lb + 1) for _ in range(la + 1)]
+        for i in range(la + 1): d[i][0] = i
+        for j in range(lb + 1): d[0][j] = j
+        for i in range(1, la + 1):
+            for j in range(1, lb + 1):
+                cost = 0 if a[i - 1] == b[j - 1] else 1
+                d[i][j] = min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost)
+                if i > 1 and j > 1 and a[i - 1] == b[j - 2] and a[i - 2] == b[j - 1]:
+                    d[i][j] = min(d[i][j], d[i - 2][j - 2] + 1)
+        return 1.0 - d[la][lb] / max(la, lb)
+
+    def _ngram(a: str, b: str, n: int = 2) -> float:
+        if len(a) < n or len(b) < n: return 1.0 if a == b else 0.0
+        sa = {a[i : i + n] for i in range(len(a) - n + 1)}
+        sb = {b[i : i + n] for i in range(len(b) - n + 1)}
+        return 2.0 * len(sa & sb) / (len(sa) + len(sb))
+
+    def fuzzy_score(q_raw: str, cand_raw: str) -> float:
+        qn, cn = phonetic_norm(q_raw), phonetic_norm(cand_raw)
+        if not qn or not cn: return 0.0
+        if qn == cn: return 1.0
+        qs, cs = _skel(qn), _skel(cn)
+        dl, ng = _damerau(qn, cn), _ngram(qn, cn, 2)
+        sk = _damerau(qs, cs) if (len(qs) >= 2 and len(cs) >= 2) else dl
+        base = 0.42 * dl + 0.28 * ng + 0.30 * sk
+        if cn.startswith(qn) or qn.startswith(cn):
+            base = max(base, 0.88 if min(len(qn), len(cn)) >= 3 else 0.72)
+        elif len(qn) >= 3 and qn in cn:
+            base = max(base, 0.85)
+        qt = [t for t in qn.split() if len(t) >= 2]
+        ct = [t for t in cn.split() if len(t) >= 2]
+        if len(qt) > 1 or len(ct) > 1:
+            t_sc = [max(0.45 * _damerau(q1, c1) + 0.25 * _ngram(q1, c1, 2) + 0.30 * _damerau(_skel(q1), _skel(c1)) for c1 in ct) for q1 in qt]
+            if t_sc: base = max(base, (sum(t_sc) / len(t_sc)) * 0.96)
+        return round(min(1.0, base), 4)
+
+    return LANG_OPTIONS, bi_place, bi_ui, fuzzy_score, phonetic_norm
 
 
 @app.cell
@@ -176,7 +219,7 @@ def _(re, requests):
 @app.cell
 def _(LANG_OPTIONS, mo):
     lang_picker = mo.ui.dropdown(options=LANG_OPTIONS, value="English + हिन्दी (Hindi)", label="Language · भाषा")
-    block_search = mo.ui.text(value="", placeholder="Search any block or district in English or हिन्दी (e.g. Hilsa, हिलसा, Lucknow, लखनऊ)...", label="Quick Block / District Search · प्रखंड खोजें", full_width=True)
+    block_search = mo.ui.text(value="", placeholder="Fuzzy search any block or district (typos & Indian scripts OK: e.g. hilsa, हिलसा, lukcnow, बांका)...", label="Fuzzy Block / District Search · फ़ज़ी खोज", full_width=True)
     api_endpoint_select = mo.ui.dropdown(
         options=["/v2/get_tehsil_data/", "/v2/get_mws_data/", "/v2/get_mws_geometries/", "/v2/get_waterbodies_data_by_admin/", "/v2/get_village_geometries/", "/v2/get_active_locations/"],
         value="/v2/get_tehsil_data/",
@@ -203,11 +246,24 @@ def _(bi_ui, block_search, blocks_cat, cat_tree, lang_picker, mo, sys):
 
 
 @app.cell
-def _(bi_place, bi_ui, cat_tree, lang, mo):
+def _(bi_place, bi_ui, block_search, blocks_cat, cat_tree, fuzzy_score, lang, mo):
+    q_raw = block_search.value.strip()
+    fuzzy_ranked = []
+    if q_raw:
+        for _bst, _bdt, _bth in blocks_cat:
+            sc = max(fuzzy_score(q_raw, _bth), fuzzy_score(q_raw, _bdt) * 0.96, fuzzy_score(q_raw, f"{_bth} {_bdt}"), fuzzy_score(q_raw, _bst) * 0.85)
+            if sc >= 0.42:
+                fuzzy_ranked.append((sc, _bst, _bdt, _bth))
+        fuzzy_ranked.sort(key=lambda x: (-x[0], x[3]))
+    fuzzy_top = fuzzy_ranked[:12]
     st_opts = {bi_place(st, lang): st for st in sorted(cat_tree.keys())}
     def_st = next((k for k, v in st_opts.items() if v == "bihar"), next(iter(st_opts.keys())))
     st_pick = mo.ui.dropdown(options=st_opts, value=def_st, label=f"1. {bi_ui('state', 'State', lang)}")
-    return (st_pick,)
+    fuzzy_pick = None
+    if fuzzy_top:
+        f_opts = {f"{bi_place(_bth, lang)} — {bi_place(_bdt, lang)}, {bi_place(_bst, lang)} ({int(round(sc * 100))}%)": (_bst, _bdt, _bth, sc) for sc, _bst, _bdt, _bth in fuzzy_top}
+        fuzzy_pick = mo.ui.dropdown(options=f_opts, value=next(iter(f_opts.keys())), label="Top Fuzzy Matches (clear search box to browse dropdowns) · शीर्ष फ़ज़ी मिलान", full_width=True)
+    return fuzzy_pick, q_raw, st_pick
 
 
 @app.cell
@@ -219,11 +275,11 @@ def _(bi_place, bi_ui, cat_tree, lang, mo, st_pick):
 
 
 @app.cell
-def _(api_endpoint_select, bi_place, bi_ui, cat_tree, dt_pick, lang, mo, st_pick):
+def _(api_endpoint_select, bi_place, bi_ui, cat_tree, dt_pick, fuzzy_pick, lang, mo, q_raw, st_pick):
     th_opts = {bi_place(th, lang): th for th in sorted(cat_tree.get(st_pick.value, {}).get(dt_pick.value, []))}
     def_th = next((k for k, v in th_opts.items() if v == "hilsa"), next(iter(th_opts.keys())))
     th_pick = mo.ui.dropdown(options=th_opts, value=def_th, label=f"3. {bi_ui('block', 'Block / Tehsil', lang)}")
-    mo.hstack([st_pick, dt_pick, th_pick, api_endpoint_select], justify="start", wrap=True, gap=1)
+    mo.hstack([fuzzy_pick, api_endpoint_select], widths=[2.2, 1.0], align="end", wrap=True, gap=1) if (q_raw and fuzzy_pick is not None) else mo.hstack([st_pick, dt_pick, th_pick, api_endpoint_select], justify="start", wrap=True, gap=1)
     return (th_pick,)
 
 
@@ -247,22 +303,17 @@ def _(api_endpoint_select, mo, pd):
 
 
 @app.cell
-def _(bi_place, block_search, blocks_cat, dt_pick, lang, pd, phonetic_norm, requests, st_pick, th_pick, urljoin):
+def _(bi_place, dt_pick, fuzzy_pick, lang, pd, q_raw, requests, st_pick, th_pick, urljoin):
     STAC_ROOT = "https://spatio-temporal-asset-catalog.s3.ap-south-1.amazonaws.com/CorestackCatalogs_merged_collection/tehsil_wise/"
     state_s, district_s, tehsil_s = st_pick.value, dt_pick.value, th_pick.value
+    search_note = None
     search_warn = None
-    q_raw = block_search.value.strip()
     if q_raw:
-        qn = phonetic_norm(q_raw)
-        hits = []
-        for _bst, _bdt, _bth in blocks_cat:
-            if qn == phonetic_norm(_bth): hits.append((0, _bst, _bdt, _bth))
-            elif qn == phonetic_norm(_bdt): hits.append((1, _bst, _bdt, _bth))
-            elif len(qn) >= 3 and (qn in phonetic_norm(_bth) or qn in phonetic_norm(_bdt)): hits.append((2, _bst, _bdt, _bth))
-        if hits:
-            hits.sort(); _, state_s, district_s, tehsil_s = hits[0]
+        if fuzzy_pick is not None:
+            state_s, district_s, tehsil_s, f_sc = fuzzy_pick.value
+            search_note = f"Fuzzy matched **`{q_raw}`** → **{bi_place(tehsil_s, lang)}**, {bi_place(district_s, lang)}, {bi_place(state_s, lang)} (`{int(round(f_sc * 100))}%` similarity)."
         else:
-            search_warn = f"No published CoRE Stack block matched `{q_raw}`. Pick any published block from State → District → Block above."
+            search_warn = f"No published CoRE Stack block closely matched `{q_raw}`. Clear the search box to choose any published block from State → District → Block above."
 
     collection_url = urljoin(STAC_ROOT, f"{state_s}/{district_s}/{tehsil_s}/collection.json")
     FALLBACK_TERRAIN = pd.DataFrame([
@@ -304,7 +355,7 @@ def _(bi_place, block_search, blocks_cat, dt_pick, lang, pd, phonetic_norm, requ
                     live_mode = f"Live CoRE Stack data · {bi_place(tehsil_s, lang)}, {bi_place(district_s, lang)}, {bi_place(state_s, lang)} ({len(terrain_df)} micro-watersheds)"
     except Exception:
         pass
-    return assets_df, collection_url, field_notes_df, is_live, live_mode, search_warn, stac_items, terrain_df
+    return assets_df, collection_url, field_notes_df, is_live, live_mode, search_note, search_warn, stac_items, terrain_df
 
 
 @app.cell
@@ -315,9 +366,11 @@ def _(mo, terrain_df):
 
 
 @app.cell
-def _(assets_df, col_picker, collection_url, field_notes_df, is_live, live_mode, mo, pd, search_warn, stac_items, terrain_df):
+def _(assets_df, col_picker, collection_url, field_notes_df, is_live, live_mode, mo, pd, search_note, search_warn, stac_items, terrain_df):
     selected_cols = [c for c in col_picker.value if c in terrain_df.columns]
     blocks = [mo.md("## 2. Live Block Catalog & Terrain Dataset · प्रखंड भू-आकृति तालिका")]
+    if search_note:
+        blocks.append(mo.callout(mo.md(search_note), kind="success"))
     if search_warn:
         blocks.append(mo.callout(mo.md(search_warn), kind="warn"))
     blocks.append(mo.callout(mo.md(f"**Data Source:** {live_mode}\n\n**Published Layers in Block:** `{len(stac_items)}` · **Catalog:** `{collection_url}`"), kind="success" if is_live else "warn"))

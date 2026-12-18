@@ -3,6 +3,7 @@
  */
 
 import { CONCEPT_DEMOS, hasConceptDemo, mountConceptWorkbench } from "./concept-demos.js";
+import { fuzzyTextScore } from "./fuzzy-search.js";
 import { mountInlinePlots } from "./inline-plots.js";
 
 const PILLARS = [
@@ -55,14 +56,8 @@ function esc(str) {
     .replace(/"/g, "&quot;");
 }
 
-function matchesQuery(query, haystack) {
-  if (!query) return true;
-  const norm = haystack.toLowerCase().replace(/[-_]/g, " ");
-  return query
-    .toLowerCase()
-    .trim()
-    .split(/[\s_-]+/)
-    .every((w) => norm.includes(w));
+function queryScore(query, haystack) {
+  return fuzzyTextScore(query, haystack);
 }
 
 function formatDate(iso) {
@@ -431,11 +426,15 @@ async function initLibraryAsync() {
 
   function renderConcepts() {
     const q = state.query.trim();
-    const list = archive.concepts.filter((c) => {
-      if (state.conceptPillar !== "all" && c.pillar !== state.conceptPillar) return false;
-      const hay = `${c.title} ${c.summary} ${c.context_note} ${c.pillar_label} ${c.date} ${(c.tags || []).join(" ")} ${c.search_text || ""}`;
-      return matchesQuery(q, hay);
-    });
+    const list = archive.concepts
+      .map((c) => {
+        if (state.conceptPillar !== "all" && c.pillar !== state.conceptPillar) return { c, sc: 0 };
+        const hay = `${c.title} ${c.summary} ${c.context_note} ${c.pillar_label} ${c.date} ${(c.tags || []).join(" ")} ${c.search_text || ""}`;
+        return { c, sc: queryScore(q, hay) };
+      })
+      .filter((r) => r.sc > 0)
+      .sort((a, b) => (q ? b.sc - a.sc : 0))
+      .map((r) => r.c);
 
     if (countEl) countEl.textContent = `Showing ${list.length} of ${archive.concepts.length} full-text concept treatises`;
     if (resetBtn) resetBtn.hidden = !q && state.conceptPillar === "all";
@@ -468,11 +467,15 @@ async function initLibraryAsync() {
 
   function renderBooks() {
     const q = state.query.trim();
-    const list = archive.books.filter((b) => {
-      if (state.bookLayer !== "all" && b.layer !== state.bookLayer) return false;
-      if (state.bookAuthor && b.author !== state.bookAuthor) return false;
-      return matchesQuery(q, `#${b.sn} ${b.title} ${b.author} ${b.domain} ${LAYER_SHORT[b.layer] || ""}`);
-    });
+    const list = archive.books
+      .map((b) => {
+        if (state.bookLayer !== "all" && b.layer !== state.bookLayer) return { b, sc: 0 };
+        if (state.bookAuthor && b.author !== state.bookAuthor) return { b, sc: 0 };
+        return { b, sc: queryScore(q, `#${b.sn} ${b.title} ${b.author} ${b.domain} ${LAYER_SHORT[b.layer] || ""}`) };
+      })
+      .filter((r) => r.sc > 0)
+      .sort((a, b) => (q ? b.sc - a.sc : 0))
+      .map((r) => r.b);
 
     const isFiltered = Boolean(q || state.bookLayer !== "all" || state.bookAuthor);
     if (countEl) {
@@ -539,11 +542,15 @@ async function initLibraryAsync() {
   function renderCourses() {
     const q = state.query.trim();
     const instGroup = INSTITUTION_GROUPS.find((g) => g.id === state.courseInst);
-    const list = archive.courses.filter((c) => {
-      if (state.courseLayer !== "all" && c.layer !== state.courseLayer) return false;
-      if (instGroup && instGroup.match && !instGroup.match(`${c.institution} ${c.platform}`)) return false;
-      return matchesQuery(q, `#${c.sn} ${c.title} ${c.instructor} ${c.institution} ${c.platform} ${c.domain}`);
-    });
+    const list = archive.courses
+      .map((c) => {
+        if (state.courseLayer !== "all" && c.layer !== state.courseLayer) return { c, sc: 0 };
+        if (instGroup && instGroup.match && !instGroup.match(`${c.institution} ${c.platform}`)) return { c, sc: 0 };
+        return { c, sc: queryScore(q, `#${c.sn} ${c.title} ${c.instructor} ${c.institution} ${c.platform} ${c.domain}`) };
+      })
+      .filter((r) => r.sc > 0)
+      .sort((a, b) => (q ? b.sc - a.sc : 0))
+      .map((r) => r.c);
 
     const isFiltered = Boolean(q || state.courseLayer !== "all" || state.courseInst !== "all");
     if (countEl) countEl.textContent = `Showing ${list.length} of ${archive.courses.length} open university courses (~10,000 study hours)`;

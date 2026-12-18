@@ -15,7 +15,7 @@ It features five interactive visual labs built on verified public data:
 4. [**india-erolls-unroll**](https://amitportal.github.io/#lab-unroll) uses illustrated electoral roll covers in Gujarati, Hindi and English. Move the divider, stretch a section and check the voter count.
 5. [**CoRE Stack Village Atlas**](https://amitportal.github.io/#lab-corestack) follows water through the valley. It pairs with five live Marimo WASM notebooks covering STAC discovery, micro-watersheds, waterbodies, village indicators, and QML styling.
 
-Each Living Rights animation includes an interactive example and individual playback control. The Musings estimator compares independent processing with one shared pass per revision.
+Each Living Rights animation includes an interactive example and individual playback control. The Musings estimator compares independent processing with one shared pass per revision. A separate GeoLibre GIS workspace preloads quietly after page load so visitors can map their own files without installing QGIS.
 
 ## Boundary animation
 
@@ -69,6 +69,8 @@ uv run --no-project --with marimo python scripts/build_writings.py --export-wasm
 ├── wasm/                             # Compiled standalone Marimo WASM HTML workspaces
 ├── js/
 │   ├── app.js                        # Main portfolio navigation, lightbox, catalog, and search
+│   ├── fuzzy-search.js               # Bilingual Indic-script and typo-tolerant fuzzy search engine
+│   ├── geolibre-runner.js            # Separate lazy-preloaded GeoLibre browser GIS companion
 │   ├── inline-plots.js               # Interactive native canvas plots embedded in essays
 │   ├── library.js                    # Essays reader, 644-book list, and 67 open courses
 │   ├── marimo-runner.js              # On-demand editable Marimo WASM modal launcher

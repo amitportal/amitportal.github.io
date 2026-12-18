@@ -1,3 +1,5 @@
+import { initGeoLibreRunner } from "./geolibre-runner.js";
+
 /**
  * Standalone Profile page script:
  * - Synced Dark/Light theme toggle
@@ -126,3 +128,4 @@ initTheme();
 initMobileMenu();
 initActiveNavObserver();
 initDomainLens();
+initGeoLibreRunner();

@@ -290,10 +290,10 @@ def check_assets_json_and_dom(errors: list[str]) -> None:
             errors.append(f"Expected 12 concept treatises in commons_archive.json, got {len(commons.get('concepts', []))}")
 
     page_js_pairs = [
-        ("index.html", ["app.js", "living-rights-animations.js", "library.js", "marimo-runner.js"]),
-        ("notebook.html", ["notebook.js", "marimo-runner.js"]),
-        ("profile.html", ["profile.js"]),
-        ("musings.html", ["musings.js", "marimo-runner.js"]),
+        ("index.html", ["app.js", "living-rights-animations.js", "library.js", "marimo-runner.js", "geolibre-runner.js"]),
+        ("notebook.html", ["notebook.js", "marimo-runner.js", "geolibre-runner.js"]),
+        ("profile.html", ["profile.js", "geolibre-runner.js"]),
+        ("musings.html", ["musings.js", "marimo-runner.js", "geolibre-runner.js"]),
     ]
     for html_name, scripts in page_js_pairs:
         html_ids = set(re.findall(r'id="([^"]+)"', (ROOT / html_name).read_text(encoding="utf-8")))

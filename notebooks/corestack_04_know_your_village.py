@@ -385,7 +385,47 @@ def _(re, unicodedata):
         pk = phonetic_norm(text)
         return " ".join(w[0] + re.sub(r"[aeiou]", "", w[1:]) if len(w) > 1 else w for w in pk.split())
 
-    return LANG_OPTIONS, bi_place, bi_term, bi_ui, indic_to_latin, latin_to_indic, phonetic_norm, skel_norm
+    def _damerau(a: str, b: str) -> float:
+        if not a or not b: return 0.0
+        if a == b: return 1.0
+        la, lb = len(a), len(b)
+        d = [[0] * (lb + 1) for _ in range(la + 1)]
+        for i in range(la + 1): d[i][0] = i
+        for j in range(lb + 1): d[0][j] = j
+        for i in range(1, la + 1):
+            for j in range(1, lb + 1):
+                cost = 0 if a[i - 1] == b[j - 1] else 1
+                d[i][j] = min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost)
+                if i > 1 and j > 1 and a[i - 1] == b[j - 2] and a[i - 2] == b[j - 1]:
+                    d[i][j] = min(d[i][j], d[i - 2][j - 2] + 1)
+        return 1.0 - d[la][lb] / max(la, lb)
+
+    def _ngram(a: str, b: str, n: int = 2) -> float:
+        if len(a) < n or len(b) < n: return 1.0 if a == b else 0.0
+        sa = {a[i : i + n] for i in range(len(a) - n + 1)}
+        sb = {b[i : i + n] for i in range(len(b) - n + 1)}
+        return 2.0 * len(sa & sb) / (len(sa) + len(sb))
+
+    def fuzzy_score(q_raw: str, cand_raw: str) -> float:
+        qn, cn = phonetic_norm(q_raw), phonetic_norm(cand_raw)
+        if not qn or not cn: return 0.0
+        if qn == cn: return 1.0
+        qs, cs = skel_norm(qn), skel_norm(cn)
+        dl, ng = _damerau(qn, cn), _ngram(qn, cn, 2)
+        sk = _damerau(qs, cs) if (len(qs) >= 2 and len(cs) >= 2) else dl
+        base = 0.42 * dl + 0.28 * ng + 0.30 * sk
+        if cn.startswith(qn) or qn.startswith(cn):
+            base = max(base, 0.88 if min(len(qn), len(cn)) >= 3 else 0.72)
+        elif len(qn) >= 3 and qn in cn:
+            base = max(base, 0.85)
+        qt = [t for t in qn.split() if len(t) >= 2]
+        ct = [t for t in cn.split() if len(t) >= 2]
+        if len(qt) > 1 or len(ct) > 1:
+            t_sc = [max(0.45 * _damerau(q1, c1) + 0.25 * _ngram(q1, c1, 2) + 0.30 * _damerau(skel_norm(q1), skel_norm(c1)) for c1 in ct) for q1 in qt]
+            if t_sc: base = max(base, (sum(t_sc) / len(t_sc)) * 0.96)
+        return round(min(1.0, base), 4)
+
+    return LANG_OPTIONS, bi_place, bi_term, bi_ui, fuzzy_score, indic_to_latin, latin_to_indic, phonetic_norm, skel_norm
 
 
 @app.cell
@@ -519,6 +559,7 @@ def _(
     blocks_catalog,
     catalog_tree,
     difflib,
+    fuzzy_score,
     indic_to_latin,
     lang,
     pd,
@@ -558,6 +599,13 @@ def _(
                 block_hits.append((3, _bst, _bdt, _bth))
             elif len(q_norm) >= 5 and (q_norm in b_th_n or q_norm in b_dt_n):
                 block_hits.append((4, _bst, _bdt, _bth))
+            elif len(q_norm) >= 4:
+                _fth = fuzzy_score(query_raw, _bth)
+                _fdt = fuzzy_score(query_raw, _bdt)
+                if _fth >= 0.74:
+                    block_hits.append((5 - _fth, _bst, _bdt, _bth))
+                elif _fdt >= 0.76:
+                    block_hits.append((6 - _fdt, _bst, _bdt, _bth))
         if block_hits:
             block_hits.sort()
             _, active_st, active_dt, active_th = block_hits[0]
@@ -621,7 +669,12 @@ def _(
             is_q_match = False
             if do_match and query_raw:
                 vn_norm, vn_skel = phonetic_norm(vname), skel_norm(vname)
-                if (q_norm and (q_norm in vn_norm or vn_norm in q_norm)) or (q_skel and q_skel == vn_skel) or (query_raw == v_id_s):
+                if (
+                    (q_norm and (q_norm in vn_norm or vn_norm in q_norm))
+                    or (q_skel and q_skel == vn_skel)
+                    or (query_raw == v_id_s)
+                    or (len(q_norm) >= 4 and fuzzy_score(query_raw, vname) >= 0.68)
+                ):
                     is_q_match = True
             if is_q_match:
                 m_lbls.append(label)

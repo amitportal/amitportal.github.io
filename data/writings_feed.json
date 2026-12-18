@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "generated_at": "2026-12-18T06:16:32Z",
+  "generated_at": "2026-12-18T19:59:43Z",
   "count": 8,
   "notebooks": [
     {
@@ -8,70 +8,70 @@
       "mode": "run",
       "wasm_url": "./wasm/corestack_01_introduction.html",
       "source_path": "notebooks/corestack_01_introduction.py",
-      "size_kb": 96.9
+      "size_kb": 105.9
     },
     {
       "slug": "corestack_01_introduction_code",
       "mode": "edit",
       "wasm_url": "./wasm/corestack_01_introduction_code.html",
       "source_path": "notebooks/corestack_01_introduction.py",
-      "size_kb": 97.9
+      "size_kb": 107.0
     },
     {
       "slug": "corestack_02_know_your_micro_watershed",
       "mode": "run",
       "wasm_url": "./wasm/corestack_02_know_your_micro_watershed.html",
       "source_path": "notebooks/corestack_02_know_your_micro_watershed.py",
-      "size_kb": 126.3
+      "size_kb": 135.2
     },
     {
       "slug": "corestack_02_know_your_micro_watershed_code",
       "mode": "edit",
       "wasm_url": "./wasm/corestack_02_know_your_micro_watershed_code.html",
       "source_path": "notebooks/corestack_02_know_your_micro_watershed.py",
-      "size_kb": 127.4
+      "size_kb": 136.3
     },
     {
       "slug": "corestack_03_surface_waterbodies",
       "mode": "run",
       "wasm_url": "./wasm/corestack_03_surface_waterbodies.html",
       "source_path": "notebooks/corestack_03_surface_waterbodies.py",
-      "size_kb": 102.7
+      "size_kb": 175.2
     },
     {
       "slug": "corestack_03_surface_waterbodies_code",
       "mode": "edit",
       "wasm_url": "./wasm/corestack_03_surface_waterbodies_code.html",
       "source_path": "notebooks/corestack_03_surface_waterbodies.py",
-      "size_kb": 103.7
+      "size_kb": 176.2
     },
     {
       "slug": "corestack_04_know_your_village",
       "mode": "run",
       "wasm_url": "./wasm/corestack_04_know_your_village.html",
       "source_path": "notebooks/corestack_04_know_your_village.py",
-      "size_kb": 231.4
+      "size_kb": 238.9
     },
     {
       "slug": "corestack_04_know_your_village_code",
       "mode": "edit",
       "wasm_url": "./wasm/corestack_04_know_your_village_code.html",
       "source_path": "notebooks/corestack_04_know_your_village.py",
-      "size_kb": 232.5
+      "size_kb": 240.0
     },
     {
       "slug": "corestack_05_use_stac",
       "mode": "run",
       "wasm_url": "./wasm/corestack_05_use_stac.html",
       "source_path": "notebooks/corestack_05_use_stac.py",
-      "size_kb": 102.5
+      "size_kb": 112.4
     },
     {
       "slug": "corestack_05_use_stac_code",
       "mode": "edit",
       "wasm_url": "./wasm/corestack_05_use_stac_code.html",
       "source_path": "notebooks/corestack_05_use_stac.py",
-      "size_kb": 103.5
+      "size_kb": 113.4
     },
     {
       "slug": "delimitation_link_cost",

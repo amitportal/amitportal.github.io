@@ -721,6 +721,7 @@ export function createDelimitationTheatre({ delimitation: data }) {
     subtitle: "What makes a constituency work for the people who live in it?",
     links: [
       { label: "Launch Fair Seats App", url: "./wasm/delimitation_link_cost.html", marimoSlug: "delimitation_link_cost" },
+      { label: "Open in GeoLibre GIS", url: "#geolibre", geolibrePreset: "india-36" },
       { label: "Related essays ↓", url: "#library-workbench" },
       { label: "How it works ↗", url: "https://india-open-delimitation.vercel.app/how-it-works" },
       { label: "Explore maps ↗", url: "https://india-open-delimitation.vercel.app" },

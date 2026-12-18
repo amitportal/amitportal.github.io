@@ -159,7 +159,50 @@ def _(re):
             s = s.replace(a, b)
         return re.sub(r"(.)\1+", r"\1", s)
 
-    return LANG_OPTIONS, bi_place, bi_ui, phonetic_norm
+    def _skel(s: str) -> str:
+        return " ".join(w[0] + re.sub(r"[aeiou]", "", w[1:]) if len(w) > 1 else w for w in s.split())
+
+    def _damerau(a: str, b: str) -> float:
+        if not a or not b: return 0.0
+        if a == b: return 1.0
+        la, lb = len(a), len(b)
+        d = [[0] * (lb + 1) for _ in range(la + 1)]
+        for i in range(la + 1): d[i][0] = i
+        for j in range(lb + 1): d[0][j] = j
+        for i in range(1, la + 1):
+            for j in range(1, lb + 1):
+                cost = 0 if a[i - 1] == b[j - 1] else 1
+                d[i][j] = min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost)
+                if i > 1 and j > 1 and a[i - 1] == b[j - 2] and a[i - 2] == b[j - 1]:
+                    d[i][j] = min(d[i][j], d[i - 2][j - 2] + 1)
+        return 1.0 - d[la][lb] / max(la, lb)
+
+    def _ngram(a: str, b: str, n: int = 2) -> float:
+        if len(a) < n or len(b) < n: return 1.0 if a == b else 0.0
+        sa = {a[i : i + n] for i in range(len(a) - n + 1)}
+        sb = {b[i : i + n] for i in range(len(b) - n + 1)}
+        return 2.0 * len(sa & sb) / (len(sa) + len(sb))
+
+    def fuzzy_score(q_raw: str, cand_raw: str) -> float:
+        qn, cn = phonetic_norm(q_raw), phonetic_norm(cand_raw)
+        if not qn or not cn: return 0.0
+        if qn == cn: return 1.0
+        qs, cs = _skel(qn), _skel(cn)
+        dl, ng = _damerau(qn, cn), _ngram(qn, cn, 2)
+        sk = _damerau(qs, cs) if (len(qs) >= 2 and len(cs) >= 2) else dl
+        base = 0.42 * dl + 0.28 * ng + 0.30 * sk
+        if cn.startswith(qn) or qn.startswith(cn):
+            base = max(base, 0.88 if min(len(qn), len(cn)) >= 3 else 0.72)
+        elif len(qn) >= 3 and qn in cn:
+            base = max(base, 0.85)
+        qt = [t for t in qn.split() if len(t) >= 2]
+        ct = [t for t in cn.split() if len(t) >= 2]
+        if len(qt) > 1 or len(ct) > 1:
+            t_sc = [max(0.45 * _damerau(q1, c1) + 0.25 * _ngram(q1, c1, 2) + 0.30 * _damerau(_skel(q1), _skel(c1)) for c1 in ct) for q1 in qt]
+            if t_sc: base = max(base, (sum(t_sc) / len(t_sc)) * 0.96)
+        return round(min(1.0, base), 4)
+
+    return LANG_OPTIONS, bi_place, bi_ui, fuzzy_score, phonetic_norm
 
 
 @app.cell
@@ -192,7 +235,7 @@ def _(re, requests):
 @app.cell
 def _(LANG_OPTIONS, mo):
     lang_picker = mo.ui.dropdown(options=LANG_OPTIONS, value="English + हिन्दी (Hindi)", label="Language · भाषा")
-    block_search = mo.ui.text(value="", placeholder="Search any block or district in English or हिन्दी (e.g. Masalia, मसलिया, Banka)...", label="Quick Block Search · प्रखंड खोजें", full_width=True)
+    block_search = mo.ui.text(value="", placeholder="Fuzzy search any block or district (typos & Indian scripts OK: e.g. masalya, मसलिया, banaka, बांका)...", label="Fuzzy Block Search · फ़ज़ी खोज", full_width=True)
     keyword_input = mo.ui.text(value="drainage", label="Filter layers by keyword · परत खोजें")
     return block_search, keyword_input, lang_picker
 
@@ -215,11 +258,24 @@ def _(bi_ui, block_search, cat_tree, keyword_input, lang_picker, mo, stac_blocks
 
 
 @app.cell
-def _(bi_place, bi_ui, cat_tree, lang, mo):
+def _(bi_place, bi_ui, block_search, cat_tree, fuzzy_score, lang, mo, stac_blocks):
+    q_raw = block_search.value.strip()
+    fuzzy_ranked = []
+    if q_raw:
+        for _bst, _bdt, _bth, _cid, _b4 in stac_blocks:
+            sc = max(fuzzy_score(q_raw, _bth), fuzzy_score(q_raw, _cid), fuzzy_score(q_raw, _bdt) * 0.96, fuzzy_score(q_raw, f"{_bth} {_bdt}"), fuzzy_score(q_raw, _bst) * 0.85)
+            if sc >= 0.42:
+                fuzzy_ranked.append((sc, _bst, _bdt, _bth))
+        fuzzy_ranked.sort(key=lambda x: (-x[0], x[3]))
+    fuzzy_top = fuzzy_ranked[:12]
     st_opts = {bi_place(st, lang): st for st in sorted(cat_tree.keys())}
     def_st = next((k for k, v in st_opts.items() if v == "jharkhand"), next(iter(st_opts.keys())))
     st_pick = mo.ui.dropdown(options=st_opts, value=def_st, label=f"1. {bi_ui('state', 'State', lang)}")
-    return (st_pick,)
+    fuzzy_pick = None
+    if fuzzy_top:
+        f_opts = {f"{bi_place(_bth, lang)} — {bi_place(_bdt, lang)}, {bi_place(_bst, lang)} ({int(round(sc * 100))}%)": (_bst, _bdt, _bth, sc) for sc, _bst, _bdt, _bth in fuzzy_top}
+        fuzzy_pick = mo.ui.dropdown(options=f_opts, value=next(iter(f_opts.keys())), label="Top Fuzzy Matches (clear search box to browse dropdowns) · शीर्ष फ़ज़ी मिलान", full_width=True)
+    return fuzzy_pick, q_raw, st_pick
 
 
 @app.cell
@@ -231,30 +287,25 @@ def _(bi_place, bi_ui, cat_tree, lang, mo, st_pick):
 
 
 @app.cell
-def _(bi_place, bi_ui, cat_tree, dt_pick, lang, mo, st_pick):
+def _(bi_place, bi_ui, cat_tree, dt_pick, fuzzy_pick, lang, mo, q_raw, st_pick):
     th_opts = {bi_place(th, lang): th for th in sorted(cat_tree.get(st_pick.value, {}).get(dt_pick.value, []))}
     def_th = next((k for k, v in th_opts.items() if v == "masalia"), next(iter(th_opts.keys())))
     th_pick = mo.ui.dropdown(options=th_opts, value=def_th, label=f"3. {bi_ui('block', 'Block / Tehsil', lang)}")
-    mo.hstack([st_pick, dt_pick, th_pick], justify="start", wrap=True, gap=1)
+    mo.vstack([fuzzy_pick], gap=0.35) if (q_raw and fuzzy_pick is not None) else mo.hstack([st_pick, dt_pick, th_pick], justify="start", wrap=True, gap=1)
     return (th_pick,)
 
 
 @app.cell
-def _(ET, STAC_API, bi_place, block_search, col_meta, dt_pick, keyword_input, lang, pd, phonetic_norm, requests, st_pick, stac_blocks, th_pick):
+def _(ET, STAC_API, bi_place, col_meta, dt_pick, fuzzy_pick, fuzzy_score, keyword_input, lang, pd, q_raw, requests, st_pick, th_pick):
     st_s, dt_s, th_s = st_pick.value, dt_pick.value, th_pick.value
+    search_note = None
     search_warn = None
-    q_raw = block_search.value.strip()
     if q_raw:
-        qn = phonetic_norm(q_raw)
-        hits = []
-        for _bst, _bdt, _bth, _cid, _b4 in stac_blocks:
-            if qn == phonetic_norm(_bth) or qn == phonetic_norm(_cid): hits.append((0, _bst, _bdt, _bth))
-            elif qn == phonetic_norm(_bdt): hits.append((1, _bst, _bdt, _bth))
-            elif len(qn) >= 3 and (qn in phonetic_norm(_bth) or qn in phonetic_norm(_bdt)): hits.append((2, _bst, _bdt, _bth))
-        if hits:
-            hits.sort(); _, st_s, dt_s, th_s = hits[0]
+        if fuzzy_pick is not None:
+            st_s, dt_s, th_s, f_sc = fuzzy_pick.value
+            search_note = f"Fuzzy matched **`{q_raw}`** → **{bi_place(th_s, lang)}**, {bi_place(dt_s, lang)}, {bi_place(st_s, lang)} (`{int(round(f_sc * 100))}%` similarity)."
         else:
-            search_warn = f"No published CoRE Stack block matched `{q_raw}`. Pick any published block from State → District → Block above."
+            search_warn = f"No published CoRE Stack block closely matched `{q_raw}`. Clear the search box to choose any published block from State → District → Block above."
 
     col_id, bbox = col_meta.get((st_s, dt_s, th_s), (th_s, None))
     kw = keyword_input.value.strip().lower()
@@ -277,7 +328,13 @@ def _(ET, STAC_API, bi_place, block_search, col_meta, dt_pick, keyword_input, la
             iid = str(it.get("id", ""))
             if target_item is None and "drainage_lines_vector" in iid:
                 target_item = it
-            if not kw or kw in iid.lower() or kw in str(props.get("title", "")).lower() or any(kw in str(k).lower() for k in kws):
+            if (
+                not kw
+                or kw in iid.lower()
+                or kw in str(props.get("title", "")).lower()
+                or any(kw in str(k).lower() for k in kws)
+                or (len(kw) >= 4 and max([fuzzy_score(kw, iid.replace("_", " ")), fuzzy_score(kw, str(props.get("title", "")))] + [fuzzy_score(kw, str(k)) for k in kws]) >= 0.68)
+            ):
                 rows.append({"Item ID": iid, "Layer Title": props.get("title", ""), "Keywords": ", ".join(str(k) for k in kws), "QML Style": "Yes" if "style" in (it.get("assets") or {}) else "No"})
         items_df = pd.DataFrame(rows)
         is_live = True
@@ -333,11 +390,11 @@ def _(ET, STAC_API, bi_place, block_search, col_meta, dt_pick, keyword_input, la
             {"type": "Feature", "properties": {"ORDER": 4}, "geometry": {"type": "LineString", "coordinates": [[fw0 + 0.02, my], [mx, my + 0.02], [fe0 - 0.02, my - 0.01]]}},
             {"type": "Feature", "properties": {"ORDER": 3}, "geometry": {"type": "LineString", "coordinates": [[mx - 0.05, fn0 - 0.03], [mx, my + 0.02]]}},
         ]
-    return bbox, col_id, drainage_feats, is_live, items_df, kw, qml_classes, qml_xml_bytes, search_warn, stac_status
+    return bbox, col_id, drainage_feats, is_live, items_df, kw, qml_classes, qml_xml_bytes, search_note, search_warn, stac_status
 
 
 @app.cell
-def _(Line2D, LineCollection, bbox, col_id, drainage_feats, is_live, items_df, json, kw, mo, np, plt, qml_classes, qml_xml_bytes, search_warn, stac_status):
+def _(Line2D, LineCollection, bbox, col_id, drainage_feats, is_live, items_df, json, kw, mo, np, plt, qml_classes, qml_xml_bytes, search_note, search_warn, stac_status):
     plt.close("all")
 
     def _lines(geom):
@@ -387,6 +444,7 @@ def _(Line2D, LineCollection, bbox, col_id, drainage_feats, is_live, items_df, j
 
     items_block = mo.ui.table(items_df, selection=None) if not items_df.empty else mo.callout(mo.md(f"No STAC layers matched keyword `{kw}` in collection `{col_id}`. Clear the keyword box to list all layers."), kind="info")
     blocks = []
+    if search_note: blocks.append(mo.callout(mo.md(search_note), kind="success"))
     if search_warn: blocks.append(mo.callout(mo.md(search_warn), kind="warn"))
     blocks.extend([
         mo.callout(mo.md(f"**Source:** {stac_status}\n\n**Collection:** `{col_id}` · **Matching STAC Items:** `{len(items_df)}`"), kind="success" if is_live and drainage_feats else "warn"),

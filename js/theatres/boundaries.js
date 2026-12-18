@@ -2927,6 +2927,7 @@ export function createBoundaryTheatre(benchmarks) {
     subtitle: "From open rules and whole villages to live verified Assembly and Lok Sabha maps across all 36 States & Union Territories.",
     links: [
       { label: "Live 36-State Portal ↗", url: PORTAL_URL },
+      { label: "Open Active State in GeoLibre GIS", url: "#geolibre", geolibrePreset: "delim-state" },
       { label: "Boundary solver ↗", url: `${SOURCE_URL}/solver_ac.py` },
       { label: "GitHub (AGPL-3.0) ↗", url: PROJECT_URL },
       { label: "SocArXiv Paper ↗", url: "https://osf.io/preprints/socarxiv/utwg3_v1" },

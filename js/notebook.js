@@ -7,6 +7,8 @@
  * - Permalink support (#entry-<slug>)
  */
 
+import { fuzzyTextScore } from "./fuzzy-search.js";
+import { initGeoLibreRunner } from "./geolibre-runner.js";
 import { mountInlinePlots } from "./inline-plots.js";
 import { initMarimoRunner } from "./marimo-runner.js";
 
@@ -132,16 +134,18 @@ async function initStream() {
       destroyPlots = null;
     }
 
-    const q = state.query.trim().toLowerCase();
-    const list = entries.filter((e) => {
-      if (state.kind !== "all" && e.kind !== state.kind) return false;
-      if (state.tag && !(e.tags || []).includes(state.tag)) return false;
-      if (q) {
-        const hay = (e.search_text || "").replace(/[-_]/g, " ");
-        if (!q.split(/[\s_-]+/).every((w) => hay.includes(w))) return false;
-      }
-      return true;
-    });
+    const q = state.query.trim();
+    const list = entries
+      .map((e) => {
+        if (state.kind !== "all" && e.kind !== state.kind) return { e, sc: 0 };
+        if (state.tag && !(e.tags || []).includes(state.tag)) return { e, sc: 0 };
+        if (!q) return { e, sc: 1 };
+        const hay = `${e.title || ""} ${e.summary || ""} ${(e.tags || []).join(" ")} ${e.search_text || ""}`;
+        return { e, sc: fuzzyTextScore(q, hay) };
+      })
+      .filter((r) => r.sc > 0)
+      .sort((a, b) => (q ? b.sc - a.sc : 0))
+      .map((r) => r.e);
 
     kindTabs.forEach((b) => {
       const act = b.dataset.nbKind === state.kind;
@@ -269,4 +273,5 @@ async function initStream() {
 initTheme();
 initMobileMenu();
 initMarimoRunner();
+initGeoLibreRunner();
 initStream();

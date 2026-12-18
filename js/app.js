@@ -1,3 +1,5 @@
+import { fuzzyTextScore } from "./fuzzy-search.js";
+import { initGeoLibreRunner } from "./geolibre-runner.js";
 import { initLibrary } from "./library.js";
 import { initMarimoRunner, MARIMO_NOTEBOOKS } from "./marimo-runner.js";
 /**
@@ -195,12 +197,7 @@ function searchable(item) {
   ].join(" ");
 }
 function matches(query, text) {
-  const normalized = text.toLowerCase().replace(/[-_]/g, " ");
-  return query
-    .toLowerCase()
-    .trim()
-    .split(/[\s_-]+/)
-    .every((word) => normalized.includes(word));
+  return fuzzyTextScore(query, text) > 0;
 }
 function initCatalog(switchTheatre) {
   const grid = document.getElementById("catalog-grid");
@@ -211,9 +208,13 @@ function initCatalog(switchTheatre) {
   let activeCategory = "all";
   const render = () => {
     const q = search.value.trim();
-    const list = CATALOG_ITEMS.filter(
-      (item) => (activeCategory === "all" || item.category === activeCategory) && matches(q, searchable(item)),
-    );
+    const list = CATALOG_ITEMS.map((item) => ({
+      item,
+      sc: activeCategory === "all" || item.category === activeCategory ? fuzzyTextScore(q, searchable(item)) : 0,
+    }))
+      .filter((r) => r.sc > 0)
+      .sort((a, b) => (q ? b.sc - a.sc : 0))
+      .map((r) => r.item);
     tabs.forEach((tab) => {
       const active = tab.dataset.cat === activeCategory;
       tab.classList.toggle("active", active);
@@ -290,7 +291,7 @@ function initCatalog(switchTheatre) {
   return clear;
 }
 
-function initCommandPalette(switchTheatre, clearFilters, libraryApi, marimoRunner) {
+function initCommandPalette(switchTheatre, clearFilters, libraryApi, marimoRunner, geoLibreRunner) {
   const backdrop = document.getElementById("cmd-backdrop");
   const input = document.getElementById("cmd-input");
   const results = document.getElementById("cmd-results");
@@ -316,6 +317,30 @@ function initCommandPalette(switchTheatre, clearFilters, libraryApi, marimoRunne
       action: () => {
         window.location.href = "./profile.html";
       },
+    },
+    {
+      title: "GeoLibre GIS Workspace: Open Your Own Maps in the Browser",
+      sub: "Separate preloaded browser GIS — drop GeoJSON, Shapefile, GeoPackage, GeoParquet, CSV, or GeoTIFF",
+      keywords: "geolibre gis map qgis shapefile geojson geopackage geotiff cog pmtiles corestack",
+      action: () => geoLibreRunner && geoLibreRunner.open("workspace"),
+    },
+    {
+      title: "GeoLibre GIS: Load India Open Delimitation (All 36 States & UTs)",
+      sub: "Inspect and restyle the 36-state boundary dataset directly inside GeoLibre",
+      keywords: "geolibre gis india 36 states delimitation boundaries geojson",
+      action: () => geoLibreRunner && geoLibreRunner.open("india-36"),
+    },
+    {
+      title: "GeoLibre GIS: Load Active State Assembly & Lok Sabha Seats",
+      sub: "Open the active Delimitation state (or Himachal Pradesh) with rivers and seat attributes",
+      keywords: "geolibre gis himachal state assembly parliament seats delimitation",
+      action: () => geoLibreRunner && geoLibreRunner.open("delim-state"),
+    },
+    {
+      title: "GeoLibre GIS: Load CoRE Stack Sample Block (Jamui, Bihar)",
+      sub: "Load live public CoRE Stack micro-watersheds and stream drainage into GeoLibre",
+      keywords: "geolibre gis corestack watershed drainage jamui bihar stac wfs",
+      action: () => geoLibreRunner && geoLibreRunner.open("corestack-jamui"),
     },
     ...Object.entries(MARIMO_NOTEBOOKS)
       .filter(([, meta]) => meta.mode === "app")
@@ -411,8 +436,12 @@ function initCommandPalette(switchTheatre, clearFilters, libraryApi, marimoRunne
   ];
 
   const renderList = (query) => {
-    const q = (query || "").trim().toLowerCase();
-    const hits = entries.filter((e) => matches(q, [e.title, e.sub, e.keywords].join(" ")));
+    const q = (query || "").trim();
+    const hits = entries
+      .map((e) => ({ e, sc: fuzzyTextScore(q, [e.title, e.sub, e.keywords].join(" ")) }))
+      .filter((r) => r.sc > 0)
+      .sort((a, b) => (q ? b.sc - a.sc : 0))
+      .map((r) => r.e);
     results.innerHTML = "";
     if (!hits.length) results.textContent = "No matches. Try a place, subject or project name.";
     results.scrollTop = 0;
@@ -585,6 +614,7 @@ async function boot() {
   initMobileMenu();
   initHeroCanvas();
   const marimoRunner = initMarimoRunner();
+  const geoLibreRunner = initGeoLibreRunner();
   initEpistemology(() => libraryApi);
   initLightbox();
   initSocialArchitectureAndTimeline();
@@ -692,12 +722,12 @@ async function boot() {
   window.addEventListener("hashchange", routeLab);
   const clearFilters = initCatalog(switchTheatre);
   libraryApi = await initLibrary();
-  initCommandPalette(switchTheatre, clearFilters, libraryApi, marimoRunner);
+  initCommandPalette(switchTheatre, clearFilters, libraryApi, marimoRunner, geoLibreRunner);
   if (
     location.hash &&
     !location.hash.startsWith("#lab-") &&
     !location.hash.startsWith("#concept-") &&
-    !["#concepts", "#books", "#courses", "#synthesis-arc"].includes(location.hash)
+    !["#concepts", "#books", "#courses", "#synthesis-arc", "#geolibre"].includes(location.hash)
   ) {
     document.getElementById(location.hash.slice(1))?.scrollIntoView();
   }

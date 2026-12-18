@@ -75,7 +75,7 @@ def check_demos(page, base):
                 set_value("#theatre-scrubber", 63)
                 assert not errors, (lab, index, errors)
                 overflow = page.evaluate("""() => [...document.querySelectorAll(
-                    'body,.delimitation-tabs,.theatre-shell,.theatre-controls-bar,.theatre-sandbox,.choices,.vote-grid,.mini-controls,.f20-applet-panel,.cs-marimo-panel'
+                    'body,.site-nav,.delimitation-tabs,.theatre-shell,.theatre-controls-bar,.theatre-sandbox,.choices,.vote-grid,.mini-controls,.f20-applet-panel,.cs-marimo-panel'
                 )].filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.className || el.tagName)""")
                 assert not overflow, (width, lab, index, overflow)
         print(f"Checked all chapters at {width}px")
@@ -111,6 +111,18 @@ def check_demos(page, base):
     click('[data-theatre="corestack"]')
     assert page.locator(".cs-marimo-panel .cs-marimo-card").count() == 5
     assert page.locator(".cs-marimo-panel [data-open-marimo]").count() == 10
+    assert page.locator(".cs-marimo-panel [data-open-geolibre]").count() >= 2
+
+    # Exercise separate lazy-preloaded GeoLibre GIS companion modal
+    assert page.locator("#geolibre-modal-backdrop").get_attribute("aria-hidden") == "true"
+    click("#geolibre-open-btn")
+    page.wait_for_selector("#geolibre-modal-backdrop.open")
+    assert page.locator("#geolibre-modal-backdrop").get_attribute("aria-hidden") == "false"
+    geolibre_src = page.locator("#geolibre-iframe").get_attribute("src") or ""
+    assert "https://web.geolibre.app/?embed=1&welcome=0" in geolibre_src, geolibre_src
+    click("#geolibre-modal-close")
+    assert page.locator("#geolibre-modal-backdrop").get_attribute("aria-hidden") == "true"
+    assert "https://web.geolibre.app/?embed=1&welcome=0" in (page.locator("#geolibre-iframe").get_attribute("src") or "")
 
     click('[data-theatre="unroll"]')
     click(".act-pill", 2)
@@ -146,10 +158,12 @@ def check_demos(page, base):
     assert page.locator("#concept-modal-body .concept-figure-btn").count() == 0
     click("#concept-modal-close")
 
+    page.locator("#catalog-search").fill("delimitatoin")
+    assert page.locator(".catalog-card").count() >= 1, "Fuzzy catalog search failed for typo 'delimitatoin'"
     page.locator("#catalog-search").fill("zznomatch")
     assert page.locator(".catalog-card").count() == 0
     click("#cmd-open-btn")
-    page.locator("#cmd-input").fill("migration flows")
+    page.locator("#cmd-input").fill("migraton flows")
     page.keyboard.press("Enter")
     page.wait_for_selector("#work-india_internal_migration_mapping:target")
     print("Portfolio labs, essay workbench, inline plots, and navigation passed.")
@@ -202,7 +216,7 @@ def check_demos(page, base):
     for width in (320, 390, 768, 1180, 1440):
         page.set_viewport_size({"width": width, "height": 950})
         overflow = page.evaluate("""() => [...document.querySelectorAll(
-            'body,.site-nav,.nb-hero,.nb-featured-applet,.nb-marimo-grid,.nb-feed,.nb-entry'
+            'body,.site-nav,.nb-hero,.nb-featured-applet,.nb-marimo-grid,.geolibre-companion-card,.nb-feed,.nb-entry'
         )].filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.className || el.tagName)""")
         assert not overflow, ("notebook.html", width, overflow)
     assert not errors, errors

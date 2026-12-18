@@ -244,12 +244,16 @@ h3 {
   border-bottom: 1px solid var(--border);
 }
 
+.site-nav .container {
+  max-width: 1400px;
+}
+
 .nav-inner {
   height: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 10px;
 }
 
 .brand {
@@ -285,10 +289,10 @@ h3 {
 }
 
 .nav-link {
-  padding: 6px 9px;
+  padding: 6px 8px;
   border-radius: var(--radius-sm);
   border: 1px solid transparent;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 600;
   color: var(--text-secondary);
   white-space: nowrap;
@@ -331,7 +335,7 @@ h3 {
 .nav-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-shrink: 0;
 }
 
@@ -4931,7 +4935,8 @@ h3 {
   .nb-entry,
   .f20-applet-panel,
   .cs-marimo-panel,
-  .nb-featured-applet {
+  .nb-featured-applet,
+  .geolibre-companion-card {
     padding: 16px 14px;
   }
 
@@ -4939,7 +4944,350 @@ h3 {
     height: 620px;
   }
 
-  .marimo-dialog {
+  .marimo-dialog,
+  .geolibre-dialog {
     height: 94vh;
   }
+
+  .geolibre-select {
+    width: 100%;
+    max-width: 100%;
+  }
+}
+
+/* ============================================================================
+   Separate, Lazy-Preloaded GeoLibre GIS Companion Workspace (js/geolibre-runner.js)
+   ============================================================================ */
+.geolibre-nav-btn {
+  border-color: rgba(92, 214, 141, 0.42);
+}
+
+.geolibre-nav-btn:hover {
+  border-color: var(--emerald, #5cd68d);
+  color: var(--emerald, #5cd68d);
+}
+
+.geolibre-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--text-muted, #8b9bb4);
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.geolibre-status-dot[data-state="warming"] {
+  background: var(--cyan);
+  box-shadow: 0 0 0 3px rgba(72, 202, 228, 0.24);
+  animation: geolibre-pulse 1.5s ease-in-out infinite;
+}
+
+.geolibre-status-dot[data-state="ready"] {
+  background: #34d399;
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.26);
+}
+
+.geolibre-status-dot[data-state="fallback"] {
+  background: var(--gold);
+}
+
+@keyframes geolibre-pulse {
+  0%, 100% { opacity: 0.45; transform: scale(0.92); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .geolibre-status-dot[data-state="warming"] {
+    animation: none;
+  }
+}
+
+/* Kept rendered off-screen (not display:none) so background WebGL initialization finishes cleanly */
+.geolibre-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 660;
+  background: rgba(3, 6, 14, 0.86);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease, visibility 0.16s ease;
+}
+
+.geolibre-backdrop.open {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.geolibre-dialog {
+  width: 100%;
+  max-width: 1440px;
+  height: 92vh;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.geolibre-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-elevated);
+}
+
+.geolibre-title-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.geolibre-title-wrap h3 {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 0.96rem;
+  font-weight: 700;
+}
+
+.geolibre-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.geolibre-select {
+  height: 36px;
+  max-width: 320px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--btn-border);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.geolibre-helper-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.geolibre-status-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 260px;
+}
+
+.geolibre-search-wrap {
+  position: relative;
+  flex: 1 1 320px;
+  max-width: 480px;
+  min-width: 0;
+}
+
+.geolibre-search-input {
+  width: 100%;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--btn-border);
+  background: var(--surface-elevated);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+}
+
+.geolibre-search-input:focus {
+  outline: none;
+  border-color: var(--cyan);
+}
+
+.geolibre-search-results {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  max-height: 290px;
+  overflow-y: auto;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-lg);
+  padding: 4px;
+}
+
+.geolibre-search-results[hidden] {
+  display: none;
+}
+
+.geolibre-search-hit {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  font-family: var(--font-sans);
+}
+
+.geolibre-search-hit:hover,
+.geolibre-search-hit:focus-visible {
+  background: var(--cyan-soft);
+  outline: none;
+}
+
+.geolibre-hit-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.geolibre-hit-main strong {
+  font-size: 0.82rem;
+  color: var(--text);
+}
+
+.geolibre-hit-main small {
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+}
+
+.geolibre-hit-meta {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--cyan);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.geolibre-search-empty {
+  padding: 10px 12px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.geolibre-frame-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: #0b1120;
+}
+
+.geolibre-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  background: var(--bg);
+  color: var(--cyan);
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+}
+
+.geolibre-loading[hidden] {
+  display: none;
+}
+
+.geolibre-iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+
+.geolibre-companion-card {
+  margin-top: 22px;
+  padding: 20px 22px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(52, 211, 153, 0.36);
+  background: var(--surface-elevated);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.geolibre-companion-card h3 {
+  margin: 8px 0 6px;
+  font-family: var(--font-sans);
+  font-size: 1.08rem;
+  font-weight: 700;
+}
+
+.geolibre-companion-card p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.62;
+  max-width: 82ch;
+}
+
+.geolibre-companion-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}
+
+.cs-geolibre-bar {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cs-geolibre-copy {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+  max-width: 66ch;
+}
+
+@media (max-width: 400px) {
+  .nav-actions, .nav-inner { gap: 4px; }
+  .nav-actions .icon-btn { font-size: 0.7rem; padding: 0 6px; gap: 4px; }
 }

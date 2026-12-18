@@ -477,7 +477,7 @@ export function createCoreStackTheatre({ corestack: d }) {
         slug: "corestack_01_introduction",
         tag: "01 · APIs & STAC",
         title: "Introduction & Tehsil Discovery",
-        desc: "Browse CoRE Stack REST API v2 operations, STAC collections, and live terrain layers across Hilsa, Banka, Jamui, and Masalia.",
+        desc: "Browse CoRE Stack REST API v2 operations, STAC collections, and live terrain layers across 600+ published blocks in 24 Indian states.",
       },
       {
         slug: "corestack_02_know_your_micro_watershed",
@@ -489,7 +489,7 @@ export function createCoreStackTheatre({ corestack: d }) {
         slug: "corestack_03_surface_waterbodies",
         tag: "03 · Storage",
         title: "Surface Waterbodies Analysis",
-        desc: "Compare monsoon (Kharif), post-monsoon (Rabi), and year-round (Zaid) surface water spreads against each pond or tank's full historical footprint across Jamui and Banka.",
+        desc: "Compare monsoon (Kharif), post-monsoon (Rabi), and year-round (Zaid) surface water spreads against each pond or tank's full historical footprint across 600+ blocks.",
       },
       {
         slug: "corestack_04_know_your_village",
@@ -532,6 +532,16 @@ export function createCoreStackTheatre({ corestack: d }) {
           `,
             )
             .join("")}
+        </div>
+        <div class="cs-geolibre-bar">
+          <p class="cs-geolibre-copy">
+            <strong>Want to explore or style maps on your own?</strong> Open the separate preloaded <strong>GeoLibre GIS</strong> workspace to drop in your own GeoJSON, Shapefile, GeoPackage, or GeoTIFF — or inspect live CoRE Stack layers.
+          </p>
+          <div class="catalog-links">
+            <button type="button" class="btn btn-secondary" data-open-geolibre="workspace">Open GeoLibre GIS</button>
+            <button type="button" class="btn btn-secondary" data-open-geolibre="corestack-jamui">Load Sample Watersheds</button>
+            <a class="mini-link" href="https://www.explorer.core-stack.org/explore_data" target="_blank" rel="noopener noreferrer">85-Layer CoRE Stack Explorer ↗</a>
+          </div>
         </div>
       </div>
     `;
@@ -583,6 +593,7 @@ export function createCoreStackTheatre({ corestack: d }) {
     },
     links: [
       { label: "5 CoRE Stack Marimo Labs ↗", url: "./notebook.html#corestack-marimo-labs" },
+      { label: "Open GeoLibre GIS", url: "#geolibre", geolibrePreset: "corestack-jamui" },
       { label: "2022 Climate & Growers 3D ↓", url: "#demo-impact-of-climate-change-on-food-security-and-its-effect-on-food-growers-from-a-marginalized-background" },
       { label: "GeoLibre ↗", url: "https://www.explorer.core-stack.org/explore_data" },
       { label: "Backend ↗", url: "https://github.com/core-stack-org/core-stack-backend" },

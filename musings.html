@@ -12,6 +12,8 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="dns-prefetch" href="https://web.geolibre.app">
+  <link rel="preconnect" href="https://web.geolibre.app" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./css/styles.css">
 </head>
@@ -35,6 +37,10 @@
       </nav>
 
       <div class="nav-actions">
+        <button type="button" class="icon-btn geolibre-nav-btn" id="geolibre-open-btn" data-open-geolibre="workspace" aria-label="Open GeoLibre browser GIS workspace" title="Open GeoLibre GIS workspace (preloads quietly in background)">
+          <span class="geolibre-status-dot" data-geolibre-dot aria-hidden="true"></span>
+          <span class="geolibre-nav-label">GeoLibre</span>
+        </button>
         <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle color theme">Light Mode</button>
         <button type="button" class="icon-btn mobile-menu-btn" id="mobile-menu-btn" aria-expanded="false" aria-controls="mobile-nav-drawer" aria-label="Open navigation menu">
           <span aria-hidden="true">☰</span>
@@ -48,6 +54,7 @@
         <a class="mobile-nav-link accent" href="./index.html">← Back to Main Portfolio</a>
         <a class="mobile-nav-link" href="#public-information-tax">Public Information Tax</a>
         <a class="mobile-nav-link" href="#writings">Essays &amp; Reading Logs</a>
+        <a class="mobile-nav-link accent" href="#geolibre" data-open-geolibre="workspace">GeoLibre Browser GIS Workspace ↗</a>
         <a class="mobile-nav-link accent" href="./notebook.html">Living Notebook &amp; Marimo Labs ↗</a>
         <a class="mobile-nav-link accent" href="./profile.html">Full Personal &amp; Work Profile ↗</a>
       </div>
@@ -221,6 +228,47 @@
       <div class="marimo-frame-wrap">
         <div class="marimo-loading" id="marimo-loading">Starting interactive app in your browser… Click Edit Python Code above any time to inspect or modify the code.</div>
         <iframe id="marimo-iframe" class="marimo-iframe" title="Interactive Marimo Browser App" loading="lazy"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- Separate, Lazy-Preloaded GeoLibre GIS Companion Workspace -->
+  <div class="geolibre-backdrop" id="geolibre-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="geolibre-modal-title" aria-hidden="true" inert>
+    <div class="geolibre-dialog">
+      <div class="geolibre-topbar">
+        <div class="geolibre-title-wrap">
+          <span class="badge emerald">Browser GIS · Preloaded Companion</span>
+          <h3 id="geolibre-modal-title">GeoLibre GIS Workspace</h3>
+        </div>
+        <div class="geolibre-controls">
+          <label class="sr-only" for="geolibre-preset-select">Optional starter dataset</label>
+          <select id="geolibre-preset-select" class="geolibre-select" title="Optional starter dataset to load into GeoLibre">
+            <option value="blank">Blank India Workspace (Your Own Files)</option>
+            <option value="india-36">India Open Delimitation — 36 States &amp; UTs</option>
+            <option value="delim-state">Active State — Assembly &amp; Parliament Seats</option>
+            <option value="corestack-jamui">CoRE Stack Sample — Jamui Watersheds &amp; Streams</option>
+          </select>
+          <button type="button" class="icon-btn" id="geolibre-load-preset">Load Layer</button>
+          <button type="button" class="icon-btn" id="geolibre-reset-btn" title="Reload a fresh GeoLibre session">Reset ↻</button>
+          <a class="icon-btn" href="https://web.geolibre.app/" target="_blank" rel="noopener noreferrer">Full Screen ↗</a>
+          <button type="button" class="icon-btn concept-close-btn" id="geolibre-modal-close" aria-label="Close GeoLibre workspace">Close ✕</button>
+        </div>
+      </div>
+      <div class="geolibre-helper-bar">
+        <div class="geolibre-search-wrap">
+          <label class="sr-only" for="geolibre-place-search">Fuzzy search any Indian state or CoRE Stack block</label>
+          <input type="search" id="geolibre-place-search" class="geolibre-search-input" placeholder="Fuzzy jump: any state or 600+ CoRE Stack block (typos &amp; Indic OK: keral, बांका, jamue, lukcnow)…" autocomplete="off">
+          <div id="geolibre-search-results" class="geolibre-search-results" role="listbox" aria-label="Matching Indian states and CoRE Stack blocks" hidden></div>
+        </div>
+        <div class="geolibre-status-wrap">
+          <span class="geolibre-status-dot" data-geolibre-dot aria-hidden="true"></span>
+          <span id="geolibre-status-text" role="status" aria-live="polite">GeoLibre GIS workspace — runs locally in your browser with no account required.</span>
+        </div>
+        <a class="mini-link" href="https://www.explorer.core-stack.org/explore_data" target="_blank" rel="noopener noreferrer">85-Layer CoRE Stack Explorer ↗</a>
+      </div>
+      <div class="geolibre-frame-wrap">
+        <div class="geolibre-loading" id="geolibre-loading">Warming up GeoLibre GIS in your browser…</div>
+        <iframe id="geolibre-iframe" class="geolibre-iframe" title="GeoLibre Browser GIS Workspace" allow="fullscreen; geolocation"></iframe>
       </div>
     </div>
   </div>
