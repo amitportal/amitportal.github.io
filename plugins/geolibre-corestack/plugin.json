@@ -1,0 +1,11 @@
+{
+  "id": "geolibre-corestack",
+  "name": "CoRE Stack Explorer",
+  "version": "0.5.0",
+  "entry": "dist/index.js",
+  "style": "dist/style.css",
+  "description": "Direct zero-API-key socio-ecological watershed explorer for 643 Indian blocks on CoRE Stack STAC: 6 Guided NRM Methodology Bundles, 9-script Indic fuzzy search, Plus Code/DIGIPIN/CS-* handles, site meaning & 2017-2024 LULC trajectories, 60 FPS GPU water-flow & DEM raindrop elevation profiles, coupled fortnightly & seasonal time-series playback, 3D extruded choropleths, watershed stress diagnostics, NRM site suitability, Overture context, and printable A4 Gram Sabha DPR reports.",
+  "author": "Amit Kumar",
+  "homepage": "https://github.com/amitportal/geolibre-plugin-corestack",
+  "engines": ["maplibre", "mapbox", "cesium", "arcgis"]
+}

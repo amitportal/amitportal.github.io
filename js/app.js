@@ -319,6 +319,24 @@ function initCommandPalette(switchTheatre, clearFilters, libraryApi, marimoRunne
       },
     },
     {
+      title: "Open GIS Plugins Showcase: CoRE Stack Explorer for GeoLibre & QGIS (Animations)",
+      sub: "Watch 6 live clips of 60 FPS GPU water flow, 3D groundwater skylines, QGIS C++ river flow, MWS gates, and seasonal ponds",
+      keywords: "geolibre qgis plugin corestack digipin animations 3d water flow raindrop lulc swipe dpr",
+      action: () => jump("#gis-plugins-lab"),
+    },
+    {
+      title: "Launch GeoLibre With CoRE Stack Explorer v0.5.0 & DIGIPIN Pre-Wired",
+      sub: "Opens the preloaded browser GIS with both official plugins ready (click Trust once on first visit)",
+      keywords: "geolibre plugin corestack digipin 643 blocks stac 3d water balance",
+      action: () => geoLibreRunner && geoLibreRunner.open("plugins-suite"),
+    },
+    {
+      title: "CoRE Stack Explorer for QGIS (Official QGIS Plugins Portal)",
+      sub: "Zero-dependency PyQGIS plugin for QGIS 3.28+ & 4.x across 720+ Indian blocks with 10 Processing algorithms",
+      keywords: "qgis plugin corestack pyqgis processing toolbox temporal controller d8 runoff",
+      action: () => jump("#work-qgis-plugin-corestack"),
+    },
+    {
       title: "GeoLibre GIS Workspace: Open Your Own Maps in the Browser",
       sub: "Separate preloaded browser GIS — drop GeoJSON, Shapefile, GeoPackage, GeoParquet, CSV, or GeoTIFF",
       keywords: "geolibre gis map qgis shapefile geojson geopackage geotiff cog pmtiles corestack",
@@ -608,6 +626,120 @@ async function initPromotedNotebookStrip() {
   }
 }
 
+function initPluginsShowcase() {
+  const video = document.getElementById("plugin-showcase-video");
+  const caption = document.getElementById("plugin-showcase-caption");
+  const toggleBtn = document.getElementById("plugin-video-toggle");
+  const buttons = [...document.querySelectorAll("[data-plugin-clip]")];
+  if (!video || !caption || !toggleBtn || !buttons.length) return;
+
+  const CLIPS = [
+    {
+      src: "./assets/plugins/geolibre_60fps_water_flow.mp4",
+      poster: "./assets/plugins/geolibre_raindrop_poster.webp",
+      html: "<strong>GeoLibre Plugin (v0.5.0) — 60 FPS GPU Water Flow &amp; Raindrop Profile:</strong> Animated water currents along Strahler stream networks paired with a hover-synced DEM D8 raindrop elevation profile.",
+    },
+    {
+      src: "./assets/plugins/geolibre_3d_deltag_extrusion.mp4",
+      poster: "./assets/plugins/geolibre_3d_deltag_poster.webp",
+      html: "<strong>GeoLibre Plugin (v0.5.0) — 3D Groundwater Balance (DeltaG) Skyline:</strong> Fortnightly 3D extruded micro-watershed groundwater recharge versus extraction across an agricultural year.",
+    },
+    {
+      src: "./assets/plugins/geolibre_lulc_swipe_compare.mp4",
+      poster: "./assets/plugins/geolibre_lulc_swipe_poster.webp",
+      html: "<strong>GeoLibre Plugin (v0.5.0) — 2017 vs 2024 Land-Use Split-Swipe:</strong> One-click side-by-side comparison of 10 m cropping and land-cover transitions across eight years.",
+    },
+    {
+      src: "./assets/plugins/qgis_rivers_canals_flow.mp4",
+      poster: "",
+      html: "<strong>QGIS Plugin (v0.4.2) — Native C++ Rivers, Canals &amp; Streams Flow:</strong> Live downhill water-flow arrows overlaid on CLART recharge layers across QGIS 3.28+ and QGIS 4.x.",
+    },
+    {
+      src: "./assets/plugins/qgis_mws_inflow_outflow.mp4",
+      poster: "",
+      html: "<strong>QGIS Plugin (v0.4.2) — Watershed Inflow &amp; Outflow Gates:</strong> Click any micro-watershed to highlight upstream entry points, downstream outlet gates, and D8 terrain flow corridors.",
+    },
+    {
+      src: "./assets/plugins/qgis_waterbodies_seasons.mp4",
+      poster: "",
+      html: "<strong>QGIS Plugin (v0.4.2) — Kharif, Rabi &amp; Zaid Surface Waterbodies:</strong> Temporal Controller playback tracking seasonal pond storage alongside 9-year cropping intensity trends.",
+    },
+  ];
+
+  const reducedMotion =
+    typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let userPaused = reducedMotion;
+
+  const syncToggle = (playing) => {
+    toggleBtn.setAttribute("aria-pressed", String(playing));
+    toggleBtn.textContent = playing ? "Pause" : "Play";
+  };
+
+  const tryPlay = () => {
+    const p = video.play();
+    if (p && typeof p.then === "function") {
+      p.then(() => syncToggle(true)).catch(() => syncToggle(false));
+    } else {
+      syncToggle(!video.paused);
+    }
+  };
+
+  const selectClip = (idx, autoStart = true) => {
+    const clip = CLIPS[idx] || CLIPS[0];
+    buttons.forEach((b, i) => {
+      const active = i === idx;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-pressed", String(active));
+    });
+    if (video.getAttribute("src") !== clip.src) {
+      video.setAttribute("src", clip.src);
+      if (clip.poster) video.setAttribute("poster", clip.poster);
+      else video.removeAttribute("poster");
+      video.load();
+    }
+    caption.innerHTML = clip.html;
+    if (autoStart && !userPaused) {
+      tryPlay();
+    } else {
+      video.pause();
+      syncToggle(false);
+    }
+  };
+
+  buttons.forEach((btn, idx) => {
+    btn.addEventListener("click", () => selectClip(idx, true));
+  });
+
+  toggleBtn.addEventListener("click", () => {
+    if (video.paused) {
+      userPaused = false;
+      tryPlay();
+    } else {
+      userPaused = true;
+      video.pause();
+      syncToggle(false);
+    }
+  });
+
+  video.addEventListener("play", () => syncToggle(true));
+  video.addEventListener("pause", () => syncToggle(false));
+
+  if (!reducedMotion && "IntersectionObserver" in window) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting && !userPaused) tryPlay();
+          else if (!entry.isIntersecting && !video.paused) video.pause();
+        }
+      },
+      { threshold: 0.25 },
+    );
+    io.observe(video);
+  }
+
+  selectClip(0, false);
+}
+
 async function boot() {
   let libraryApi = null;
   initTheme();
@@ -615,6 +747,7 @@ async function boot() {
   initHeroCanvas();
   const marimoRunner = initMarimoRunner();
   const geoLibreRunner = initGeoLibreRunner();
+  initPluginsShowcase();
   initEpistemology(() => libraryApi);
   initLightbox();
   initSocialArchitectureAndTimeline();

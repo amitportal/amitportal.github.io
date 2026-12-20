@@ -75,7 +75,7 @@ def check_demos(page, base):
                 set_value("#theatre-scrubber", 63)
                 assert not errors, (lab, index, errors)
                 overflow = page.evaluate("""() => [...document.querySelectorAll(
-                    'body,.site-nav,.delimitation-tabs,.theatre-shell,.theatre-controls-bar,.theatre-sandbox,.choices,.vote-grid,.mini-controls,.f20-applet-panel,.cs-marimo-panel'
+                    'body,.site-nav,.delimitation-tabs,.theatre-shell,.theatre-controls-bar,.theatre-sandbox,.choices,.vote-grid,.mini-controls,.f20-applet-panel,.cs-marimo-panel,#gis-plugins-lab'
                 )].filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.className || el.tagName)""")
                 assert not overflow, (width, lab, index, overflow)
         print(f"Checked all chapters at {width}px")
@@ -112,6 +112,23 @@ def check_demos(page, base):
     assert page.locator(".cs-marimo-panel .cs-marimo-card").count() == 5
     assert page.locator(".cs-marimo-panel [data-open-marimo]").count() == 10
     assert page.locator(".cs-marimo-panel [data-open-geolibre]").count() >= 2
+
+    # Exercise Open GIS Plugins Animated Showcase (GeoLibre + QGIS)
+    assert page.locator("#gis-plugins-lab [data-plugin-clip]").count() == 6
+    seen_srcs = set()
+    for clip_idx in range(6):
+        click("#gis-plugins-lab [data-plugin-clip]", clip_idx)
+        assert page.locator("#gis-plugins-lab [data-plugin-clip]").nth(clip_idx).get_attribute("aria-pressed") == "true"
+        seen_srcs.add(page.locator("#plugin-showcase-video").get_attribute("src") or "")
+    assert any("geolibre_" in s for s in seen_srcs) and any("qgis_" in s for s in seen_srcs), seen_srcs
+    assert len(seen_srcs) == 6, seen_srcs
+    before_pressed = page.locator("#plugin-video-toggle").get_attribute("aria-pressed")
+    click("#plugin-video-toggle")
+    assert page.locator("#plugin-video-toggle").get_attribute("aria-pressed") in ("true", "false")
+    if page.locator("#plugin-video-toggle").get_attribute("aria-pressed") == "true":
+        click("#plugin-video-toggle")
+        assert page.locator("#plugin-video-toggle").get_attribute("aria-pressed") == "false"
+    assert before_pressed in ("true", "false")
 
     # Exercise separate lazy-preloaded GeoLibre GIS companion modal
     assert page.locator("#geolibre-modal-backdrop").get_attribute("aria-hidden") == "true"
@@ -160,6 +177,10 @@ def check_demos(page, base):
 
     page.locator("#catalog-search").fill("delimitatoin")
     assert page.locator(".catalog-card").count() >= 1, "Fuzzy catalog search failed for typo 'delimitatoin'"
+    page.locator("#catalog-search").fill("qgis")
+    assert page.locator(".catalog-card").count() >= 1, "Catalog search failed for 'qgis'"
+    page.locator("#catalog-search").fill("digipin")
+    assert page.locator(".catalog-card").count() >= 1, "Catalog search failed for 'digipin'"
     page.locator("#catalog-search").fill("zznomatch")
     assert page.locator(".catalog-card").count() == 0
     click("#cmd-open-btn")

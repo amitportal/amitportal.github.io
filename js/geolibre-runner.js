@@ -19,6 +19,19 @@ const INDIA_BBOX = Object.freeze([68.18, 6.76, 97.41, 37.06]);
 const CORESTACK_STAC_BASE =
   "https://spatio-temporal-asset-catalog.s3.ap-south-1.amazonaws.com/CorestackCatalogs_merged_collection/tehsil_wise/";
 const CORESTACK_STAC_API = "https://api.stac.core-stack.org/collections?limit=1000";
+const DEFAULT_PLUGIN_MANIFEST_URLS = Object.freeze([
+  "https://amitportal.github.io/plugins/geolibre-corestack/plugin.json",
+  "https://plugins.geolibre.app/plugins/geolibre-digipin/plugin.json",
+]);
+
+function buildDefaultPluginsConfig(activePluginIds = ["geolibre-corestack"]) {
+  return {
+    manifestUrls: [...DEFAULT_PLUGIN_MANIFEST_URLS],
+    activePluginIds: [...activePluginIds],
+    mapControlPositions: {},
+    settings: {},
+  };
+}
 
 const STATE_CACHE = new Map();
 const CORESTACK_BLOCK_CACHE = new Map();
@@ -167,17 +180,22 @@ function resolveActiveDelimitationSlug() {
   return "himachal";
 }
 
-function buildBlankIndiaProject() {
+function buildBlankIndiaProject(
+  activePlugins = ["geolibre-corestack"],
+  name = "GeoLibre Open GIS Workspace — India (CoRE Stack v0.5.0 + DIGIPIN)",
+  preset = "blank",
+) {
   return {
     version: "0.1.0",
-    name: "GeoLibre Open GIS Workspace — India",
+    name,
     mapView: { ...INDIA_VIEW },
     basemapStyleUrl: getBasemapStyleUrl(),
     basemapVisible: true,
     basemapOpacity: 1,
     layers: [],
     styles: {},
-    metadata: { source: "amitportal.github.io", preset: "blank" },
+    plugins: buildDefaultPluginsConfig(activePlugins),
+    metadata: { source: "amitportal.github.io", preset },
   };
 }
 
@@ -232,6 +250,7 @@ async function buildIndia36Project() {
       },
     ],
     styles: {},
+    plugins: buildDefaultPluginsConfig(["geolibre-corestack"]),
     metadata: { source: "amitportal.github.io", preset: "india-36" },
   };
 }
@@ -362,6 +381,7 @@ async function buildDelimitationStateProject(slugInput) {
     basemapOpacity: 1,
     layers,
     styles: {},
+    plugins: buildDefaultPluginsConfig(["geolibre-corestack"]),
     metadata: { source: "amitportal.github.io", preset: `delim-state:${slug}` },
   };
 }
@@ -447,6 +467,7 @@ async function buildCoreStackBlockProject(state = "bihar", district = "jamui", t
     basemapOpacity: 1,
     layers,
     styles: {},
+    plugins: buildDefaultPluginsConfig(["geolibre-corestack"]),
     metadata: { source: "CoRE Stack Public STAC/WFS", preset: `corestack:${cacheKey}` },
   };
 }
@@ -510,7 +531,7 @@ export function initGeoLibreRunner() {
       if (noteText) {
         statusEl.textContent = noteText;
       } else if (state === "ready") {
-        statusEl.textContent = `GeoLibre${viewerVersion ? ` v${viewerVersion}` : ""} ready — drop your own GeoJSON, Shapefile, GeoPackage, GeoParquet, CSV, or GeoTIFF, or pick a starter layer.`;
+        statusEl.textContent = `GeoLibre${viewerVersion ? ` v${viewerVersion}` : ""} ready with CoRE Stack Explorer v0.5.0 & DIGIPIN pre-wired (click Trust once inside GeoLibre on first visit to enable them, or drop in your own files).`;
       } else if (state === "warming") {
         statusEl.textContent = "Starting GeoLibre in your browser — your files stay local and private.";
       } else if (state === "fallback") {
@@ -598,8 +619,20 @@ export function initGeoLibreRunner() {
     let project = null;
     try {
       syncIndicators("Preparing geospatial layers for GeoLibre…");
-      if (presetKey === "blank") {
-        project = buildBlankIndiaProject();
+      if (presetKey === "plugins-suite") {
+        project = buildBlankIndiaProject(
+          ["geolibre-corestack", "geolibre-digipin"],
+          "GeoLibre India — CoRE Stack Explorer v0.5.0 + DIGIPIN Grid",
+          "plugins-suite",
+        );
+      } else if (presetKey === "plugins-digipin") {
+        project = buildBlankIndiaProject(
+          ["geolibre-digipin", "geolibre-corestack"],
+          "GeoLibre India — DIGIPIN 4x4 Grid & CoRE Stack Explorer",
+          "plugins-digipin",
+        );
+      } else if (presetKey === "blank") {
+        project = buildBlankIndiaProject(["geolibre-corestack"]);
       } else if (presetKey === "india-36") {
         project = await buildIndia36Project();
       } else if (presetKey === "delim-state" || presetKey.startsWith("delim-state:")) {
@@ -654,7 +687,10 @@ export function initGeoLibreRunner() {
         applyPreset(queued);
       } else if (!initialCentered) {
         initialCentered = true;
-        sendCommand("setView", { ...INDIA_VIEW });
+        const defaultProject = buildBlankIndiaProject(["geolibre-corestack"]);
+        seq += 1;
+        postToViewer({ type: "geolibre:load-project", project: defaultProject, seq });
+        setTimeout(() => sendCommand("setView", { ...INDIA_VIEW }), 350);
       }
     }
   });

@@ -223,7 +223,7 @@ def check_assets_json_and_dom(errors: list[str]) -> None:
             errors.append(f"Missing HTML page: {html_name}")
             continue
         html_text = html_path.read_text(encoding="utf-8")
-        for ref in re.findall(r'(?:href|src|data-lightbox-src)="(\./[^"#]+)', html_text):
+        for ref in re.findall(r'(?:href|src|poster|data-lightbox-src)="(\./[^"#]+)', html_text):
             target = (ROOT / ref[2:]).resolve()
             if not target.exists():
                 errors.append(f"Broken local asset reference in {html_name}: {ref}")
@@ -272,6 +272,24 @@ def check_assets_json_and_dom(errors: list[str]) -> None:
         "wasm/corestack_04_know_your_village_code.html",
         "wasm/corestack_05_use_stac.html",
         "wasm/corestack_05_use_stac_code.html",
+        "plugins/geolibre-corestack/plugin.json",
+        "plugins/geolibre-corestack/dist/index.js",
+        "plugins/geolibre-corestack/dist/style.css",
+        "plugins/geolibre-corestack/geolibre-corestack-0.5.0.zip",
+        "plugins/geolibre-digipin/plugin.json",
+        "plugins/geolibre-digipin/dist/index.js",
+        "plugins/geolibre-digipin/dist/style.css",
+        "plugins/geolibre-digipin/geolibre-digipin-0.1.1.zip",
+        "assets/plugins/geolibre_60fps_water_flow.mp4",
+        "assets/plugins/geolibre_3d_deltag_extrusion.mp4",
+        "assets/plugins/geolibre_lulc_swipe_compare.mp4",
+        "assets/plugins/geolibre_raindrop_poster.webp",
+        "assets/plugins/geolibre_3d_deltag_poster.webp",
+        "assets/plugins/geolibre_lulc_swipe_poster.webp",
+        "assets/plugins/qgis_rivers_canals_flow.mp4",
+        "assets/plugins/qgis_mws_inflow_outflow.mp4",
+        "assets/plugins/qgis_waterbodies_seasons.mp4",
+        "assets/plugins/qgis_cropping_9yr.mp4",
     ]:
         asset_path = ROOT / req_asset
         if not asset_path.exists() or asset_path.stat().st_size == 0:

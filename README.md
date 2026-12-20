@@ -15,7 +15,7 @@ It features five interactive visual labs built on verified public data:
 4. [**india-erolls-unroll**](https://amitportal.github.io/#lab-unroll) uses illustrated electoral roll covers in Gujarati, Hindi and English. Move the divider, stretch a section and check the voter count.
 5. [**CoRE Stack Village Atlas**](https://amitportal.github.io/#lab-corestack) follows water through the valley. It pairs with five live Marimo WASM notebooks covering STAC discovery, micro-watersheds, waterbodies, village indicators, and QML styling.
 
-Each Living Rights animation includes an interactive example and individual playback control. The Musings estimator compares independent processing with one shared pass per revision. A separate GeoLibre GIS workspace preloads quietly after page load so visitors can map their own files without installing QGIS.
+Each Living Rights animation includes an interactive example and individual playback control. The Musings estimator compares independent processing with one shared pass per revision. A separate GeoLibre GIS workspace preloads quietly with `CoRE Stack Explorer v0.5.0` and `DIGIPIN v0.1.1` pre-wired by default. An animated showcase below the labs also highlights the official QGIS plugin (`corestack_qgis v0.4.2`).
 
 ## Boundary animation
 
@@ -58,7 +58,8 @@ uv run --no-project --with marimo python scripts/build_writings.py --export-wasm
 ├── feed.xml                          # Generated RSS 2.0 feed for Notebook entries
 ├── .nojekyll                         # Serves static files directly on GitHub Pages
 ├── favicon.ico                       # Multi-size circular portrait favicon
-├── assets/                           # Portrait, favicons, and Form20Former scan plates
+├── assets/                           # Portrait, favicons, Form20Former plates, and GIS plugin animations
+├── plugins/                          # Self-hosted GeoLibre plugin bundles (geolibre-corestack v0.5.0 & digipin)
 ├── css/styles.css                    # Dual-theme dark and light styles
 ├── data/
 │   ├── commons_archive.json          # Twelve policy essays, 644 books, and 67 courses

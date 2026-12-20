@@ -243,6 +243,7 @@
         <div class="geolibre-controls">
           <label class="sr-only" for="geolibre-preset-select">Optional starter dataset</label>
           <select id="geolibre-preset-select" class="geolibre-select" title="Optional starter dataset to load into GeoLibre">
+            <option value="plugins-suite">CoRE Stack Explorer v0.5.0 + DIGIPIN Plugins (Default)</option>
             <option value="blank">Blank India Workspace (Your Own Files)</option>
             <option value="india-36">India Open Delimitation — 36 States &amp; UTs</option>
             <option value="delim-state">Active State — Assembly &amp; Parliament Seats</option>
@@ -262,9 +263,12 @@
         </div>
         <div class="geolibre-status-wrap">
           <span class="geolibre-status-dot" data-geolibre-dot aria-hidden="true"></span>
-          <span id="geolibre-status-text" role="status" aria-live="polite">GeoLibre GIS workspace — runs locally in your browser with no account required.</span>
+          <span id="geolibre-status-text" role="status" aria-live="polite">GeoLibre GIS workspace — CoRE Stack Explorer v0.5.0 &amp; DIGIPIN pre-wired by default.</span>
         </div>
-        <a class="mini-link" href="https://www.explorer.core-stack.org/explore_data" target="_blank" rel="noopener noreferrer">85-Layer CoRE Stack Explorer ↗</a>
+        <div class="geolibre-helper-links">
+          <a class="mini-link" href="https://plugins.qgis.org/plugins/corestack_qgis" target="_blank" rel="noopener noreferrer">QGIS Plugin ↗</a>
+          <a class="mini-link" href="https://www.explorer.core-stack.org/explore_data" target="_blank" rel="noopener noreferrer">85-Layer CoRE Stack Explorer ↗</a>
+        </div>
       </div>
       <div class="geolibre-frame-wrap">
         <div class="geolibre-loading" id="geolibre-loading">Warming up GeoLibre GIS in your browser…</div>

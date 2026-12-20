@@ -1,0 +1,11 @@
+{
+  "id": "geolibre-digipin",
+  "name": "DIGIPIN Grid & Search",
+  "version": "0.1.1",
+  "entry": "dist/index.js",
+  "style": "dist/style.css",
+  "description": "India Post DIGIPIN 4x4 hierarchical grid overlay (Levels 1-10, ~3.8 m), instant offline DIGIPIN & coordinate search, click-to-inspect, GeoJSON/CSV export, and ?digipin= deep links.",
+  "author": "Amit Kumar",
+  "homepage": "https://github.com/amitportal/geolibre-plugin-digipin",
+  "engines": ["maplibre", "mapbox", "cesium", "arcgis"]
+}

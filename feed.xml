@@ -5,7 +5,15 @@
     <link>https://amitportal.github.io/notebook.html</link>
     <description>Ongoing writings, book recommendations, research commentary, article marginalia, and interactive browser apps by Amit Kumar.</description>
     <language>en-in</language>
-    <lastBuildDate>Fri, 18 Dec 2026 19:59:43 +0000</lastBuildDate>
+    <lastBuildDate>Sun, 20 Dec 2026 22:16:50 +0000</lastBuildDate>
+    <item>
+      <title>Open GIS Plugins: CoRE Stack Explorer for GeoLibre &amp; QGIS + India Post DIGIPIN</title>
+      <link>https://amitportal.github.io/notebook.html#entry-corestack-geolibre-and-qgis-plugins</link>
+      <guid isPermaLink="true">https://amitportal.github.io/notebook.html#entry-corestack-geolibre-and-qgis-plugins</guid>
+      <pubDate>Sun, 20 Dec 2026 00:00:00 +0000</pubDate>
+      <category>Interactive Python App</category>
+      <description>Three open-source GIS plugins bringing CoRE Stack&#x27;s public watershed, waterbody, land-use, and village data plus India Post DIGIPIN grids directly into browser GIS (GeoLibre v0.5.0, pre-wired here) and desktop GIS (QGIS 3.28+/4.x v0.4.2 on plugins.qgis.org).</description>
+    </item>
     <item>
       <title>Form20Former v2 — Working Proof, 6-Type Tutorial &amp; Live Booth-Result Digitisation App</title>
       <link>https://amitportal.github.io/notebook.html#entry-form20former-browser-digitisation-applet</link>

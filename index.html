@@ -288,6 +288,106 @@
 
           <div class="theatre-evidence" id="theatre-evidence" hidden></div>
         </div>
+
+        <article class="plugins-showcase-shell" id="gis-plugins-lab" aria-labelledby="gis-plugins-heading">
+          <div class="plugins-showcase-head">
+            <div>
+              <div class="catalog-meta">
+                <span class="badge emerald">New Open GIS Plugins · AGPL-3.0 · Browser &amp; Desktop</span>
+                <span class="badge cyan">Pre-Wired in GeoLibre &amp; Live on plugins.qgis.org</span>
+              </div>
+              <h3 id="gis-plugins-heading">CoRE Stack Explorer for GeoLibre &amp; QGIS + India Post DIGIPIN</h3>
+              <p class="plugins-showcase-lead">
+                Explore the same public CoRE Stack watershed, waterbody, land-use, and village layers across 643–720+ Indian blocks either directly in your browser (pre-wired in this page's GeoLibre workspace) or natively on your desktop in QGIS 3.28+ and QGIS 4.x — with zero API keys.
+              </p>
+            </div>
+          </div>
+
+          <div class="plugins-showcase-grid">
+            <div class="plugins-media-col">
+              <div class="plugin-clip-tabs" role="group" aria-label="Choose a GeoLibre or QGIS plugin animation">
+                <button type="button" class="plugin-clip-btn active" data-plugin-clip="0" aria-pressed="true">GeoLibre · 60 FPS Flow</button>
+                <button type="button" class="plugin-clip-btn" data-plugin-clip="1" aria-pressed="false">GeoLibre · 3D Groundwater</button>
+                <button type="button" class="plugin-clip-btn" data-plugin-clip="2" aria-pressed="false">GeoLibre · LULC Swipe</button>
+                <button type="button" class="plugin-clip-btn" data-plugin-clip="3" aria-pressed="false">QGIS · Rivers &amp; Canals</button>
+                <button type="button" class="plugin-clip-btn" data-plugin-clip="4" aria-pressed="false">QGIS · MWS In/Out Gates</button>
+                <button type="button" class="plugin-clip-btn" data-plugin-clip="5" aria-pressed="false">QGIS · Seasonal Ponds</button>
+              </div>
+
+              <div class="plugin-video-stage">
+                <video
+                  id="plugin-showcase-video"
+                  class="plugin-showcase-video"
+                  src="./assets/plugins/geolibre_60fps_water_flow.mp4"
+                  poster="./assets/plugins/geolibre_raindrop_poster.webp"
+                  muted
+                  loop
+                  playsinline
+                  preload="metadata"
+                  aria-describedby="plugin-showcase-caption"
+                ></video>
+              </div>
+
+              <div class="plugin-stage-bar">
+                <p id="plugin-showcase-caption" class="plugin-showcase-caption">
+                  <strong>GeoLibre Plugin (v0.5.0) — 60 FPS GPU Water Flow &amp; Raindrop Profile:</strong> Animated water currents along Strahler stream networks paired with a hover-synced DEM D8 raindrop elevation profile.
+                </p>
+                <button type="button" id="plugin-video-toggle" class="icon-btn plugin-video-toggle" aria-pressed="false">Play</button>
+              </div>
+            </div>
+
+            <div class="plugin-cards-col">
+              <div class="plugin-card">
+                <div class="catalog-meta">
+                  <span class="badge emerald">GeoLibre Plugin · v0.5.0 · AGPL-3.0</span>
+                  <span class="badge">Pre-Wired Here</span>
+                </div>
+                <h4>CoRE Stack Explorer for GeoLibre</h4>
+                <p>
+                  Direct STAC browser workbench for 643 blocks across 25 states plus 23 Pan-India collections: 6 Guided NRM Methodology Bundles, 9-script Indic fuzzy search, Plus Code / DIGIPIN / <code>CS-*</code> handles, 3D extruded <code>DeltaG</code> water-balance skylines, 60 FPS water flow, DEM raindrop profiles, 2017–2024 LULC split-swipe, printable A4 Gram Sabha DPR reports, and 8 AI Assistant tools.
+                </p>
+                <div class="catalog-links">
+                  <button type="button" class="btn btn-primary" data-open-geolibre="plugins-suite">Launch Live in GeoLibre</button>
+                  <a class="mini-link" href="https://plugins.geolibre.app/catalog/geolibre-corestack/" target="_blank" rel="noopener noreferrer">GeoLibre Marketplace ↗</a>
+                  <a class="mini-link" href="https://github.com/amitportal/geolibre-plugin-corestack" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+                  <a class="mini-link" href="./plugins/geolibre-corestack/geolibre-corestack-0.5.0.zip">Download v0.5.0 .zip</a>
+                </div>
+              </div>
+
+              <div class="plugin-card">
+                <div class="catalog-meta">
+                  <span class="badge cyan">QGIS Plugin · v0.4.2 · AGPL-3.0</span>
+                  <span class="badge">QGIS 3.28+ &amp; 4.x</span>
+                </div>
+                <h4>CoRE Stack Explorer for QGIS</h4>
+                <p>
+                  Zero-dependency PyQGIS plugin auto-discovering 720+ blocks across 25+ states with 6 Guided NRM Bundles, a dedicated CoRE Stack Inspector tool, native C++ animated downhill river, canal, and stream flow, click-any-MWS inflow/outflow gates, D8 DEM runoff tracing, fortnightly water-balance and 9-year cropping Temporal Controller animations, 10 Processing Toolbox algorithms, and A4 PDF + HTML DPR exports.
+                </p>
+                <div class="catalog-links">
+                  <a class="btn btn-secondary" href="https://plugins.qgis.org/plugins/corestack_qgis" target="_blank" rel="noopener noreferrer">Official QGIS Portal ↗</a>
+                  <a class="mini-link" href="https://github.com/amitportal/qgis-plugin-corestack" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+                  <a class="mini-link" href="https://github.com/amitportal/qgis-plugin-corestack/releases/latest/download/qgis-corestack-0.4.2.zip" target="_blank" rel="noopener noreferrer">Download v0.4.2 .zip ↗</a>
+                </div>
+              </div>
+
+              <div class="plugin-card">
+                <div class="catalog-meta">
+                  <span class="badge gold">GeoLibre Plugin · v0.1.1 · MIT</span>
+                  <span class="badge">Official Marketplace</span>
+                </div>
+                <h4>DIGIPIN Grid &amp; Search for GeoLibre</h4>
+                <p>
+                  India Post DIGIPIN 4×4 hierarchical grid overlay (Levels 1–10 down to ~3.8 m), instant offline DIGIPIN and coordinate lookup, click-to-inspect cell cards, GeoJSON/CSV export, and <code>?digipin=</code> deep links.
+                </p>
+                <div class="catalog-links">
+                  <button type="button" class="mini-link" data-open-geolibre="plugins-digipin">Open in GeoLibre →</button>
+                  <a class="mini-link" href="https://github.com/amitportal/geolibre-plugin-digipin" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+                  <a class="mini-link" href="./plugins/geolibre-digipin/geolibre-digipin-0.1.1.zip">Download v0.1.1 .zip</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
       </div>
     </section>
 
@@ -604,6 +704,7 @@
         <div class="geolibre-controls">
           <label class="sr-only" for="geolibre-preset-select">Optional starter dataset</label>
           <select id="geolibre-preset-select" class="geolibre-select" title="Optional starter dataset to load into GeoLibre">
+            <option value="plugins-suite">CoRE Stack Explorer v0.5.0 + DIGIPIN Plugins (Default)</option>
             <option value="blank">Blank India Workspace (Your Own Files)</option>
             <option value="india-36">India Open Delimitation — 36 States &amp; UTs</option>
             <option value="delim-state">Active State — Assembly &amp; Parliament Seats</option>
@@ -623,9 +724,12 @@
         </div>
         <div class="geolibre-status-wrap">
           <span class="geolibre-status-dot" data-geolibre-dot aria-hidden="true"></span>
-          <span id="geolibre-status-text" role="status" aria-live="polite">GeoLibre GIS workspace — runs locally in your browser with no account required.</span>
+          <span id="geolibre-status-text" role="status" aria-live="polite">GeoLibre GIS workspace — CoRE Stack Explorer v0.5.0 &amp; DIGIPIN pre-wired by default.</span>
         </div>
-        <a class="mini-link" href="https://www.explorer.core-stack.org/explore_data" target="_blank" rel="noopener noreferrer">85-Layer CoRE Stack Explorer ↗</a>
+        <div class="geolibre-helper-links">
+          <a class="mini-link" href="https://plugins.qgis.org/plugins/corestack_qgis" target="_blank" rel="noopener noreferrer">QGIS Plugin ↗</a>
+          <a class="mini-link" href="https://www.explorer.core-stack.org/explore_data" target="_blank" rel="noopener noreferrer">85-Layer CoRE Stack Explorer ↗</a>
+        </div>
       </div>
       <div class="geolibre-frame-wrap">
         <div class="geolibre-loading" id="geolibre-loading">Warming up GeoLibre GIS in your browser…</div>

@@ -535,12 +535,13 @@ export function createCoreStackTheatre({ corestack: d }) {
         </div>
         <div class="cs-geolibre-bar">
           <p class="cs-geolibre-copy">
-            <strong>Want to explore or style maps on your own?</strong> Open the separate preloaded <strong>GeoLibre GIS</strong> workspace to drop in your own GeoJSON, Shapefile, GeoPackage, or GeoTIFF — or inspect live CoRE Stack layers.
+            <strong>Explore with our official GeoLibre &amp; QGIS plugins:</strong> This site's preloaded <strong>GeoLibre GIS</strong> workspace now ships with <strong>CoRE Stack Explorer (v0.5.0)</strong> and <strong>DIGIPIN Grid &amp; Search</strong> pre-wired by default — or install the companion desktop plugin from the official QGIS repository.
           </p>
           <div class="catalog-links">
-            <button type="button" class="btn btn-secondary" data-open-geolibre="workspace">Open GeoLibre GIS</button>
+            <button type="button" class="btn btn-secondary" data-open-geolibre="plugins-suite">Open GeoLibre With Plugins</button>
             <button type="button" class="btn btn-secondary" data-open-geolibre="corestack-jamui">Load Sample Watersheds</button>
-            <a class="mini-link" href="https://www.explorer.core-stack.org/explore_data" target="_blank" rel="noopener noreferrer">85-Layer CoRE Stack Explorer ↗</a>
+            <a class="mini-link" href="#gis-plugins-lab">Watch GeoLibre &amp; QGIS Animations ↓</a>
+            <a class="mini-link" href="https://plugins.qgis.org/plugins/corestack_qgis" target="_blank" rel="noopener noreferrer">Install QGIS Plugin ↗</a>
           </div>
         </div>
       </div>

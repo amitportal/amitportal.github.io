@@ -233,16 +233,17 @@
               <span class="badge emerald">Browser GIS Companion · Preloads Quietly in Background</span>
               <span class="geolibre-companion-status"><span class="geolibre-status-dot" data-geolibre-dot aria-hidden="true"></span><span data-geolibre-state-label>Ready on demand</span></span>
             </div>
-            <h3>GeoLibre GIS Workspace — Work With Your Own Maps Directly in the Browser</h3>
+            <h3>GeoLibre GIS Workspace — Pre-Wired With CoRE Stack Explorer v0.5.0 &amp; DIGIPIN</h3>
             <p>
-              Keep using the apps above as before, or open GeoLibre separately whenever you want a full browser GIS. It loads quietly after page startup so it is ready without slowing you down — drop in your own GeoJSON, Shapefile, GeoPackage, GeoParquet, CSV, or GeoTIFF, or load portfolio boundary and watershed layers with one click.
+              Keep using the apps above as before, or open GeoLibre separately whenever you want a full browser GIS. It loads quietly after page startup with <strong>CoRE Stack Explorer (v0.5.0)</strong> and <strong>DIGIPIN Grid &amp; Search (v0.1.1)</strong> pre-wired by default — click <strong>Trust</strong> once inside GeoLibre on first visit to enable them, drop in your own GeoJSON, Shapefile, GeoPackage, GeoParquet, CSV, or GeoTIFF, or install the companion desktop plugin in QGIS.
             </p>
           </div>
           <div class="catalog-links">
-            <button type="button" class="btn btn-primary" data-open-geolibre="workspace">Open GeoLibre GIS</button>
+            <button type="button" class="btn btn-primary" data-open-geolibre="plugins-suite">Open GeoLibre With Plugins</button>
             <button type="button" class="btn btn-secondary" data-open-geolibre="corestack-jamui">Load CoRE Stack Sample</button>
             <button type="button" class="btn btn-secondary" data-open-geolibre="india-36">Load 36-State Map</button>
-            <a class="mini-link" href="https://www.explorer.core-stack.org/explore_data" target="_blank" rel="noopener noreferrer">85-Layer CoRE Stack Explorer ↗</a>
+            <a class="mini-link" href="https://plugins.qgis.org/plugins/corestack_qgis" target="_blank" rel="noopener noreferrer">Official QGIS Plugin ↗</a>
+            <a class="mini-link" href="./index.html#gis-plugins-lab">Watch Plugin Animations →</a>
           </div>
         </article>
       </div>
@@ -339,6 +340,7 @@
         <div class="geolibre-controls">
           <label class="sr-only" for="geolibre-preset-select">Optional starter dataset</label>
           <select id="geolibre-preset-select" class="geolibre-select" title="Optional starter dataset to load into GeoLibre">
+            <option value="plugins-suite">CoRE Stack Explorer v0.5.0 + DIGIPIN Plugins (Default)</option>
             <option value="blank">Blank India Workspace (Your Own Files)</option>
             <option value="india-36">India Open Delimitation — 36 States &amp; UTs</option>
             <option value="delim-state">Active State — Assembly &amp; Parliament Seats</option>
@@ -358,9 +360,12 @@
         </div>
         <div class="geolibre-status-wrap">
           <span class="geolibre-status-dot" data-geolibre-dot aria-hidden="true"></span>
-          <span id="geolibre-status-text" role="status" aria-live="polite">GeoLibre GIS workspace — runs locally in your browser with no account required.</span>
+          <span id="geolibre-status-text" role="status" aria-live="polite">GeoLibre GIS workspace — CoRE Stack Explorer v0.5.0 &amp; DIGIPIN pre-wired by default.</span>
         </div>
-        <a class="mini-link" href="https://www.explorer.core-stack.org/explore_data" target="_blank" rel="noopener noreferrer">85-Layer CoRE Stack Explorer ↗</a>
+        <div class="geolibre-helper-links">
+          <a class="mini-link" href="https://plugins.qgis.org/plugins/corestack_qgis" target="_blank" rel="noopener noreferrer">QGIS Plugin ↗</a>
+          <a class="mini-link" href="https://www.explorer.core-stack.org/explore_data" target="_blank" rel="noopener noreferrer">85-Layer CoRE Stack Explorer ↗</a>
+        </div>
       </div>
       <div class="geolibre-frame-wrap">
         <div class="geolibre-loading" id="geolibre-loading">Warming up GeoLibre GIS in your browser…</div>
