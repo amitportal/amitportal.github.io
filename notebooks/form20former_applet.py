@@ -22,6 +22,7 @@ app = marimo.App(
 
 @app.cell
 def _():
+    import asyncio
     import base64
     import collections
     import csv
@@ -53,6 +54,7 @@ def _():
         pass
     return (
         Image,
+        asyncio,
         base64,
         collections,
         csv,
@@ -79,6 +81,7 @@ def _():
 @app.cell
 def _(
     Image,
+    asyncio,
     base64,
     collections,
     cv2,
@@ -98,6 +101,37 @@ def _(
     HF_BASE_URL = "https://huggingface.co/amitportal/india-boothresults/resolve/main"
     NANO_NPZ_URL = f"{HF_BASE_URL}/pollsheet_former_nano_fp16.npz"
     CELL_ST_URL = f"{HF_BASE_URL}/form20_visual_cell_v2_fp16.safetensors"
+    EN_PPOCR_ONNX_URL = "https://huggingface.co/SWHL/RapidOCR/resolve/main/PP-OCRv3/en_PP-OCRv3_rec_infer.onnx"
+    ORT_WEB_CDN_BASE = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/"
+    EN_OCR_CHARS = (
+        ["blank"]
+        + [
+            "0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
+            ":", ";", "<", "=", ">", "?", "@",
+            "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M",
+            "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z",
+            "[", "\\", "]", "^", "_", "`",
+            "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m",
+            "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z",
+            "{", "|", "}", "~", "!", '"', "#", "$", "%", "&", "'", "(", ")",
+            "*", "+", ",", "-", ".", "/", " ",
+        ]
+        + [" "]
+    )
+    EN_OCR_DIGIT_INDICES = [EN_OCR_CHARS.index(d) for d in "0123456789"]
+    _EN_OCR_HOMOGLYPHS = {
+        "0": ["O", "o", "D", "Q"],
+        "1": ["I", "l", "|", "i", "!", "]"],
+        "2": ["Z", "z"],
+        "5": ["S", "s"],
+        "6": ["b", "G"],
+        "8": ["B"],
+        "9": ["g", "q"],
+    }
+    EN_OCR_FOLD_MAP = {
+        d_i: [EN_OCR_CHARS.index(d)] + [EN_OCR_CHARS.index(h) for h in _EN_OCR_HOMOGLYPHS.get(d, []) if h in EN_OCR_CHARS]
+        for d_i, d in enumerate("0123456789")
+    }
 
     COL_ROLES_V2 = (
         "serial_no",
@@ -512,10 +546,16 @@ def _(
     def _np_sigmoid(x):
         return 1.0 / (1.0 + np.exp(-np.clip(x, -30.0, 30.0)))
 
-    def _np_mha(h, w_qkv, b_qkv, w_out, b_out, n_heads):
+    def _np_linear(x, w_t, b):
+        shp = x.shape
+        y = np.ascontiguousarray(x).reshape(-1, shp[-1]) @ w_t
+        y += b
+        return y.reshape(*shp[:-1], w_t.shape[1])
+
+    def _np_mha(h, w_qkv_t, b_qkv, w_out_t, b_out, n_heads):
         bsz, seq, d_model = h.shape
         hd = d_model // n_heads
-        qkv = h @ w_qkv.T + b_qkv
+        qkv = _np_linear(h, w_qkv_t, b_qkv)
         q, k, v = np.split(qkv, 3, axis=-1)
         q = q.reshape(bsz, seq, n_heads, hd).transpose(0, 2, 1, 3)
         k = k.reshape(bsz, seq, n_heads, hd).transpose(0, 2, 1, 3)
@@ -523,13 +563,17 @@ def _(
         scores = (q @ k.transpose(0, 1, 3, 2)) * (1.0 / math.sqrt(float(hd)))
         attn = _np_softmax(scores, axis=-1)
         ctx = (attn @ v).transpose(0, 2, 1, 3).reshape(bsz, seq, d_model)
-        return ctx @ w_out.T + b_out
+        return _np_linear(ctx, w_out_t, b_out)
 
     class NumpyPollSheetFormer:
         """Pure-NumPy 2D Axial RowxColumn Transformer runtime for Form20AxialFormer-Nano (7.03 MB FP16 .npz)."""
 
         def __init__(self, weights, *, n_heads=None, conformal_q=0.35):
-            self.w = {k: v.astype(np.float32, copy=False) for k, v in weights.items()}
+            self.w = {k: np.ascontiguousarray(v.astype(np.float32, copy=False)) for k, v in weights.items()}
+            self.wt = {
+                k: (np.ascontiguousarray(v.T) if (k.endswith(".weight") and v.ndim == 2) else v)
+                for k, v in self.w.items()
+            }
             self.d_model = int(self.w["in_proj2.weight"].shape[0])
             self.n_heads = n_heads or (8 if self.d_model >= 256 else 6)
             self.n_layers = sum(1 for k in self.w if k.startswith("layers.") and k.endswith(".row_qkv.weight"))
@@ -542,79 +586,78 @@ def _(
 
         def forward(self, x: np.ndarray) -> dict:
             n_r, n_c, _ = x.shape
+            wt = self.wt
             h = _np_gelu(
                 _np_layer_norm(
-                    x @ self.w["in_proj1.weight"].T + self.w["in_proj1.bias"],
-                    self.w["in_norm.weight"],
-                    self.w["in_norm.bias"],
+                    _np_linear(x, wt["in_proj1.weight"], wt["in_proj1.bias"]),
+                    wt["in_norm.weight"],
+                    wt["in_norm.bias"],
                 )
             )
-            h = h @ self.w["in_proj2.weight"].T + self.w["in_proj2.bias"]
-            h = h + self.w["row_pos"][:n_r, None, :] + self.w["col_pos"][None, :n_c, :]
+            h = _np_linear(h, wt["in_proj2.weight"], wt["in_proj2.bias"])
+            h = h + wt["row_pos"][:n_r, None, :] + wt["col_pos"][None, :n_c, :]
 
             for li in range(self.n_layers):
                 pf = f"layers.{li}."
-                xr = _np_layer_norm(h, self.w[pf + "row_norm1.weight"], self.w[pf + "row_norm1.bias"])
+                xr = _np_layer_norm(h, wt[pf + "row_norm1.weight"], wt[pf + "row_norm1.bias"])
                 h = h + _np_mha(
                     xr,
-                    self.w[pf + "row_qkv.weight"],
-                    self.w[pf + "row_qkv.bias"],
-                    self.w[pf + "row_out.weight"],
-                    self.w[pf + "row_out.bias"],
+                    wt[pf + "row_qkv.weight"],
+                    wt[pf + "row_qkv.bias"],
+                    wt[pf + "row_out.weight"],
+                    wt[pf + "row_out.bias"],
                     self.n_heads,
                 )
-                xr2 = _np_layer_norm(h, self.w[pf + "row_norm2.weight"], self.w[pf + "row_norm2.bias"])
-                h = (
-                    h
-                    + _np_gelu(xr2 @ self.w[pf + "row_ff1.weight"].T + self.w[pf + "row_ff1.bias"])
-                    @ self.w[pf + "row_ff2.weight"].T
-                    + self.w[pf + "row_ff2.bias"]
+                xr2 = _np_layer_norm(h, wt[pf + "row_norm2.weight"], wt[pf + "row_norm2.bias"])
+                h = h + _np_linear(
+                    _np_gelu(_np_linear(xr2, wt[pf + "row_ff1.weight"], wt[pf + "row_ff1.bias"])),
+                    wt[pf + "row_ff2.weight"],
+                    wt[pf + "row_ff2.bias"],
                 )
 
-                ht = h.transpose(1, 0, 2)
-                xc = _np_layer_norm(ht, self.w[pf + "col_norm1.weight"], self.w[pf + "col_norm1.bias"])
+                ht = np.ascontiguousarray(h.transpose(1, 0, 2))
+                xc = _np_layer_norm(ht, wt[pf + "col_norm1.weight"], wt[pf + "col_norm1.bias"])
                 ht = ht + _np_mha(
                     xc,
-                    self.w[pf + "col_qkv.weight"],
-                    self.w[pf + "col_qkv.bias"],
-                    self.w[pf + "col_out.weight"],
-                    self.w[pf + "col_out.bias"],
+                    wt[pf + "col_qkv.weight"],
+                    wt[pf + "col_qkv.bias"],
+                    wt[pf + "col_out.weight"],
+                    wt[pf + "col_out.bias"],
                     self.n_heads,
                 )
-                xc2 = _np_layer_norm(ht, self.w[pf + "col_norm2.weight"], self.w[pf + "col_norm2.bias"])
-                ht = (
-                    ht
-                    + _np_gelu(xc2 @ self.w[pf + "col_ff1.weight"].T + self.w[pf + "col_ff1.bias"])
-                    @ self.w[pf + "col_ff2.weight"].T
-                    + self.w[pf + "col_ff2.bias"]
+                xc2 = _np_layer_norm(ht, wt[pf + "col_norm2.weight"], wt[pf + "col_norm2.bias"])
+                ht = ht + _np_linear(
+                    _np_gelu(_np_linear(xc2, wt[pf + "col_ff1.weight"], wt[pf + "col_ff1.bias"])),
+                    wt[pf + "col_ff2.weight"],
+                    wt[pf + "col_ff2.bias"],
                 )
-                h = ht.transpose(1, 0, 2)
+                h = np.ascontiguousarray(ht.transpose(1, 0, 2))
 
-            h = _np_layer_norm(h, self.w["out_norm.weight"], self.w["out_norm.bias"])
+            h = _np_layer_norm(h, wt["out_norm.weight"], wt["out_norm.bias"])
             col_pool = np.concatenate([h.mean(axis=0), h.max(axis=0)], axis=-1)
             row_pool = np.concatenate([h.mean(axis=1), h.max(axis=1)], axis=-1)
             doc_pool = np.concatenate([col_pool.mean(axis=0), row_pool.mean(axis=0)], axis=-1)
 
-            col_logits = (
-                _np_gelu(col_pool @ self.w["col_head1.weight"].T + self.w["col_head1.bias"])
-                @ self.w["col_head2.weight"].T
-                + self.w["col_head2.bias"]
+            col_logits = _np_linear(
+                _np_gelu(_np_linear(col_pool, wt["col_head1.weight"], wt["col_head1.bias"])),
+                wt["col_head2.weight"],
+                wt["col_head2.bias"],
             )
-            row_logits = (
-                _np_gelu(row_pool @ self.w["row_head1.weight"].T + self.w["row_head1.bias"])
-                @ self.w["row_head2.weight"].T
-                + self.w["row_head2.bias"]
+            row_logits = _np_linear(
+                _np_gelu(_np_linear(row_pool, wt["row_head1.weight"], wt["row_head1.bias"])),
+                wt["row_head2.weight"],
+                wt["row_head2.bias"],
             )
-            anom_logits = (
-                _np_gelu(h @ self.w["anom_head1.weight"].T + self.w["anom_head1.bias"])
-                @ self.w["anom_head2.weight"].T
-                + self.w["anom_head2.bias"]
+            anom_logits = _np_linear(
+                _np_gelu(_np_linear(h, wt["anom_head1.weight"], wt["anom_head1.bias"])),
+                wt["anom_head2.weight"],
+                wt["anom_head2.bias"],
             )
             conf_logit = float(
                 (
-                    _np_gelu(doc_pool @ self.w["conf_head1.weight"].T + self.w["conf_head1.bias"])
-                    @ self.w["conf_head2.weight"].T
-                    + self.w["conf_head2.bias"]
+                    _np_gelu(doc_pool @ wt["conf_head1.weight"] + wt["conf_head1.bias"])
+                    @ wt["conf_head2.weight"]
+                    + wt["conf_head2.bias"]
                 )[0]
             )
             return {
@@ -1000,6 +1043,27 @@ def _(
                         "Status": "Exact Match" if ok else "CONSERVATION MISMATCH — HOLD",
                     }
                 )
+            audited_set = {r_idx for r_idx, _ in drows_indexed}
+            for an in anomalies:
+                ar = int(an["row"])
+                if ar not in audited_set and 0 <= ar < len(rows) and (ar < len(row_roles) and row_roles[ar] in ("booth_data", "partial_edge_booth")):
+                    audited_set.add(ar)
+                    r = rows[ar]
+                    cvals = [_parse_int(r[c]) for c in cand_idxs_a]
+                    c_sum = sum(v for v in cvals if v is not None) if all(v is not None for v in cvals) else None
+                    printed_t = _parse_int(r[target_c]) if target_c is not None else None
+                    delta = (c_sum - printed_t) if (c_sum is not None and printed_t is not None) else None
+                    row_audit.append(
+                        {
+                            "Row": ar,
+                            "Booth": str(r[1] if start_a >= 2 else r[0]) or f"(row {ar})",
+                            "Row Role": row_roles[ar],
+                            "Counted Sum": c_sum,
+                            "Printed Valid/Total": printed_t,
+                            "Delta": delta,
+                            "Status": "ANOMALY ON EDGE/STAMPED ROW — HOLD",
+                        }
+                    )
 
         def _try_ro_truncation_diagnosis():
             cand_pairs = []
@@ -1277,15 +1341,10 @@ def _(
                     weights[pf + "bn2.running_var"],
                 )
                 skip_w = weights.get(pf + "skip.weight")
-                self.folded.append(
-                    (
-                        fw1.transpose(2, 3, 1, 0).copy(),
-                        fb1,
-                        fw2.transpose(2, 3, 1, 0).copy(),
-                        fb2,
-                        skip_w,
-                    )
-                )
+                skip_wt = np.ascontiguousarray(skip_w[:, :, 0, 0].T) if skip_w is not None else None
+                fw1_2d = np.ascontiguousarray(fw1.transpose(2, 3, 1, 0).reshape(-1, fb1.shape[0]))
+                fw2_2d = np.ascontiguousarray(fw2.transpose(2, 3, 1, 0).reshape(-1, fb2.shape[0]))
+                self.folded.append((fw1_2d, np.ascontiguousarray(fb1), fw2_2d, np.ascontiguousarray(fb2), skip_wt))
 
         @staticmethod
         def _fold_bn(cw, bw, bb, bm, bv, eps=1e-5):
@@ -1310,15 +1369,14 @@ def _(
             return cls(weights)
 
         @staticmethod
-        def _conv3x3(x_nhwc, fw_hwio, fb):
-            bsz, h, w, _ = x_nhwc.shape
-            cout = fb.shape[0]
+        def _conv3x3(x_nhwc, fw_2d, fb):
+            bsz, h, w, cin = x_nhwc.shape
             xp = np.pad(x_nhwc, ((0, 0), (1, 1), (1, 1), (0, 0)))
-            out = np.broadcast_to(fb, (bsz, h, w, cout)).copy()
-            for dy in range(3):
-                for dx in range(3):
-                    out += xp[:, dy : dy + h, dx : dx + w, :] @ fw_hwio[dy, dx]
-            return out
+            cols = np.lib.stride_tricks.sliding_window_view(xp, (3, 3), axis=(1, 2))
+            cols = np.ascontiguousarray(cols.transpose(0, 1, 2, 4, 5, 3)).reshape(bsz * h * w, 9 * cin)
+            out = cols @ fw_2d
+            out += fb
+            return out.reshape(bsz, h, w, fb.shape[0])
 
         @staticmethod
         def _maxpool_nhwc(x_nhwc, ph, pw):
@@ -1326,14 +1384,14 @@ def _(
             return x_nhwc.reshape(bsz, h // ph, ph, w // pw, pw, c).max(axis=(2, 4))
 
         def _gru_dir(self, inp, layer: int, sfx: str):
-            wih = self.w[f"rnn.weight_ih_l{layer}{sfx}"].T
-            whh = self.w[f"rnn.weight_hh_l{layer}{sfx}"].T
+            wih = np.ascontiguousarray(self.w[f"rnn.weight_ih_l{layer}{sfx}"].T)
+            whh = np.ascontiguousarray(self.w[f"rnn.weight_hh_l{layer}{sfx}"].T)
             bih = self.w[f"rnn.bias_ih_l{layer}{sfx}"]
             bhh = self.w[f"rnn.bias_hh_l{layer}{sfx}"]
             bsz, steps_n, _ = inp.shape
             hx = np.zeros((bsz, 256), dtype=np.float32)
             outs = []
-            proj_x = inp @ wih + bih
+            proj_x = _np_linear(inp, wih, bih)
             order = range(steps_n) if not sfx else range(steps_n - 1, -1, -1)
             for t in order:
                 gi = proj_x[:, t, :]
@@ -1365,10 +1423,14 @@ def _(
                 )
                 h = (1.0 - prepared.astype(np.float32) / 255.0)[:, :, :, None]
                 for idx, (ph, pw) in enumerate(self.POOLS):
-                    fw1, fb1, fw2, fb2, skip_w = self.folded[idx]
-                    u = _np_gelu(self._conv3x3(h, fw1, fb1))
-                    sk = h @ skip_w[:, :, 0, 0].T if skip_w is not None else h
-                    h = self._maxpool_nhwc(_np_gelu(self._conv3x3(u, fw2, fb2) + sk), ph, pw)
+                    fw1_2d, fb1, fw2_2d, fb2, skip_wt = self.folded[idx]
+                    u = _np_gelu(self._conv3x3(h, fw1_2d, fb1))
+                    if skip_wt is not None:
+                        bsz_s, hs, ws, cs = h.shape
+                        sk = (np.ascontiguousarray(h).reshape(-1, cs) @ skip_wt).reshape(bsz_s, hs, ws, skip_wt.shape[1])
+                    else:
+                        sk = h
+                    h = self._maxpool_nhwc(_np_gelu(self._conv3x3(u, fw2_2d, fb2) + sk), ph, pw)
 
                 seq = h[:, 0, :, :]
                 for layer in (0, 1):
@@ -1446,13 +1508,32 @@ def _(
         with urllib.request.urlopen(req, timeout=60) as resp:
             return resp.read()
 
-    @functools.lru_cache(maxsize=1)
-    def load_axial_nano() -> NumpyPollSheetFormer:
-        return NumpyPollSheetFormer.from_npz_bytes(_fetch_bytes(NANO_NPZ_URL), conformal_q=0.35)
+    async def _fetch_bytes_async(url: str) -> bytes:
+        if sys.platform == "emscripten":
+            import js
 
-    @functools.lru_cache(maxsize=1)
-    def load_visual_cell_v2() -> NumpyVisualCellNetV2:
-        return NumpyVisualCellNetV2.from_safetensors_bytes(_fetch_bytes(CELL_ST_URL))
+            resp = await js.fetch(url)
+            if not resp.ok:
+                raise RuntimeError(f"HTTP {resp.status} fetching {url}")
+            ab = await resp.arrayBuffer()
+            return bytes(js.Uint8Array.new(ab).to_py())
+        return _fetch_bytes(url)
+
+    _MODEL_CACHE = {}
+
+    async def load_axial_nano() -> NumpyPollSheetFormer:
+        if "axial" not in _MODEL_CACHE:
+            _MODEL_CACHE["axial"] = NumpyPollSheetFormer.from_npz_bytes(
+                await _fetch_bytes_async(NANO_NPZ_URL), conformal_q=0.35
+            )
+        return _MODEL_CACHE["axial"]
+
+    async def load_visual_cell_v2() -> NumpyVisualCellNetV2:
+        if "vcell" not in _MODEL_CACHE:
+            _MODEL_CACHE["vcell"] = NumpyVisualCellNetV2.from_safetensors_bytes(
+                await _fetch_bytes_async(CELL_ST_URL)
+            )
+        return _MODEL_CACHE["vcell"]
 
     def _bands(values: np.ndarray, threshold: float, gap: int = 4) -> list:
         groups = []
@@ -1677,58 +1758,94 @@ def _(
         finally:
             doc.close()
 
+    def _estimate_skew_proj(gray_in: np.ndarray, max_angle: float = 6.0) -> float:
+        """Fast projection-variance deskew (-6..+6 deg) on downscaled adaptive binary (~25 ms vs 9,000 ms Hough)."""
+        h, w = gray_in.shape[:2]
+        scale = min(1.0, 800.0 / max(1, max(h, w)))
+        small = (
+            cv2.resize(gray_in, (max(32, int(w * scale)), max(32, int(h * scale))), interpolation=cv2.INTER_AREA)
+            if scale < 1.0
+            else gray_in
+        )
+        sh, sw = small.shape[:2]
+        sbin = cv2.adaptiveThreshold(small, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 21, 10)
+        center = (sw / 2.0, sh / 2.0)
+
+        def _score(ang: float) -> float:
+            if abs(ang) < 1e-4:
+                rot = sbin
+            else:
+                rot = cv2.warpAffine(
+                    sbin, cv2.getRotationMatrix2D(center, ang, 1.0), (sw, sh), flags=cv2.INTER_LINEAR, borderValue=0
+                )
+            return float(np.var(rot.sum(axis=1, dtype=np.float64)))
+
+        best_c = float(max(np.arange(-max_angle, max_angle + 0.01, 0.5), key=_score))
+        best_f = float(max(np.arange(best_c - 0.5, best_c + 0.501, 0.08), key=_score))
+        return round(best_f, 3)
+
     def _detect_single_orientation_grid(gray_in: np.ndarray):
-        """OpenCV adaptive ruled-table detector with Hough deskew (-6..+6 deg) and gridline erasure."""
+        """Fast OpenCV ruled-table detector with projection-variance deskew, table-band verticals, and line erasure."""
         if hasattr(cv2, "setNumThreads"):
             cv2.setNumThreads(1)
         gray = cv2.cvtColor(gray_in, cv2.COLOR_BGR2GRAY) if gray_in.ndim == 3 else gray_in
         h, w = gray.shape[:2]
-        binary = cv2.adaptiveThreshold(
-            gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 31, 15
-        )
-        lines = cv2.HoughLinesP(binary, 1, np.pi / 1800, 90, minLineLength=max(60, w // 4), maxLineGap=25)
-        angles = []
-        if lines is not None:
-            for x1, y1, x2, y2 in lines.reshape(-1, 4):
-                if abs(x2 - x1) > w // 5:
-                    ang = float(np.degrees(np.arctan2(y2 - y1, x2 - x1)))
-                    if abs(ang) <= 6.0:
-                        angles.append(ang)
-        angle = float(np.median(angles)) if angles else 0.0
-        if abs(angle) > 0.08:
+        angle = _estimate_skew_proj(gray, max_angle=6.0)
+        if abs(angle) > 0.05:
             mat = cv2.getRotationMatrix2D((w / 2.0, h / 2.0), angle, 1.0)
-            gray = cv2.warpAffine(gray, mat, (w, h), borderValue=255)
-            binary = cv2.adaptiveThreshold(
-                gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 31, 15
-            )
+            gray = cv2.warpAffine(gray, mat, (w, h), flags=cv2.INTER_LINEAR, borderValue=255)
+        binary = cv2.adaptiveThreshold(
+            gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 31, 14
+        )
         hk = cv2.getStructuringElement(cv2.MORPH_RECT, (max(25, w // 14), 1))
-        vk = cv2.getStructuringElement(cv2.MORPH_RECT, (1, max(25, h // 14)))
         horiz = cv2.morphologyEx(binary, cv2.MORPH_OPEN, hk)
-        vert = cv2.morphologyEx(binary, cv2.MORPH_OPEN, vk)
 
         ys = []
-        xs = []
-        for h_frac in (0.48, 0.35, 0.25):
+        for h_frac in (0.45, 0.35, 0.25):
             ys = _bands((horiz > 0).sum(axis=1), w * h_frac, gap=4)
             if len(ys) >= 5:
                 break
-        for v_frac in (0.20, 0.14, 0.10):
-            xs = _bands((vert > 0).sum(axis=0), h * v_frac, gap=4)
-            if len(xs) >= 6:
-                break
-
-        counts = (horiz > 0).sum(axis=1)
-        if ys and counts.max() > 0:
-            longest = int(np.argmax(counts))
-            pixels = np.flatnonzero(horiz[longest] > 0)
-            if len(pixels) >= 2:
-                xs = [x for x in xs if int(pixels[0]) - 8 <= x <= int(pixels[-1]) + 8]
-
-        if len(xs) < 6 or len(ys) < 5 or len(xs) > 56 or len(ys) > 170:
+        if len(ys) < 5 or len(ys) > 170:
             return None
 
+        top_y, bot_y = ys[0], ys[-1]
+        table_h = max(1, bot_y - top_y)
+        y_lo = max(0, top_y - 3)
+        y_hi = min(h, bot_y + 4)
+        h_cols = np.flatnonzero((horiz[y_lo:y_hi, :] > 0).sum(axis=0) >= max(2, len(ys) // 3))
+        if len(h_cols) < 20:
+            return None
+        x_left, x_right = int(h_cols[0]), int(h_cols[-1])
+
+        # Vertical morphology strictly inside the detected table y-band (handles short final pages accurately!)
+        tbl_bin = binary[y_lo:y_hi, :]
+        med_rh = float(np.median(np.diff(ys))) if len(ys) >= 3 else 20.0
+        vk_len = max(22, max(int(med_rh * 2.4), min(80, table_h // 5)))
+        vk = cv2.getStructuringElement(cv2.MORPH_RECT, (1, vk_len))
+        vert_band = cv2.morphologyEx(tbl_bin, cv2.MORPH_OPEN, vk)
+
+        xs = []
+        for v_frac in (0.35, 0.25, 0.16, 0.10):
+            xs = [
+                x
+                for x in _bands((vert_band > 0).sum(axis=0), table_h * v_frac, gap=5)
+                if x_left - 10 <= x <= x_right + 10
+            ]
+            if len(xs) >= 6:
+                break
+        if xs:
+            if xs[0] - x_left > 18:
+                xs = [x_left] + xs
+            if x_right - xs[-1] > 18:
+                xs = xs + [x_right]
+
+        if len(xs) < 6 or len(xs) > 56:
+            return None
+
+        vert_full = np.zeros_like(horiz)
+        vert_full[y_lo:y_hi, :] = vert_band
         cleaned_gray = gray.copy()
-        grid_mask = cv2.dilate(horiz | vert, np.ones((3, 3), np.uint8)) > 0
+        grid_mask = cv2.dilate(horiz | vert_full, np.ones((3, 3), np.uint8)) > 0
         cleaned_gray[grid_mask] = 255
         return {
             "gray": gray,
@@ -1740,108 +1857,502 @@ def _(
             "n_rows": len(ys) - 1,
         }
 
-    def extract_visual_grid_from_gray(gray: np.ndarray, cell_net: NumpyVisualCellNetV2):
-        """OpenCV 4-way orientation + Hough deskew + gridline erasure + Form20VisualCellNetV2 scan reader."""
-        rot_map = [
-            (0, None),
-            (90, cv2.ROTATE_90_CLOCKWISE),
-            (270, cv2.ROTATE_90_COUNTERCLOCKWISE),
-            (180, cv2.ROTATE_180),
-        ]
+    def _decode_en_ctc_text(probs: np.ndarray) -> str:
+        ids = probs.argmax(axis=-1)
+        out = []
+        prev = 0
+        n_ch = len(EN_OCR_CHARS)
+        for idx in ids:
+            ii = int(idx)
+            if ii != 0 and ii != prev and ii < n_ch:
+                out.append(EN_OCR_CHARS[ii])
+            prev = ii
+        return "".join(out).strip()
+
+    def _decode_en_ctc_numeric(probs: np.ndarray) -> str:
+        """CTC decode for numeric vote cells: preserves CTC blank probability and folds homoglyphs into 0-9."""
+        t_steps = probs.shape[0]
+        p_blank = probs[:, 0]
+        d_probs = np.zeros((t_steps, 10), dtype=np.float32)
+        for d_i, idxs in EN_OCR_FOLD_MAP.items():
+            d_probs[:, d_i] = probs[:, idxs].sum(axis=-1)
+        ids = []
+        for t in range(t_steps):
+            if float(p_blank[t]) >= 0.50:
+                ids.append(0)
+            else:
+                best_d = int(np.argmax(d_probs[t]))
+                if float(d_probs[t, best_d]) >= 0.08:
+                    ids.append(best_d + 1)
+                else:
+                    raw_id = int(np.argmax(probs[t]))
+                    ids.append(EN_OCR_DIGIT_INDICES.index(raw_id) + 1 if raw_id in EN_OCR_DIGIT_INDICES else 0)
+        out = []
+        prev = 0
+        for idx in ids:
+            if idx != 0 and idx != prev:
+                out.append(str(idx - 1))
+            prev = idx
+        return "".join(out)
+
+    def _clean_and_tight_crop(sub: np.ndarray):
+        """Remove tiny isolated dust and 1-2px residual border specks, returning tight grayscale ink crop or None (blank)."""
+        h, w = sub.shape[:2]
+        if h < 4 or w < 4:
+            return None
+        med = int(np.median(sub))
+        thr = min(195, max(120, med - 28))
+        ink = (sub < thr).astype(np.uint8)
+        n_cc, labels, stats, _ = cv2.connectedComponentsWithStats(ink, connectivity=8)
+        keep = np.zeros_like(ink)
+        kept_any = False
+        for ci in range(1, n_cc):
+            x, y, cw, ch, area = stats[ci]
+            if area < 4:
+                continue
+            touches_border = x == 0 or y == 0 or (x + cw) == w or (y + ch) == h
+            if touches_border and (cw <= 2 or ch <= 2) and area < 25:
+                continue
+            keep[labels == ci] = 1
+            kept_any = True
+        if not kept_any:
+            return None
+        ry, rx = np.where(keep > 0)
+        ih = int(ry.max() - ry.min() + 1)
+        iw = int(rx.max() - rx.min() + 1)
+        pad_y = max(2, int(0.18 * ih))
+        pad_x = max(3, int(0.25 * ih))
+        y0 = max(0, int(ry.min()) - pad_y)
+        y1 = min(h, int(ry.max()) + pad_y + 1)
+        x0 = max(0, int(rx.min()) - pad_x)
+        x1 = min(w, int(rx.max()) + pad_x + 1)
+        out = sub.copy()
+        out[(ink > 0) & (keep == 0)] = med
+        return out[y0:y1, x0:x1], (ih, iw)
+
+    def _split_header_lines(sub: np.ndarray) -> list:
+        """Split tall multi-line column header cells into horizontal single-line crops."""
+        h, w = sub.shape[:2]
+        if h < 20:
+            res = _clean_and_tight_crop(sub)
+            return [res[0]] if res is not None else []
+        med = int(np.median(sub))
+        ink = (sub < min(195, max(120, med - 25))).astype(np.uint8)
+        row_sum = ink.sum(axis=1)
+        lines = []
+        in_line = False
+        y_start = 0
+        for y in range(h):
+            if row_sum[y] >= 2 and not in_line:
+                in_line = True
+                y_start = y
+            elif row_sum[y] < 2 and in_line:
+                if y - y_start >= 5:
+                    lines.append((max(0, y_start - 2), min(h, y + 2)))
+                in_line = False
+        if in_line and h - y_start >= 5:
+            lines.append((max(0, y_start - 2), h))
+        crops = []
+        for y0, y1 in lines:
+            res = _clean_and_tight_crop(sub[y0:y1, :])
+            if res is not None:
+                crops.append(res[0])
+        return crops
+
+    def _prep_ppocr_crop(s: np.ndarray, target_w: int = 64, target_h: int = 48) -> np.ndarray:
+        h, w = s.shape[:2]
+        scale = min(float(target_h) / max(1, h), float(target_w) / max(1, w))
+        nw = max(1, min(target_w, round(w * scale)))
+        nh = max(1, min(target_h, round(h * scale)))
+        res = cv2.resize(s, (nw, nh), interpolation=cv2.INTER_CUBIC if scale > 1.0 else cv2.INTER_AREA)
+        bg = int(np.percentile(s, 90)) if s.size else 255
+        pad_val = max(242, bg) if target_w >= 80 else bg
+        canvas = np.full((target_h, target_w), pad_val, dtype=np.uint8)
+        y0 = (target_h - nh) // 2
+        canvas[y0 : y0 + nh, :nw] = res
+        x = (canvas.astype(np.float32) / 255.0 - 0.5) / 0.5
+        return np.stack([x, x, x], axis=0)
+
+    def _crop_descriptor(tc: np.ndarray, sz: tuple = (16, 16)) -> np.ndarray:
+        d = (255.0 - cv2.resize(tc, sz, interpolation=cv2.INTER_AREA).astype(np.float32)).ravel()
+        d -= d.mean()
+        nrm = float(np.linalg.norm(d))
+        return (d / nrm) if nrm > 1e-6 else d
+
+    class FastScanOcrEngine:
+        """Cross-platform ONNX scan reader: onnxruntime-web (WASM SIMD) in browser, onnxruntime/cv2.dnn on desktop."""
+
+        def __init__(self, backend: str, sess, *, in_name: str = "x", out_name: str = "", ort_mod=None):
+            self.backend = backend
+            self.sess = sess
+            self.in_name = in_name
+            self.out_name = out_name
+            self.ort_mod = ort_mod
+
+        async def run_batch(self, batch_np: np.ndarray) -> np.ndarray:
+            arr = np.ascontiguousarray(batch_np, dtype=np.float32)
+            if self.backend == "ort_web":
+                import js
+                from pyodide.ffi import to_js
+
+                bsz, ch, hh, ww = arr.shape
+                buf_js = to_js(memoryview(arr.ravel()))
+                t_in = None
+                out_t = None
+                try:
+                    f32 = js.Float32Array.new(buf_js.buffer, buf_js.byteOffset, arr.size)
+                    t_in = self.ort_mod.Tensor.new("float32", f32, to_js([bsz, ch, hh, ww]))
+                    feeds = js.Object.fromEntries(to_js([[self.in_name, t_in]]))
+                    res = await self.sess.run(feeds)
+                    out_t = getattr(res, self.out_name)
+                    dims = [int(d) for d in out_t.dims]
+                    return np.array(out_t.data.to_py(), dtype=np.float32).reshape(dims)
+                finally:
+                    if t_in is not None and hasattr(t_in, "dispose"):
+                        t_in.dispose()
+                    if out_t is not None and hasattr(out_t, "dispose"):
+                        out_t.dispose()
+            if self.backend == "ort_py":
+                return self.sess.run(None, {self.in_name: arr})[0]
+            # Desktop OpenCV DNN fallback
+            self.sess.setInput(arr)
+            return self.sess.forward()
+
+    _SCAN_OCR_SINGLETON = {}
+
+    async def load_fast_scan_ocr() -> FastScanOcrEngine:
+        if "engine" in _SCAN_OCR_SINGLETON:
+            return _SCAN_OCR_SINGLETON["engine"]
+        if sys.platform == "emscripten":
+            import js
+            from pyodide.ffi import to_js
+
+            ort = await js.eval(f'import("{ORT_WEB_CDN_BASE}ort.min.mjs")')
+            ort.env.wasm.wasmPaths = ORT_WEB_CDN_BASE
+            ort.env.wasm.numThreads = 1
+            ort.env.wasm.simd = True
+            resp = await js.fetch(EN_PPOCR_ONNX_URL)
+            if not resp.ok:
+                raise RuntimeError(f"HTTP {resp.status} fetching ONNX scan reader")
+            ab = await resp.arrayBuffer()
+            u8 = js.Uint8Array.new(ab)
+            opts = to_js({"executionProviders": ["wasm"]}, dict_converter=js.Object.fromEntries)
+            sess = await ort.InferenceSession.create(u8, opts)
+            eng = FastScanOcrEngine(
+                "ort_web",
+                sess,
+                in_name=str(sess.inputNames[0]),
+                out_name=str(sess.outputNames[0]),
+                ort_mod=ort,
+            )
+            _SCAN_OCR_SINGLETON["engine"] = eng
+            return eng
+
+        raw = _fetch_bytes(EN_PPOCR_ONNX_URL)
+        try:
+            import onnxruntime as ort_py
+
+            sess = ort_py.InferenceSession(raw, providers=["CPUExecutionProvider"])
+            eng = FastScanOcrEngine("ort_py", sess, in_name=sess.get_inputs()[0].name)
+        except ImportError:
+            import os
+            import tempfile
+
+            with tempfile.NamedTemporaryFile(suffix=".onnx", delete=False) as tf:
+                tf.write(raw)
+                tmp_p = tf.name
+            try:
+                net = cv2.dnn.readNetFromONNX(tmp_p)
+            finally:
+                try:
+                    os.unlink(tmp_p)
+                except OSError:
+                    pass
+            eng = FastScanOcrEngine("cv2_dnn", net)
+        _SCAN_OCR_SINGLETON["engine"] = eng
+        return eng
+
+    def new_scan_ocr_cache() -> dict:
+        return {
+            "narrow_vecs": [],
+            "narrow_ratios": [],
+            "narrow_probs": [],
+            "hdr_vecs": [],
+            "hdr_ratios": [],
+            "hdr_texts": [],
+        }
+
+    async def extract_visual_grid_from_gray_async(
+        gray: np.ndarray,
+        ocr_engine: FastScanOcrEngine,
+        *,
+        scan_cache: dict = None,
+        progress_cb=None,
+    ):
+        """Fast 4-way orientation + projection deskew + table-band gridline erasure + ONNX scan reader."""
+        if scan_cache is None:
+            scan_cache = new_scan_ocr_cache()
+        if progress_cb:
+            progress_cb("Detecting table orientation & ruled grid...")
+        await asyncio.sleep(0)
+
+        # Probe only 0° and 90° CW (180° and 270° share identical gridlines and are resolved below)
         best = None
         best_sc = -1.0
-        for deg, code in rot_map:
+        for deg, code in ((0, None), (90, cv2.ROTATE_90_CLOCKWISE)):
             im_r = gray if code is None else cv2.rotate(gray, code)
             g = _detect_single_orientation_grid(im_r)
             if g is None:
                 continue
             aspect_bonus = 1.15 if im_r.shape[1] >= im_r.shape[0] else 1.0
-            zero_deg_bonus = 1.05 if deg == 0 else 1.0
+            zero_deg_bonus = 1.04 if deg == 0 else 1.0
             sc = float(g["n_cols"] * g["n_rows"]) * aspect_bonus * zero_deg_bonus
             if sc > best_sc:
                 best_sc = sc
                 g["rotation_degrees"] = deg
                 best = g
         if best is None:
-            return [], [], gray, {}
+            return [], [], gray, {}, {}
 
-        def _recognize_grid(g_obj):
-            xs, ys, cleaned = g_obj["xs"], g_obj["ys"], g_obj["cleaned_gray"]
-            nr, nc = len(ys) - 1, len(xs) - 1
-            rmat = [[""] * nc for _ in range(nr)]
-            bmask = [[True] * nc for _ in range(nr)]
-            crops = []
-            pos = []
-            for r in range(nr):
-                for c in range(nc):
-                    x0, y0, x1, y1 = xs[c], ys[r], xs[c + 1], ys[r + 1]
-                    sub = cleaned[y0 + 2 : max(y0 + 3, y1 - 2), x0 + 2 : max(x0 + 3, x1 - 2)]
-                    ink = (sub < 175).astype(np.uint8)
-                    if sub.size == 0 or float(ink.mean()) < 0.0025 or int(ink.sum()) < 6:
-                        continue
+        # Fast 180-degree disambiguation using 10 sample interior crops (upright vs 180° rotated)
+        xs0, ys0, cl0 = best["xs"], best["ys"], best["cleaned_gray"]
+        nr0, nc0 = len(ys0) - 1, len(xs0) - 1
+        sample_crops = []
+        r_start = min(2, nr0)
+        r_step = max(1, (nr0 - r_start) // 6)
+        for r in range(r_start, nr0, r_step):
+            for c in range(1, nc0):
+                sub = cl0[ys0[r] + 1 : max(ys0[r] + 2, ys0[r + 1] - 1), xs0[c] + 1 : max(xs0[c] + 2, xs0[c + 1] - 1)]
+                res = _clean_and_tight_crop(sub)
+                if res is not None and res[1][1] >= res[1][0] * 0.9:
+                    sample_crops.append(res[0])
+                    if len(sample_crops) >= 10:
+                        break
+            if len(sample_crops) >= 10:
+                break
+        if len(sample_crops) >= 4:
+            blobs_0 = [_prep_ppocr_crop(tc, target_w=64, target_h=48) for tc in sample_crops]
+            blobs_180 = [_prep_ppocr_crop(cv2.rotate(tc, cv2.ROTATE_180), target_w=64, target_h=48) for tc in sample_crops]
+            preds_ori = await ocr_engine.run_batch(np.stack(blobs_0 + blobs_180, axis=0))
+            n_s = len(sample_crops)
+
+            def _ori_score(preds_slice):
+                tot_s = 0.0
+                for p in preds_slice:
+                    txt = _decode_en_ctc_text(p)
+                    non_blank = p[:, 0] < 0.5
+                    conf = float(p[non_blank].max(axis=-1).mean()) if np.any(non_blank) else 0.0
+                    tot_s += conf * (1.2 if (txt and txt.isdigit()) else (0.5 if txt else 0.0))
+                return tot_s
+
+            sc0 = _ori_score(preds_ori[:n_s])
+            sc180 = _ori_score(preds_ori[n_s:])
+            r_heights = np.diff(ys0)
+            hdr_at_bottom = len(r_heights) >= 6 and float(r_heights[-3:].max()) > float(r_heights[:3].max()) * 1.35
+            if sc180 > sc0 * 1.15 or (hdr_at_bottom and sc180 >= sc0 * 0.92):
+                flipped = cv2.rotate(best["gray"], cv2.ROTATE_180)
+                g_flip = _detect_single_orientation_grid(flipped)
+                if g_flip is not None:
+                    g_flip["rotation_degrees"] = (best["rotation_degrees"] + 180) % 360
+                    best = g_flip
+
+        xs, ys, cleaned = best["xs"], best["ys"], best["cleaned_gray"]
+        nr, nc = len(ys) - 1, len(xs) - 1
+        rmat = [[""] * nc for _ in range(nr)]
+        bmask = [[True] * nc for _ in range(nr)]
+        med_rh = float(np.median(np.diff(ys))) if len(ys) >= 3 else 20.0
+        hdr_rows = [r for r in range(min(4, nr)) if r < 2 or (ys[r + 1] - ys[r]) > med_rh * 1.45]
+        body_start = (max(hdr_rows) + 1) if hdr_rows else 2
+
+        # 1. Header lines with cross-page visual caching
+        hdr_new_blobs = []
+        hdr_new_meta = []
+        hdr_parts = {}
+        h_vecs = np.asarray(scan_cache["hdr_vecs"], dtype=np.float32) if scan_cache["hdr_vecs"] else None
+        h_rats = np.asarray(scan_cache["hdr_ratios"], dtype=np.float32) if scan_cache["hdr_ratios"] else None
+        for r in hdr_rows:
+            for c in range(nc):
+                sub = cleaned[ys[r] + 1 : max(ys[r] + 2, ys[r + 1] - 1), xs[c] + 1 : max(xs[c] + 2, xs[c + 1] - 1)]
+                for lc in _split_header_lines(sub):
                     bmask[r][c] = False
-                    if r < 3 and sub.shape[0] > sub.shape[1] * 1.6:
-                        sub = cv2.rotate(sub, cv2.ROTATE_90_CLOCKWISE)
-                    crops.append(sub)
-                    pos.append((r, c))
-            if not crops:
-                return rmat, bmask, []
-            ctc_np, ori_np, blk_np = cell_net.forward_raw_batch(crops, batch_size=32)
-            orients = []
-            for j, (r, c) in enumerate(pos):
-                p_blk = float(_np_sigmoid(blk_np[j]))
-                if p_blk >= 0.55:
-                    bmask[r][c] = True
-                    continue
-                ori_deg = int(np.argmax(ori_np[j])) * 90
-                if r >= 2:
-                    orients.append(ori_deg)
-                logits = ctc_np[j]
-                ids = logits.argmax(axis=-1).tolist()
-                out_ch, prev = [], 0
-                for idx in ids:
-                    if idx != 0 and idx != prev:
-                        out_ch.append(VISION_CHARS[idx - 1])
-                    prev = idx
-                txt = "".join(out_ch).strip()
-                if r >= 2 and c >= 2 and not txt.isdigit():
-                    if sum(1 for ch in txt if ch.isalpha() and ch not in "IOBSZ") == 0:
-                        sids = logits[:, VISION_NUM_IDXS].argmax(axis=-1).tolist()
-                        nout, prev = [], 0
-                        for idx in sids:
-                            if idx != 0 and idx != prev:
-                                nout.append(VISION_CHARS[idx - 1])
-                            prev = idx
-                        if nout:
-                            txt = "".join(nout)
-                elif r >= 2 and c == 0 and txt in ("I", "l"):
-                    txt = "1"
-                rmat[r][c] = txt
-            return rmat, bmask, orients
+                    lh, lw = lc.shape[:2]
+                    lrat = lw / max(1.0, float(lh))
+                    lvec = _crop_descriptor(lc, (24, 12))
+                    hit_txt = None
+                    if h_vecs is not None and len(h_vecs) > 0:
+                        sims = h_vecs @ lvec
+                        bk = int(np.argmax(sims))
+                        if float(sims[bk]) >= 0.945 and abs(float(h_rats[bk]) - lrat) <= 0.14 * max(1.0, lrat):
+                            hit_txt = scan_cache["hdr_texts"][bk]
+                    if hit_txt is not None:
+                        hdr_parts.setdefault((r, c), []).append(hit_txt)
+                    else:
+                        slot = len(hdr_parts.setdefault((r, c), []))
+                        hdr_parts[(r, c)].append("")
+                        hdr_new_blobs.append(_prep_ppocr_crop(lc, target_w=160, target_h=48))
+                        hdr_new_meta.append((r, c, slot, lvec, lrat))
 
-        rmat, bmask, body_orients = _recognize_grid(best)
-        if len(body_orients) >= 12:
-            dom_ori, dom_cnt = collections.Counter(body_orients).most_common(1)[0]
-            if dom_ori in (90, 180, 270) and dom_cnt / len(body_orients) >= 0.45:
-                undo_code = {
-                    90: cv2.ROTATE_90_COUNTERCLOCKWISE,
-                    180: cv2.ROTATE_180,
-                    270: cv2.ROTATE_90_CLOCKWISE,
-                }[dom_ori]
-                rot_im = cv2.rotate(best["gray"], undo_code)
-                g2 = _detect_single_orientation_grid(rot_im)
-                if g2 is not None:
-                    g2["rotation_degrees"] = (best["rotation_degrees"] + (360 - dom_ori)) % 360
-                    best = g2
-                    rmat, bmask, _ = _recognize_grid(best)
+        if hdr_new_blobs:
+            if progress_cb:
+                progress_cb(f"Reading {len(hdr_new_blobs)} column header lines...")
+            await asyncio.sleep(0)
+            for i in range(0, len(hdr_new_blobs), 32):
+                chunk = np.stack(hdr_new_blobs[i : i + 32], axis=0)
+                preds = await ocr_engine.run_batch(chunk)
+                for j, p in enumerate(preds):
+                    r, c, slot, lvec, lrat = hdr_new_meta[i + j]
+                    txt = _decode_en_ctc_text(p)
+                    hdr_parts[(r, c)][slot] = txt
+                    scan_cache["hdr_vecs"].append(lvec)
+                    scan_cache["hdr_ratios"].append(lrat)
+                    scan_cache["hdr_texts"].append(txt)
+                await asyncio.sleep(0)
+        for (r, c), parts in hdr_parts.items():
+            rmat[r][c] = " ".join(p for p in parts if p).strip()
+
+        # 2. Body cells with strict blank preservation + narrow single-digit cross-page caching
+        cell_crops = {}
+        to_ocr = []
+        cached_assign = []
+        gmat = np.asarray(scan_cache["narrow_vecs"], dtype=np.float32) if scan_cache["narrow_vecs"] else None
+        grats = np.asarray(scan_cache["narrow_ratios"], dtype=np.float32) if scan_cache["narrow_ratios"] else None
+
+        for r in range(body_start, nr):
+            for c in range(nc):
+                sub = cleaned[ys[r] + 1 : max(ys[r] + 2, ys[r + 1] - 1), xs[c] + 1 : max(xs[c] + 2, xs[c + 1] - 1)]
+                res = _clean_and_tight_crop(sub)
+                if res is None:
+                    continue
+                tc, (ih, iw) = res
+                bmask[r][c] = False
+                rat = iw / max(1.0, float(ih))
+                cell_crops[(r, c)] = (tc, rat)
+                if c >= 1 and rat <= 1.25:
+                    d = _crop_descriptor(tc, (16, 16))
+                    if gmat is not None and len(gmat) > 0:
+                        sims = gmat @ d
+                        bk = int(np.argmax(sims))
+                        if float(sims[bk]) >= 0.96 and abs(float(grats[bk]) - rat) <= 0.12:
+                            cached_assign.append((r, c, bk))
+                            continue
+                    to_ocr.append((r, c, tc, rat, d))
+                else:
+                    to_ocr.append((r, c, tc, rat, None))
+
+        # Deduplicate newly seen narrow glyphs within this page
+        new_reps = []
+        to_ocr_map = []
+        for ti, (r, c, tc, rat, d) in enumerate(to_ocr):
+            if d is not None:
+                hit = -1
+                for ri_k, (_, rd, rrat) in enumerate(new_reps):
+                    if float(rd @ d) >= 0.96 and abs(rrat - rat) <= 0.12:
+                        hit = ri_k
+                        break
+                if hit >= 0:
+                    to_ocr_map.append(hit)
+                    continue
+                to_ocr_map.append(len(new_reps))
+                new_reps.append((ti, d, rat))
+            else:
+                to_ocr_map.append(-1)
+
+        run_items = []
+        for ri_k, (ti, d, rat) in enumerate(new_reps):
+            run_items.append(("rep", ri_k, to_ocr[ti][2], 48))
+        for ti, (r, c, tc, rat, d) in enumerate(to_ocr):
+            if to_ocr_map[ti] == -1:
+                tw = 64 if rat <= 2.4 else 80
+                run_items.append(("raw", ti, tc, tw))
+
+        rep_out_probs = [None] * len(new_reps)
+        raw_out_probs = {}
+        done_cells = 0
+        total_run = len(run_items)
+        for tw_grp in (48, 64, 80):
+            grp = [it for it in run_items if it[3] == tw_grp]
+            for i in range(0, len(grp), 32):
+                chunk = grp[i : i + 32]
+                if progress_cb:
+                    progress_cb(
+                        f"Reading unique cells ({done_cells}/{total_run} · {len(cached_assign)} matched from cache)..."
+                    )
+                await asyncio.sleep(0)
+                batch = np.stack([_prep_ppocr_crop(it[2], target_w=tw_grp, target_h=48) for it in chunk], axis=0)
+                preds = await ocr_engine.run_batch(batch)
+                for j, it in enumerate(chunk):
+                    if it[0] == "rep":
+                        rep_out_probs[it[1]] = preds[j]
+                    else:
+                        raw_out_probs[it[1]] = preds[j]
+                done_cells += len(chunk)
+
+        for ri_k, (_, d, rat) in enumerate(new_reps):
+            scan_cache["narrow_vecs"].append(d)
+            scan_cache["narrow_ratios"].append(rat)
+            scan_cache["narrow_probs"].append(rep_out_probs[ri_k])
+
+        for r, c, gidx in cached_assign:
+            rmat[r][c] = _decode_en_ctc_numeric(scan_cache["narrow_probs"][gidx])
+        for ti, (r, c, tc, rat, d) in enumerate(to_ocr):
+            p = rep_out_probs[to_ocr_map[ti]] if to_ocr_map[ti] >= 0 else raw_out_probs[ti]
+            rmat[r][c] = _decode_en_ctc_text(p) if c == 0 else _decode_en_ctc_numeric(p)
 
         meta = {
             "rotation_degrees": best["rotation_degrees"],
             "deskew_degrees": best["deskew_degrees"],
             "n_rows": best["n_rows"],
             "n_cols": best["n_cols"],
+            "ocr_cells": total_run + len(hdr_new_blobs),
+            "cached_cells": len(cached_assign),
+            "backend": ocr_engine.backend,
         }
-        return rmat, bmask, best["gray"], meta
+        return rmat, bmask, best["gray"], meta, cell_crops
+
+    async def recheck_scan_rows_async(
+        rows_mat: list,
+        row_indices: list,
+        cell_crops: dict,
+        ocr_engine: FastScanOcrEngine,
+    ) -> int:
+        """Pass 2 unclustered pixel re-read on conservation-mismatched rows (never alters or solves digits)."""
+        retry_items = []
+        n_cols = len(rows_mat[0]) if rows_mat else 0
+        for rr in row_indices:
+            if rr < 0 or rr >= len(rows_mat):
+                continue
+            for cc in range(1, n_cols):
+                if (rr, cc) in cell_crops:
+                    tc, rat = cell_crops[(rr, cc)]
+                    retry_items.append((rr, cc, tc, 64 if rat <= 2.4 else 80))
+        if not retry_items:
+            return 0
+        for tw_grp in (64, 80):
+            grp = [it for it in retry_items if it[3] == tw_grp]
+            for i in range(0, len(grp), 32):
+                chunk = grp[i : i + 32]
+                batch = np.stack([_prep_ppocr_crop(it[2], target_w=tw_grp, target_h=48) for it in chunk], axis=0)
+                preds = await ocr_engine.run_batch(batch)
+                for j, it in enumerate(chunk):
+                    rows_mat[it[0]][it[1]] = _decode_en_ctc_numeric(preds[j])
+                await asyncio.sleep(0)
+        return len(retry_items)
+
+    _PDF_WORK_CACHE = collections.OrderedDict()
+
+    def get_pdf_work_cache(fbytes: bytes) -> dict:
+        key = hashlib.sha256(fbytes).hexdigest()[:16]
+        if key in _PDF_WORK_CACHE:
+            _PDF_WORK_CACHE.move_to_end(key)
+            return _PDF_WORK_CACHE[key]
+        entry = {
+            "scan_cache": new_scan_ocr_cache(),
+            "pages": {},  # page_index -> (rows, bmask, preview_gray, route_label, smeta)
+        }
+        _PDF_WORK_CACHE[key] = entry
+        while len(_PDF_WORK_CACHE) > 2:
+            _PDF_WORK_CACHE.popitem(last=False)
+        return entry
 
     def gray_to_png_data_url(gray_arr: np.ndarray, max_width: int = 0) -> str:
         im = Image.fromarray(gray_arr.astype(np.uint8), mode="L")
@@ -1856,10 +2367,14 @@ def _(
     return (
         decode_table_with_abstention,
         extract_coordinate_stream_from_pdf_bytes,
-        extract_visual_grid_from_gray,
+        extract_visual_grid_from_gray_async,
+        get_pdf_work_cache,
         gray_to_png_data_url,
         load_axial_nano,
+        load_fast_scan_ocr,
         load_visual_cell_v2,
+        new_scan_ocr_cache,
+        recheck_scan_rows_async,
         render_crop_48x192_pil,
     )
 
@@ -2124,19 +2639,22 @@ def _(PRESET_TABLES, mo):
 
 
 @app.cell
-def _(
+async def _(
     Image,
     PRESET_TABLES,
+    asyncio,
     csv,
     decode_table_with_abstention,
     extract_coordinate_stream_from_pdf_bytes,
-    extract_visual_grid_from_gray,
+    extract_visual_grid_from_gray_async,
     fault_dropdown,
     file_upload,
+    get_pdf_work_cache,
     io,
     json,
     load_axial_nano,
-    load_visual_cell_v2,
+    load_fast_scan_ocr,
+    mo,
     np,
     pdf_page_num,
     pdf_scope,
@@ -2144,6 +2662,7 @@ def _(
     pymupdf,
     q_slider,
     re,
+    recheck_scan_rows_async,
     sys,
     time,
     use_upload_switch,
@@ -2158,14 +2677,18 @@ def _(
     model_error = None
     upload_error = None
     decode_result = None
+    single_scan_crops = None
+    single_scan_ocr = None
+    single_pdf_cache_slot = None
 
     try:
-        axial_net = load_axial_nano()
+        axial_net = await load_axial_nano()
     except Exception as exc:
         axial_net = None
         model_error = str(exc)
 
     req_page = max(1, int(pdf_page_num.value if pdf_page_num.value is not None else 1))
+    wasm_max_scan_pages = 16
 
     if model_error is None:
         if file_upload.value and use_upload_switch.value:
@@ -2176,6 +2699,9 @@ def _(
                 upload_error = f"Uploaded file `{uploaded.name}` is empty (0 bytes)."
             elif fname.endswith(".pdf"):
                 try:
+                    pdf_cache = get_pdf_work_cache(fbytes)
+                    scan_cache = pdf_cache["scan_cache"]
+                    cached_pages = pdf_cache["pages"]
                     if pdf_scope.value == "all":
                         doc_probe = pymupdf.open(stream=fbytes, filetype="pdf")
                         total_pages = len(doc_probe)
@@ -2188,97 +2714,204 @@ def _(
                             stitched_headers = None
                             schema_mismatches = 0
                             accepted_pages = 0
+                            held_pages = 0
                             defect_pages = 0
                             verified_booths = 0
                             checked_booths = 0
                             first_nonempty_raw = None
                             first_nonempty_dec = None
                             forensic_pages = []
+                            held_mismatches = []
                             scan_pages_seen = 0
                             wasm_scan_cap_hit = False
+                            scan_ocr_all = None
 
-                            for pi in range(total_pages):
-                                rows_p, _, prev_g, scan_g = extract_coordinate_stream_from_pdf_bytes(fbytes, page_index=pi)
-                                bmask_p = None
-                                route_label = "coordinate_stream"
-                                if not rows_p and scan_g is not None:
-                                    scan_pages_seen += 1
-                                    if sys.platform == "emscripten" and scan_pages_seen > 2:
-                                        wasm_scan_cap_hit = True
+                            with mo.status.progress_bar(
+                                total=total_pages,
+                                title=f"Digitising {uploaded.name} ({total_pages} pages)",
+                                subtitle="Starting Form20Former audit...",
+                                remove_on_exit=True,
+                            ) as bar:
+                                for pi in range(total_pages):
+                                    bmask_p = None
+                                    cell_crops_p = None
+                                    if pi in cached_pages:
+                                        c_rows, c_bmask, prev_g, route_label, _c_meta = cached_pages[pi]
+                                        rows_p = [list(r) for r in c_rows]
+                                        bmask_p = c_bmask
+                                        bar.update(
+                                            increment=0,
+                                            subtitle=f"Page {pi + 1}/{total_pages}: loaded extracted grid from cache...",
+                                        )
+                                        await asyncio.sleep(0)
+                                    else:
+                                        bar.update(
+                                            increment=0,
+                                            subtitle=f"Page {pi + 1}/{total_pages}: inspecting PDF layer...",
+                                        )
+                                        await asyncio.sleep(0)
+                                        rows_p, _, prev_g, scan_g = extract_coordinate_stream_from_pdf_bytes(
+                                            fbytes, page_index=pi
+                                        )
+                                        route_label = "coordinate_stream"
+                                        smeta = {}
+                                        if not rows_p and scan_g is not None:
+                                            scan_pages_seen += 1
+                                            if sys.platform == "emscripten" and scan_pages_seen > wasm_max_scan_pages:
+                                                wasm_scan_cap_hit = True
+                                                page_reports.append(
+                                                    {
+                                                        "Page": pi + 1,
+                                                        "Route": "pure_scan (deferred in WASM)",
+                                                        "Status": "Use Single Page mode to inspect this scanned page",
+                                                        "Booths": "0 / 0",
+                                                        "s(T)": "-",
+                                                    }
+                                                )
+                                                bar.update(increment=1)
+                                                continue
+                                            if scan_ocr_all is None:
+                                                bar.update(
+                                                    increment=0,
+                                                    subtitle=f"Page {pi + 1}/{total_pages}: loading browser ONNX scan reader (once)...",
+                                                )
+                                                await asyncio.sleep(0)
+                                                try:
+                                                    scan_ocr_all = await load_fast_scan_ocr()
+                                                except Exception as exc:
+                                                    model_error = f"ONNX scan reader unavailable: {exc}"
+                                                    break
+
+                                            def _page_cb(msg, _pi=pi):
+                                                bar.update(increment=0, subtitle=f"Page {_pi + 1}/{total_pages}: {msg}")
+
+                                            rows_p, bmask_p, upright_g, smeta, cell_crops_p = (
+                                                await extract_visual_grid_from_gray_async(
+                                                    scan_g,
+                                                    scan_ocr_all,
+                                                    scan_cache=scan_cache,
+                                                    progress_cb=_page_cb,
+                                                )
+                                            )
+                                            prev_g = upright_g
+                                            route_label = (
+                                                f"visual_scan (rot {smeta.get('rotation_degrees', 0)}° · "
+                                                f"{smeta.get('ocr_cells', 0)} OCR / {smeta.get('cached_cells', 0)} cached)"
+                                            )
+                                        if rows_p:
+                                            max_wp_c = max(len(r) for r in rows_p)
+                                            rows_p = [list(r) + [""] * (max_wp_c - len(r)) for r in rows_p]
+                                            cached_pages[pi] = (
+                                                [list(r) for r in rows_p],
+                                                bmask_p,
+                                                prev_g,
+                                                route_label,
+                                                smeta,
+                                            )
+                                    if page_preview_gray is None and prev_g is not None:
+                                        page_preview_gray = prev_g
+                                    if not rows_p:
                                         page_reports.append(
                                             {
                                                 "Page": pi + 1,
-                                                "Route": "pure_scan (deferred in WASM)",
-                                                "Status": "Use Single Page mode to inspect this scanned page",
+                                                "Route": route_label,
+                                                "Status": "No table detected",
                                                 "Booths": "0 / 0",
                                                 "s(T)": "-",
                                             }
                                         )
+                                        bar.update(increment=1)
                                         continue
-                                    try:
-                                        cell_net_all = load_visual_cell_v2()
-                                    except Exception as exc:
-                                        model_error = f"VisualCellNetV2 unavailable: {exc}"
-                                        break
-                                    rows_p, bmask_p, upright_g, smeta = extract_visual_grid_from_gray(scan_g, cell_net_all)
-                                    prev_g = upright_g
-                                    route_label = f"visual_scan (rot {smeta.get('rotation_degrees', 0)}°)"
-                                if page_preview_gray is None and prev_g is not None:
-                                    page_preview_gray = prev_g
-                                if not rows_p:
+                                    max_wp = max(len(r) for r in rows_p)
+                                    rows_p = [list(r) + [""] * (max_wp - len(r)) for r in rows_p]
+                                    bar.update(
+                                        increment=0,
+                                        subtitle=f"Page {pi + 1}/{total_pages}: running Form20AxialFormer conservation audit...",
+                                    )
+                                    await asyncio.sleep(0)
+                                    dec_p = decode_table_with_abstention(
+                                        rows_p,
+                                        axial_net,
+                                        conformal_q=float(q_slider.value),
+                                        mask_headers=False,
+                                        visual_blank_mask=bmask_p,
+                                    )
+                                    # Pass 2 unclustered pixel re-read on up to 8 mismatched rows (zero digit guessing)
+                                    if (
+                                        not dec_p.get("accepted")
+                                        and cell_crops_p
+                                        and scan_ocr_all is not None
+                                        and dec_p.get("row_audit")
+                                    ):
+                                        bad_r_idxs = [
+                                            ra["Row"]
+                                            for ra in dec_p["row_audit"]
+                                            if ra["Status"] != "Exact Match"
+                                        ]
+                                        if 0 < len(bad_r_idxs) <= 8:
+                                            bar.update(
+                                                increment=0,
+                                                subtitle=f"Page {pi + 1}/{total_pages}: re-reading {len(bad_r_idxs)} flagged row(s) directly...",
+                                            )
+                                            await recheck_scan_rows_async(rows_p, bad_r_idxs, cell_crops_p, scan_ocr_all)
+                                            cached_pages[pi] = (
+                                                [list(r) for r in rows_p],
+                                                bmask_p,
+                                                prev_g,
+                                                route_label,
+                                                cached_pages[pi][4] if pi in cached_pages else {},
+                                            )
+                                            dec_p = decode_table_with_abstention(
+                                                rows_p,
+                                                axial_net,
+                                                conformal_q=float(q_slider.value),
+                                                mask_headers=False,
+                                                visual_blank_mask=bmask_p,
+                                            )
+
+                                    if first_nonempty_dec is None:
+                                        first_nonempty_raw = rows_p
+                                        first_nonempty_dec = dec_p
+                                    cp = dec_p.get("conservation_passed", 0)
+                                    cc = dec_p.get("conservation_checked", 0)
+                                    checked_booths += cc
+                                    if dec_p.get("accepted") and dec_p.get("rows"):
+                                        accepted_pages += 1
+                                        verified_booths += cp
+                                        page_hdr = ["PDF Page"] + list(dec_p["rows"][0])
+                                        if stitched_headers is None:
+                                            stitched_headers = page_hdr
+                                        if len(page_hdr) == len(stitched_headers):
+                                            for brow in dec_p["rows"][1:]:
+                                                stitched_rows.append([str(pi + 1)] + list(brow))
+                                        else:
+                                            schema_mismatches += 1
+                                        st_lbl = (
+                                            "ACCEPTED"
+                                            if len(page_hdr) == len(stitched_headers)
+                                            else "ACCEPTED (column schema differs — not stitched)"
+                                        )
+                                    elif dec_p.get("ro_defect"):
+                                        defect_pages += 1
+                                        st_lbl = f"SOURCE DEFECT ({dec_p['ro_defect']['defect_code']})"
+                                        if dec_p.get("forensic_rows"):
+                                            forensic_pages.append((pi + 1, dec_p["ro_defect"], dec_p["forensic_rows"]))
+                                    else:
+                                        held_pages += 1
+                                        st_lbl = f"ABSTAINED ({dec_p.get('reason', 'gate')})"
+                                        for ra in dec_p.get("row_audit") or []:
+                                            if ra.get("Status") != "Exact Match":
+                                                held_mismatches.append({"PDF Page": pi + 1, **ra})
                                     page_reports.append(
                                         {
                                             "Page": pi + 1,
                                             "Route": route_label,
-                                            "Status": "No table detected",
-                                            "Booths": "0 / 0",
-                                            "s(T)": "-",
+                                            "Status": st_lbl,
+                                            "Booths": f"{cp} / {cc}",
+                                            "s(T)": f"{dec_p.get('nonconformity_score', 1.0):.4f}",
                                         }
                                     )
-                                    continue
-                                max_wp = max(len(r) for r in rows_p)
-                                rows_p = [list(r) + [""] * (max_wp - len(r)) for r in rows_p]
-                                dec_p = decode_table_with_abstention(
-                                    rows_p,
-                                    axial_net,
-                                    conformal_q=float(q_slider.value),
-                                    mask_headers=False,
-                                    visual_blank_mask=bmask_p,
-                                )
-                                if first_nonempty_dec is None:
-                                    first_nonempty_raw = rows_p
-                                    first_nonempty_dec = dec_p
-                                cp = dec_p.get("conservation_passed", 0)
-                                cc = dec_p.get("conservation_checked", 0)
-                                checked_booths += cc
-                                if dec_p.get("accepted") and dec_p.get("rows"):
-                                    accepted_pages += 1
-                                    verified_booths += cp
-                                    page_hdr = ["PDF Page"] + list(dec_p["rows"][0])
-                                    if stitched_headers is None:
-                                        stitched_headers = page_hdr
-                                    if len(page_hdr) == len(stitched_headers):
-                                        for brow in dec_p["rows"][1:]:
-                                            stitched_rows.append([str(pi + 1)] + list(brow))
-                                    else:
-                                        schema_mismatches += 1
-                                    st_lbl = "ACCEPTED" if len(page_hdr) == len(stitched_headers) else "ACCEPTED (column schema differs — not stitched)"
-                                elif dec_p.get("ro_defect"):
-                                    defect_pages += 1
-                                    st_lbl = f"SOURCE DEFECT ({dec_p['ro_defect']['defect_code']})"
-                                    if dec_p.get("forensic_rows"):
-                                        forensic_pages.append((pi + 1, dec_p["ro_defect"], dec_p["forensic_rows"]))
-                                else:
-                                    st_lbl = f"ABSTAINED ({dec_p.get('reason', 'gate')})"
-                                page_reports.append(
-                                    {
-                                        "Page": pi + 1,
-                                        "Route": route_label,
-                                        "Status": st_lbl,
-                                        "Booths": f"{cp} / {cc}",
-                                        "s(T)": f"{dec_p.get('nonconformity_score', 1.0):.4f}",
-                                    }
-                                )
+                                    bar.update(increment=1, subtitle=f"Page {pi + 1}/{total_pages}: {st_lbl} ({cp}/{cc})")
 
                             if model_error is None:
                                 raw_rows = first_nonempty_raw or []
@@ -2287,10 +2920,13 @@ def _(
                                     "filename": uploaded.name,
                                     "total_pages": total_pages,
                                     "accepted_pages": accepted_pages,
+                                    "held_pages": held_pages,
                                     "defect_pages": defect_pages,
                                     "schema_mismatches": schema_mismatches,
                                     "wasm_scan_cap_hit": wasm_scan_cap_hit,
+                                    "wasm_max_scan_pages": wasm_max_scan_pages,
                                     "forensic_pages": forensic_pages,
+                                    "held_mismatches": held_mismatches[:50],
                                     "verified_booths": verified_booths,
                                     "checked_booths": checked_booths,
                                     "page_reports": page_reports,
@@ -2300,44 +2936,104 @@ def _(
                                 source_note = (
                                     f"Uploaded multi-page PDF `{uploaded.name}` ({total_pages} pages scanned): "
                                     f"`{accepted_pages}` pages accepted (`{verified_booths}` verified booths), "
-                                    f"`{defect_pages}` source-defect pages flagged."
+                                    f"`{held_pages}` held for human review, `{defect_pages}` source-defect pages flagged."
                                 )
                     else:
-                        rows_pdf, n_pages, prev_gray, scan_gray = extract_coordinate_stream_from_pdf_bytes(
-                            fbytes, page_index=req_page - 1
-                        )
-                        page_preview_gray = prev_gray
+                        doc_probe = pymupdf.open(stream=fbytes, filetype="pdf")
+                        n_pages = len(doc_probe)
+                        doc_probe.close()
+                        pi_req = req_page - 1
                         if req_page > n_pages:
                             upload_error = f"Requested page `{req_page}` is out of range — `{uploaded.name}` has `{n_pages}` page(s)."
-                        elif rows_pdf:
-                            raw_rows = rows_pdf
-                            source_note = (
-                                f"Uploaded digital PDF `{uploaded.name}` (page `{req_page}/{n_pages}` · "
-                                f"PyMuPDF coordinate-stream virtual grid: `{len(rows_pdf)}×{len(rows_pdf[0])}`)."
-                            )
-                        elif scan_gray is not None:
-                            try:
-                                cell_net_up = load_visual_cell_v2()
-                            except Exception as exc:
-                                model_error = f"VisualCellNetV2 unavailable: {exc}"
-                                cell_net_up = None
-                            if cell_net_up is not None:
-                                rows_vis, vis_mask, upright_gray, scan_meta = extract_visual_grid_from_gray(
-                                    scan_gray, cell_net_up
-                                )
-                                raw_rows = rows_vis
-                                visual_blank_mask = vis_mask
-                                page_preview_gray = upright_gray
+                        elif pi_req in cached_pages:
+                            c_rows, c_bmask, c_prev, c_route, c_meta = cached_pages[pi_req]
+                            raw_rows = [list(r) for r in c_rows]
+                            visual_blank_mask = c_bmask
+                            page_preview_gray = c_prev
+                            if c_route.startswith("visual_scan"):
                                 source_note = (
-                                    f"Uploaded pure image-scanned PDF `{uploaded.name}` (page `{req_page}/{n_pages}` · "
-                                    f"OpenCV `{scan_meta.get('rotation_degrees', 0)}°` auto-rotation + "
-                                    f"`{scan_meta.get('deskew_degrees', 0.0)}°` Hough deskew + gridline erasure + "
-                                    f"`Form20VisualCellNetV2`: `{scan_meta.get('n_rows', len(rows_vis))}×{scan_meta.get('n_cols', 0)}`)."
+                                    f"Uploaded scanned PDF `{uploaded.name}` (page `{req_page}/{n_pages}` · "
+                                    f"OpenCV `{c_meta.get('rotation_degrees', 0)}°` auto-rotation + "
+                                    f"`{c_meta.get('deskew_degrees', 0.0)}°` projection deskew + "
+                                    f"`{c_meta.get('backend', 'onnx')}` scan reader: "
+                                    f"`{c_meta.get('n_rows', len(raw_rows))}×{c_meta.get('n_cols', 0)}` · cached)."
+                                )
+                            else:
+                                source_note = (
+                                    f"Uploaded digital PDF `{uploaded.name}` (page `{req_page}/{n_pages}` · "
+                                    f"PyMuPDF coordinate-stream virtual grid: `{len(raw_rows)}×{len(raw_rows[0])}` · cached)."
                                 )
                         else:
-                            upload_error = f"Could not extract page `{req_page}` from `{uploaded.name}`."
+                            rows_pdf, n_pages, prev_gray, scan_gray = extract_coordinate_stream_from_pdf_bytes(
+                                fbytes, page_index=pi_req
+                            )
+                            page_preview_gray = prev_gray
+                            if rows_pdf:
+                                raw_rows = rows_pdf
+                                cached_pages[pi_req] = (
+                                    [list(r) for r in rows_pdf],
+                                    None,
+                                    prev_gray,
+                                    "coordinate_stream",
+                                    {},
+                                )
+                                source_note = (
+                                    f"Uploaded digital PDF `{uploaded.name}` (page `{req_page}/{n_pages}` · "
+                                    f"PyMuPDF coordinate-stream virtual grid: `{len(rows_pdf)}×{len(rows_pdf[0])}`)."
+                                )
+                            elif scan_gray is not None:
+                                with mo.status.progress_bar(
+                                    total=3,
+                                    title=f"Reading scanned Form 20 — {uploaded.name} (Page {req_page}/{n_pages})",
+                                    subtitle="Loading browser ONNX scan reader...",
+                                    remove_on_exit=True,
+                                ) as sbar:
+                                    await asyncio.sleep(0)
+                                    try:
+                                        single_scan_ocr = await load_fast_scan_ocr()
+                                    except Exception as exc:
+                                        model_error = f"ONNX scan reader unavailable: {exc}"
+                                        single_scan_ocr = None
+                                    sbar.update(increment=1, subtitle="Detecting grid & reading cells...")
+                                    if single_scan_ocr is not None:
+                                        rows_vis, vis_mask, upright_gray, scan_meta, single_scan_crops = (
+                                            await extract_visual_grid_from_gray_async(
+                                                scan_gray,
+                                                single_scan_ocr,
+                                                scan_cache=scan_cache,
+                                                progress_cb=lambda msg: sbar.update(increment=0, subtitle=msg),
+                                            )
+                                        )
+                                        sbar.update(increment=1, subtitle="Running Form20AxialFormer conservation audit...")
+                                        raw_rows = rows_vis
+                                        visual_blank_mask = vis_mask
+                                        page_preview_gray = upright_gray
+                                        r_lbl = (
+                                            f"visual_scan (rot {scan_meta.get('rotation_degrees', 0)}° · "
+                                            f"{scan_meta.get('ocr_cells', 0)} OCR / {scan_meta.get('cached_cells', 0)} cached)"
+                                        )
+                                        if rows_vis:
+                                            cached_pages[pi_req] = (
+                                                [list(r) for r in rows_vis],
+                                                vis_mask,
+                                                upright_gray,
+                                                r_lbl,
+                                                scan_meta,
+                                            )
+                                            single_pdf_cache_slot = (cached_pages, pi_req, vis_mask, upright_gray, r_lbl, scan_meta)
+                                        source_note = (
+                                            f"Uploaded scanned PDF `{uploaded.name}` (page `{req_page}/{n_pages}` · "
+                                            f"OpenCV `{scan_meta.get('rotation_degrees', 0)}°` auto-rotation + "
+                                            f"`{scan_meta.get('deskew_degrees', 0.0)}°` projection deskew + "
+                                            f"`{scan_meta.get('backend', 'onnx')}` scan reader: "
+                                            f"`{scan_meta.get('n_rows', len(rows_vis))}×{scan_meta.get('n_cols', 0)}` · "
+                                            f"`{scan_meta.get('ocr_cells', 0)}` OCR / `{scan_meta.get('cached_cells', 0)}` cached)."
+                                        )
+                                    sbar.update(increment=1, subtitle="Done.")
+                            else:
+                                upload_error = f"Could not extract page `{req_page}` from `{uploaded.name}`."
                 except Exception as exc:
-                    upload_error = f"Could not open PDF `{uploaded.name}` (corrupt, encrypted, or unsupported file): `{exc}`"
+                    upload_error = f"Could not process PDF `{uploaded.name}`: `{exc}`"
             elif fname.endswith((".png", ".jpg", ".jpeg", ".webp")):
                 try:
                     scan_im = Image.open(io.BytesIO(fbytes)).convert("L")
@@ -2346,21 +3042,39 @@ def _(
                     upload_error = f"Could not decode image `{uploaded.name}`: `{exc}`"
                     gray_arr = None
                 if gray_arr is not None:
-                    try:
-                        cell_net_up = load_visual_cell_v2()
-                    except Exception as exc:
-                        model_error = f"VisualCellNetV2 unavailable: {exc}"
-                        cell_net_up = None
-                    if cell_net_up is not None:
-                        rows_vis, vis_mask, upright_gray, scan_meta = extract_visual_grid_from_gray(gray_arr, cell_net_up)
-                        raw_rows = rows_vis
-                        visual_blank_mask = vis_mask
-                        page_preview_gray = upright_gray
-                        source_note = (
-                            f"Uploaded scan image `{uploaded.name}` ({gray_arr.shape[1]}×{gray_arr.shape[0]} px · "
-                            f"OpenCV `{scan_meta.get('rotation_degrees', 0)}°` rotation + `Form20VisualCellNetV2` grid: "
-                            f"`{scan_meta.get('n_rows', len(rows_vis))}×{scan_meta.get('n_cols', 0)}`)."
-                        )
+                    with mo.status.progress_bar(
+                        total=3,
+                        title=f"Reading scan image — {uploaded.name}",
+                        subtitle="Loading browser ONNX scan reader...",
+                        remove_on_exit=True,
+                    ) as ibar:
+                        await asyncio.sleep(0)
+                        try:
+                            single_scan_ocr = await load_fast_scan_ocr()
+                        except Exception as exc:
+                            model_error = f"ONNX scan reader unavailable: {exc}"
+                            single_scan_ocr = None
+                        ibar.update(increment=1, subtitle="Detecting grid & reading cells...")
+                        if single_scan_ocr is not None:
+                            rows_vis, vis_mask, upright_gray, scan_meta, single_scan_crops = (
+                                await extract_visual_grid_from_gray_async(
+                                    gray_arr,
+                                    single_scan_ocr,
+                                    progress_cb=lambda msg: ibar.update(increment=0, subtitle=msg),
+                                )
+                            )
+                            ibar.update(increment=1, subtitle="Running Form20AxialFormer conservation audit...")
+                            raw_rows = rows_vis
+                            visual_blank_mask = vis_mask
+                            page_preview_gray = upright_gray
+                            source_note = (
+                                f"Uploaded scan image `{uploaded.name}` ({gray_arr.shape[1]}×{gray_arr.shape[0]} px · "
+                                f"OpenCV `{scan_meta.get('rotation_degrees', 0)}°` rotation + "
+                                f"`{scan_meta.get('backend', 'onnx')}` grid: "
+                                f"`{scan_meta.get('n_rows', len(rows_vis))}×{scan_meta.get('n_cols', 0)}` · "
+                                f"`{scan_meta.get('ocr_cells', 0)}` OCR / `{scan_meta.get('cached_cells', 0)}` cached)."
+                            )
+                        ibar.update(increment=1, subtitle="Done.")
             elif fname.endswith(".json"):
                 try:
                     parsed_json = json.loads(fbytes.decode("utf-8-sig"))
@@ -2424,6 +3138,27 @@ def _(
                 mask_headers=mask_hdr,
                 visual_blank_mask=visual_blank_mask,
             )
+            if (
+                fault_mode == "none"
+                and decode_result
+                and not decode_result.get("accepted")
+                and single_scan_crops
+                and single_scan_ocr is not None
+                and decode_result.get("row_audit")
+            ):
+                bad_r_idxs = [ra["Row"] for ra in decode_result["row_audit"] if ra["Status"] != "Exact Match"]
+                if 0 < len(bad_r_idxs) <= 8:
+                    await recheck_scan_rows_async(raw_rows, bad_r_idxs, single_scan_crops, single_scan_ocr)
+                    if single_pdf_cache_slot is not None:
+                        c_map, c_pi, c_bm, c_ug, c_rl, c_sm = single_pdf_cache_slot
+                        c_map[c_pi] = ([list(r) for r in raw_rows], c_bm, c_ug, c_rl, c_sm)
+                    decode_result = decode_table_with_abstention(
+                        raw_rows,
+                        axial_net,
+                        conformal_q=float(q_slider.value),
+                        mask_headers=mask_hdr,
+                        visual_blank_mask=visual_blank_mask,
+                    )
 
     elapsed_ms = round((time.perf_counter() - t_start) * 1000.0, 1)
     return (
@@ -2527,26 +3262,32 @@ def _(
         if mp.get("schema_mismatches"):
             extra_mp.append(f"`{mp['schema_mismatches']}` accepted page(s) had a different column layout and were kept out of the stitched CSV.")
         if mp.get("wasm_scan_cap_hit"):
-            extra_mp.append("In-browser full-PDF image OCR processes up to 2 scanned pages at once to keep your browser responsive — use Single Page mode to inspect later scanned pages.")
+            extra_mp.append(
+                f"In-browser full-PDF image OCR processes up to {mp.get('wasm_max_scan_pages', 16)} scanned pages at once to keep your browser responsive — use Single Page mode to inspect later scanned pages."
+            )
         extra_mp_md = ("\n- **Note:** " + " ".join(extra_mp)) if extra_mp else ""
+        _mp_time_str = f"{elapsed_ms / 1000.0:.1f} s" if elapsed_ms >= 5000.0 else f"{elapsed_ms} ms"
         mp_blocks = [
             controls_box,
             mo.callout(
                 mo.md(
                     f"### Multi-Page Constituency Audit — `{mp['filename']}`\n"
                     f"- **Pages Processed:** `{mp['total_pages']}` · **Pages Accepted (100% Conserved):** `{mp['accepted_pages']}` · "
-                    f"**Source-Defect Pages Caught:** `{mp['defect_pages']}`\n"
-                    f"- **Total Verified Booths:** `{mp['verified_booths']} / {mp['checked_booths']}` · **Elapsed:** `{elapsed_ms} ms` · "
+                    f"**Held for Review:** `{mp.get('held_pages', 0)}` · **Source-Defect Pages:** `{mp['defect_pages']}`\n"
+                    f"- **Total Verified Booths:** `{mp['verified_booths']} / {mp['checked_booths']}` · **Elapsed:** `{_mp_time_str}` · "
                     f"Source votes untouched"
                     f"{extra_mp_md}"
                 ),
-                kind="success" if mp["accepted_pages"] > 0 and mp["defect_pages"] == 0 else "warn",
+                kind="success" if mp["accepted_pages"] == mp["total_pages"] and mp["accepted_pages"] > 0 else "warn",
             ),
         ]
         if preview_block is not None:
             mp_blocks.append(preview_block)
         mp_blocks.append(mo.md("### Page-by-Page Verification Ledger"))
         mp_blocks.append(mo.ui.table(pd.DataFrame(mp["page_reports"]), selection=None))
+        if mp.get("held_mismatches"):
+            mp_blocks.append(mo.md("### Held Booth Rows Flagged for Human Verification"))
+            mp_blocks.append(mo.ui.table(pd.DataFrame(mp["held_mismatches"]), selection=None))
         if mp.get("forensic_pages"):
             fp_pnum, fp_def, fp_rows = mp["forensic_pages"][0]
             fp_buf = io.StringIO()
@@ -2640,15 +3381,27 @@ def _(
         else:
             verdict_kind = "danger"
             verdict_title = f"ABSTAINED — Held for Human Review · मानवीय जाँच के लिए रोका गया"
+            reason_code = str(decode_result.get("reason") or "gate")
+            if passed == checked and checked > 0 and anoms:
+                reason_note = (
+                    f" · **Why Held:** Split-conformal score `s(T) = {nc:.4f}` exceeds `q_hat = {q_val:.2f}` "
+                    f"(flagged anomalous/occluded cell(s) listed below)"
+                )
+            elif passed < checked:
+                reason_note = f" · **Why Held:** `{checked - passed}` booth row(s) failed exact horizontal sum conservation"
+            else:
+                reason_note = f" · **Gate Reason:** `{reason_code}`"
             extra_line = (
-                f"- **Cell Anomalies Flagged:** `{len(anoms)}` (zero source digits altered)"
+                f"- **Cell Anomalies Flagged:** `{len(anoms)}` (zero source digits altered){reason_note}"
             )
 
+        _time_lbl = "Scan + Audit Time" if ("scanned PDF" in source_note or "scan image" in source_note) else "Pure-NumPy Inference"
+        _time_str = f"{elapsed_ms / 1000.0:.1f} s" if elapsed_ms >= 5000.0 else f"{elapsed_ms} ms"
         verdict_banner = mo.callout(
             mo.md(
                 f"### {verdict_title}\n"
                 f"- **Neural Reliability:** `{rel:.4f}` · **Row Sum Conservation:** `{passed} / {checked}` booths · "
-                f"**Split-Conformal Score `s(T)`:** `{nc:.4f}` vs `q_hat = {q_val:.2f}` · **Pure-NumPy Inference:** `{elapsed_ms} ms`\n"
+                f"**Split-Conformal Score `s(T)`:** `{nc:.4f}` vs `q_hat = {q_val:.2f}` · **{_time_lbl}:** `{_time_str}`\n"
                 f"{extra_line}"
             ),
             kind=verdict_kind,
@@ -2763,7 +3516,7 @@ def _(
 
 
 @app.cell
-def _(
+async def _(
     BUNDLED_VISUAL_CROPS,
     Image,
     cell_upload,
@@ -2810,7 +3563,7 @@ def _(
     if should_run_vis:
         t_vis = time.perf_counter()
         try:
-            cell_net = load_visual_cell_v2()
+            cell_net = await load_visual_cell_v2()
             vis_preds = cell_net.recognize_batch(crops_to_run, auto_upright=True)
         except Exception as exc:
             vis_err = str(exc)
@@ -2934,7 +3687,7 @@ def _(mo):
     1. **Upload & Choose Scope:** Open Tab 1 (`Table & PDF Digitiser`), upload any official `.pdf`, scan image, or `.csv`, and choose `Single Page` or `All Pages in PDF`.
     2. **Automatic Handling of Digital PDFs vs Pure Photocopy Scans:**
        - Digital PDFs (Types 1–5) are straightened (`0°/90°/180°/270°`) and aligned into tables automatically — even without drawn table borders.
-       - Pure photocopy scans with zero embedded text (Type 6) are rotated, deskewed, and read cell-by-cell with `Form20VisualCellNetV2`, separating blank paper from printed `0`.
+       - Pure photocopy scans with zero or garbled embedded text (Type 6) are auto-rotated (`0°/90°/180°/270°`), projection-deskewed, grid-cleaned, and read directly in your browser with ONNX Runtime Web (WASM SIMD), separating blank paper from printed `0`.
     3. **Header-Independent Column Detection:** `Form20AxialFormer-Nano` (`7.03 MB`) reads across rows and columns to identify polling stations, candidates, NOTA, rejected votes, valid totals, and grand totals regardless of header text or column order.
     4. **Automatic Vote Addition & Safety Stop:** A sheet is **ACCEPTED** only if **100% of audited booths** add up cleanly and clear the safety cutoff. Official spreadsheet errors (such as Returning Officer `=SUM()` truncation on `2007 AC 1 Abdasa`) are held for human review with zero source votes changed.
 
