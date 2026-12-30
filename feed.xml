@@ -5,7 +5,23 @@
     <link>https://amitportal.github.io/notebook.html</link>
     <description>Ongoing writings, book recommendations, research commentary, article marginalia, and interactive browser apps by Amit Kumar.</description>
     <language>en-in</language>
-    <lastBuildDate>Sun, 20 Dec 2026 22:26:54 +0000</lastBuildDate>
+    <lastBuildDate>Wed, 30 Dec 2026 11:30:00 +0000</lastBuildDate>
+    <item>
+      <title>Kiul River: Living Book &amp; Socio-Ecological Commons Platform</title>
+      <link>https://amitportal.github.io/notebook.html#entry-kiul-river-living-book-and-commons-platform</link>
+      <guid isPermaLink="true">https://amitportal.github.io/notebook.html#entry-kiul-river-living-book-and-commons-platform</guid>
+      <pubDate>Wed, 30 Dec 2026 00:00:00 +0000</pubDate>
+      <category>Writing &amp; Idea</category>
+      <description>An ongoing year-long collaboration rooted in Shailja Lavania&#x27;s Tisri–Giridih fieldwork with Akhra—combining multi-domain hydrological and dam audits with a collaborative multi-author book-writing platform launching alongside the printed book (AGPL-3.0) as a forever-living socio-ecological system.</description>
+    </item>
+    <item>
+      <title>GeoPlugin &amp; NISAR-TESSERA: Two EarthArXiv Preprints on Frugal Satellite AI</title>
+      <link>https://amitportal.github.io/notebook.html#entry-geoplugin-and-nisar-tessera-preprints</link>
+      <guid isPermaLink="true">https://amitportal.github.io/notebook.html#entry-geoplugin-and-nisar-tessera-preprints</guid>
+      <pubDate>Wed, 30 Dec 2026 00:00:00 +0000</pubDate>
+      <category>Research Commentary</category>
+      <description>Two December 2026 EarthArXiv preprints (10.31223/X5FV7Q &amp; 10.31223/X51N89), a byte-range NISAR Python SDK, a Zenodo archive, and a bilingual English/Hindi explorer showing how 12 plain radar formulas beat a 752,545-parameter neural network on soil moisture while reporting all 25 unconfirmed tests openly.</description>
+    </item>
     <item>
       <title>Open GIS Plugins: CoRE Stack Explorer for GeoLibre &amp; QGIS + India Post DIGIPIN</title>
       <link>https://amitportal.github.io/notebook.html#entry-corestack-geolibre-and-qgis-plugins</link>

@@ -78,7 +78,7 @@ function initDomainLens() {
   if (!buttons.length || !cards.length) return;
 
   const LABELS = {
-    all: "all 4 pillars, 5 experience blocks, and 6 flagship systems",
+    all: "all 4 pillars, 5 experience blocks, and 8 flagship systems",
     policy: "Policy & Mechanism Design",
     "frugal-ai": "Frugal & Verifiable AI",
     geospatial: "Geospatial, EO & Climate",

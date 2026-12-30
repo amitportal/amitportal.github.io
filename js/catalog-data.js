@@ -143,6 +143,36 @@ export const SOCIAL_ARCHITECTURE_CARDS = [
 
 export const CATALOG_ITEMS = [
   {
+    id: "geoplugin-nisar-tessera",
+    title: "GeoPlugin & NISAR-TESSERA — Frugal Multi-Sensor Satellite AI",
+    category: "geospatial",
+    badge: "2 EarthArXiv Preprints · AGPL-3.0",
+    badgeTone: "emerald",
+    summary: "Open tile-boundary plugin standard (.geoplugin.json) and byte-range NISAR L-band SDK enabling budget laptops to run 10 m multi-sensor satellite AI (<1 ms readouts; 46.56 MiB slices vs. 30–50 GB archives), proving 12 plain radar formulas beat a 752,545-parameter neural network on 5 cm soil moisture while reporting all 25 unconfirmed tests openly.",
+    proof: "120 sites (108 Indian landscapes in 21 states + 12 USCRN stations) · 10/26 Holm wins, 0 losses · 48-site Zenodo archive + Bilingual EN/HI Explorer & NASA/ISRO Open Letter.",
+    links: [
+      { label: "EN/HI Explorer ↗", url: "https://amitportal.github.io/geoplugin-explorer" },
+      { label: "EarthArXiv (120-Site) ↗", url: "https://doi.org/10.31223/X5FV7Q" },
+      { label: "EarthArXiv (ATBD) ↗", url: "https://doi.org/10.31223/X51N89" },
+      { label: "Zenodo ↗", url: "https://doi.org/10.5281/zenodo.25704963" },
+      { label: "geoplugin ↗", url: "https://github.com/amitportal/geoplugin" },
+      { label: "nisar-tessera-sdk ↗", url: "https://github.com/amitportal/nisar-tessera-sdk" },
+    ],
+  },
+  {
+    id: "kiul-river-living-book",
+    title: "Kiul River: Living Book & Socio-Ecological Commons Platform",
+    category: "geospatial",
+    badge: "Ongoing Living Book · AGPL-3.0",
+    badgeTone: "gold",
+    summary: "Ongoing year-long collaboration rooted in Shailja Lavania's Tisri–Giridih fieldwork (with Manoj Kujur at Akhra and women Jal Doot Didis): enriching ecology, culture, and NRM narratives with 55-year dam, 30-year groundwater, and satellite records while building the collaborative multi-author book-writing platform launching alongside print editions as a forever-living open system.",
+    proof: "7 Hindi/English manuscript volumes · word-to-chapter contextual review + 6×9 in print & EPUB 3.2 typesetting · 1,035 villages, 46,448 waterbodies & 6.20 MiB GeoParquet/Zarr lakehouse.",
+    links: [
+      { label: "Methodology Note →", url: "./notebook.html#entry-kiul-river-living-book-and-commons-platform" },
+      { label: "Details on Profile →", url: "./profile.html#systems" },
+    ],
+  },
+  {
     id: "india-open-delimitation",
     title: "India Open Delimitation",
     category: "democratic",
@@ -446,16 +476,18 @@ export const CATALOG_ITEMS = [
 
 export const TIMELINE_ENTRIES = [
   {
-    period: "Oct – Dec 2026",
-    role: "Independent Scientist & Democratic Infrastructure Architect",
-    org: "Open-Source Public Goods (GitHub · Hugging Face · Harvard Dataverse · SocArXiv)",
+    period: "2026 – Present",
+    role: "Independent Scientist, Living-Commons Builder & Democratic Infrastructure Architect",
+    org: "Open-Source Public Goods (EarthArXiv · Zenodo · GitHub · Hugging Face · Harvard Dataverse · SocArXiv)",
     summary:
-      "Published open tools for rule-bound constituency drawing, 80-year parliamentary discourse audits, zero-hallucination scanned election readers, and an access-controlled 3D rural planning atlas.",
+      "Published two EarthArXiv preprints on frugal satellite AI, supported an ongoing year-long living-book river collaboration with Akhra, shipped official QGIS/GeoLibre plugins, and released open democratic and document-AI tools.",
     points: [
+      "Published two December 2026 EarthArXiv preprints in GeoPlugin & NISAR-TESSERA (10.31223/X5FV7Q & 10.31223/X51N89, Zenodo 10.5281/zenodo.25704963): open .geoplugin.json standard across 120 sites (10/26 Holm wins, 0 losses, 25 unconfirmed tests openly reported), nisar-tessera-sdk streaming 46.56 MiB byte-range slices vs. 30–50 GB archives, 12 plain radar formulas beating a 752,545-parameter neural network on 5 cm soil moisture (11/12 stations), plus a bilingual EN/HI citizen explorer and Open Letter to NASA and ISRO.",
+      "Supported the ongoing year-long Kiul River: Living Book & Platform collaboration (initiated with Shailja Lavania's Giridih/Tisri primary fieldwork with Manoj Kujur at Akhra and women Jal Doot Didis)—enriching ecology, culture, and grassroots NRM narratives with 55-year dam, 30-year groundwater, and satellite datasets while building the multi-author collaborative book-writing platform launching alongside print editions (AGPL-3.0) as a forever-living socio-ecological system.",
       "Modeled all 36 states and union territories in India Open Delimitation (673,820 units, 6,060 Assembly / 1,213 Lok Sabha seats; 1,430 at 2026 scale) with a 13-language 0.5B Civic SLM public-hearing firewall.",
       "Audited 3,277,499 parliamentary and 8-language press records into 2,583 verbatim primary documents, exposing a 65x drop in debates linking language and representation (blind κ = 0.8184).",
       "Released Form20Former v2 (7.03 MB pure-NumPy, 60.25 ms/table, 0/97 silent false accepts, 413,295 booths) and india-erolls-unroll (100% recall across 48,211 Gujarat covers in ~0.41 s/cover).",
-      "Built an access-controlled, zero-paid-API state and constituency 3D planning platform combining 56,622 geocoded booths, 471 micro-wards, TESSERA 10m embeddings, browser-only multilingual ONNX AI, and AES-256-GCM edge security.",
+      "Built an access-controlled, zero-paid-API state and constituency 3D planning platform combining 56,622 geocoded booths, 471 micro-wards, TESSERA 10m embeddings, browser-only multilingual ONNX AI, and client-side encryption with phone-bound role isolation.",
       "Unlocked a Practitioner Workflow Automation methodology turning multi-step GIS, hydrology, and reporting tasks for non-technical practitioners into zero-setup workbenches — shipping CoRE Stack Explorer for QGIS (v0.4.2, Official QGIS Portal), CoRE Stack Explorer (v0.5.0) & DIGIPIN (v0.1.1) for GeoLibre (Official Registry), and 10 GeoLibre ecosystem PRs.",
     ],
   },
