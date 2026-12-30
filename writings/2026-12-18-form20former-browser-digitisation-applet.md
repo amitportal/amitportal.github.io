@@ -19,6 +19,8 @@ Below is the interactive digitisation app (with side-by-side Indian language lab
 
 {{marimo:form20former_applet|Launch Form20Former v2 — Booth-Result Digitisation App}}
 
+> **Full Public Platform (Cloudflare Workers + ONNX + D1):** For instant sub-second load, side-by-side PDF cell overlays, folder uploads, Pan-India vertical proofchecking against **38,048 contests** (`TCPD Lok Dhaba` 1990–2023 + `in-rolls/eci_results` 2023–present), and contextual human feedback collection for v3 retraining, use **[BoothResults Commons](https://boothresults-commons.mission-azaadi.workers.dev)**.
+
 ### Step-by-Step Guide: How to Digitise & Verify Any Form 20 PDF in 4 Steps
 
 - **Step 1 — Upload a PDF, scan image, or CSV and pick your scope:** Open Tab 1 (`Table & PDF Digitiser`), upload any official Form 20 file (or test one of the built-in historical sheets), and choose `Single Page` or `All Pages in PDF`. To inspect a single cropped digit cell or verify blank-vs-zero detection directly, open Tab 2 (`Visual Cell & Blank-vs-Zero Reader`).

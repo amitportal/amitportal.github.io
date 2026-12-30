@@ -429,9 +429,10 @@ export function createForm20Theatre({ form20: data }) {
             </p>
           </div>
           <div class="f20-applet-actions">
-            <button type="button" class="btn btn-primary" data-mount-f20-applet aria-expanded="false">Run App Inline Here ↓</button>
+            <a class="btn btn-primary" href="https://boothresults-commons.mission-azaadi.workers.dev" target="_blank" rel="noopener noreferrer">Open Full Commons Platform ↗</a>
+            <button type="button" class="btn btn-secondary" data-mount-f20-applet aria-expanded="false">Run Applet Inline ↓</button>
             <button type="button" class="btn btn-secondary" data-open-marimo="form20former_notebook">Edit Python Code ✎</button>
-            <a class="mini-link" href="./wasm/form20former_applet.html" target="_blank" rel="noopener noreferrer">Full Screen ↗</a>
+            <a class="mini-link" href="./wasm/form20former_applet.html" target="_blank" rel="noopener noreferrer">WASM Full Screen ↗</a>
             <a class="mini-link" href="./notebook.html#entry-form20former-browser-digitisation-applet">6-Type Proof &amp; Tutorial →</a>
           </div>
         </div>
@@ -640,7 +641,8 @@ export function createForm20Theatre({ form20: data }) {
       }
     },
     links: [
-      { label: "Live Digitisation App", url: "./wasm/form20former_applet.html", marimoSlug: "form20former_applet" },
+      { label: "BoothResults Commons ↗", url: "https://boothresults-commons.mission-azaadi.workers.dev" },
+      { label: "WASM Applet", url: "./wasm/form20former_applet.html", marimoSlug: "form20former_applet" },
       { label: "Public Info Tax 3D ↗", url: "./musings.html#public-information-tax" },
       { label: "Code ↗", url: "https://github.com/amitportal/india-boothresults" },
       { label: "Model & data ↗", url: "https://huggingface.co/amitportal/india-boothresults" },
